@@ -1,6 +1,7 @@
 /**
- * Where Edge keeps the two things this app cares about: the journeys database it generates per
- * profile, and the registry pointer it reads native messaging host manifests from.
+ * Where Edge keeps the things this app cares about: the journeys it generates and the Copilot tips
+ * it caches, both filed per profile, and the registry pointer it reads native messaging host
+ * manifests from.
  *
  * Windows only. Edge's Linux build has no journeys generator, and the macOS build is not something
  * this app is built or tested against - it ships through the Microsoft Store.
@@ -38,10 +39,15 @@ export function journeysDbPath(profile) {
   return join(edgeUserDataDir(), profile, "EdgeJourneys", "EdgeJourneys.db");
 }
 
+/** Edge writes the tips response it fetched to this file verbatim, unencrypted. */
+export function copilotTipsPath(profile) {
+  return join(edgeUserDataDir(), profile, "Copilot Tips", "CopilotTipsCache.json");
+}
+
 const PROFILE_DIR_PATTERN = /^(Default|Profile \d+)$/;
 
-/** Every profile that has a journeys database, most recently written first. */
-export function profilesWithJourneys() {
+/** Every profile holding the named file, most recently written first. */
+function profilesWith(fileForProfile) {
   const root = edgeUserDataDir();
   if (!existsSync(root)) {
     return [];
@@ -51,12 +57,29 @@ export function profilesWithJourneys() {
     .filter(entry => entry.isDirectory() && PROFILE_DIR_PATTERN.test(entry.name))
     .map(entry => ({
       profile: entry.name,
-      dbPath: journeysDbPath(entry.name)
+      filePath: fileForProfile(entry.name)
     }))
-    .filter(({ dbPath }) => existsSync(dbPath))
+    .filter(({ filePath }) => existsSync(filePath))
     .map(candidate => ({
       ...candidate,
-      modifiedMs: statSync(candidate.dbPath).mtimeMs
+      modifiedMs: statSync(candidate.filePath).mtimeMs
     }))
     .sort((first, second) => second.modifiedMs - first.modifiedMs);
+}
+
+/**
+ * An extension cannot tell which Edge profile it is running under, so with no profile named the most
+ * recently written file wins - the profile Edge refreshed last is the one the user is browsing in.
+ */
+export function resolveProfile({ profile, fileForProfile }) {
+  if (!profile) {
+    return profilesWith(fileForProfile)[0] ?? null;
+  }
+
+  const filePath = fileForProfile(profile);
+
+  return existsSync(filePath) ? {
+    profile,
+    filePath
+  } : null;
 }

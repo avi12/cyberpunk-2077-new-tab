@@ -6,6 +6,7 @@
  *   cyberpunk-journeys uninstall   disconnect it again
  *   cyberpunk-journeys status      whether Edge can currently reach it
  *   cyberpunk-journeys read        print the journeys it would hand over, as JSON
+ *   cyberpunk-journeys read-tips   print the Copilot tips it would hand over, as JSON
  *
  * `install` accepts `--extension-id <id>` (repeatable) to additionally allow a development build of
  * the extension, which is loaded from a different key and so has a different id.
@@ -17,6 +18,7 @@
 
 import { install, status, uninstall } from "./install.mjs";
 import { readJourneys } from "./journeys.mjs";
+import { readTips } from "./tips.mjs";
 import { APP_NAME, VERSION } from "./version.mjs";
 import process from "node:process";
 
@@ -58,10 +60,6 @@ function runStatus() {
   }
 }
 
-function runRead() {
-  console.log(JSON.stringify(readJourneys(""), null, JSON_INDENT));
-}
-
 const commands = {
   install: runInstall,
   uninstall() {
@@ -69,7 +67,12 @@ const commands = {
     console.log(`${APP_NAME} is disconnected from Edge`);
   },
   status: runStatus,
-  read: runRead
+  read() {
+    console.log(JSON.stringify(readJourneys(""), null, JSON_INDENT));
+  },
+  "read-tips"() {
+    console.log(JSON.stringify(readTips(""), null, JSON_INDENT));
+  }
 };
 
 /** Only worth waiting on a key press when there is someone at a keyboard to press one. */

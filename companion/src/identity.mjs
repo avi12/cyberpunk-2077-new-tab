@@ -29,7 +29,7 @@ export const APP_DATA_FOLDER = "Cyberpunk Journeys";
 export const APP_DATA_DIR = join(LOCAL_APP_DATA, APP_DATA_FOLDER);
 
 export const HOST_NAME = "com.avi12.cyberpunk_journeys";
-export const HOST_DESCRIPTION = "Reads Edge's local Copilot Journeys for the Cyberpunk 2077 new tab";
+export const HOST_DESCRIPTION = "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab";
 
 /**
  * The app execution alias the MSIX publishes for the native messaging endpoint. It is the contract

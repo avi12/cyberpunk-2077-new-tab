@@ -6,10 +6,26 @@
  */
 
 import { readJourneys } from "./journeys.mjs";
+import { readTips } from "./tips.mjs";
 import { VERSION } from "./version.mjs";
 import process from "node:process";
 
 const LENGTH_PREFIX_BYTES = 4;
+
+/**
+ * What the extension may ask for, and what each answer is filed under. The names are the wire
+ * contract: `src/lib/companion/native.ts` on the other side asks by the same two, and reads the
+ * answer out of the key it named.
+ *
+ * A request naming nothing is asking for journeys, because for a while that was all there was to
+ * ask for - an extension older than this app must keep working against it.
+ */
+const READERS = {
+  journeys: readJourneys,
+  tips: readTips
+};
+
+const DEFAULT_KIND = "journeys";
 
 function send(payload) {
   const body = Buffer.from(
@@ -60,8 +76,14 @@ function readOneMessage() {
 }
 
 const request = await readOneMessage();
+const kind = typeof request?.kind === "string" ? request.kind : DEFAULT_KIND;
 try {
-  send(readJourneys(typeof request?.profile === "string" ? request.profile : ""));
+  // Own properties only: the request is a stranger's JSON, and `constructor` is not a reader.
+  if (!Object.hasOwn(READERS, kind)) {
+    throw new Error(`unknown request "${kind}" - expected one of: ${Object.keys(READERS).join(", ")}`);
+  }
+
+  send(READERS[kind](typeof request?.profile === "string" ? request.profile : ""));
 } catch (error) {
   send({
     ok: false,

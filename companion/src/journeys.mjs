@@ -5,7 +5,7 @@
  * Requires Node >= 22.5, for the built-in `node:sqlite`.
  */
 
-import { IS_SUPPORTED_PLATFORM, journeysDbPath, profilesWithJourneys } from "./edge-paths.mjs";
+import { IS_SUPPORTED_PLATFORM, journeysDbPath, resolveProfile } from "./edge-paths.mjs";
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,24 +61,6 @@ function readNewestSnapshot(dbPath) {
   }
 }
 
-/**
- * An extension cannot tell which Edge profile it is running under, so with no profile named the most
- * recently written database wins - the profile whose journeys Edge refreshed last is the one the
- * user is browsing in.
- */
-function resolveDb(profile) {
-  if (!profile) {
-    return profilesWithJourneys()[0] ?? null;
-  }
-
-  const dbPath = journeysDbPath(profile);
-
-  return existsSync(dbPath) ? {
-    profile,
-    dbPath
-  } : null;
-}
-
 /** Always resolves to an answer - a refusal is a result, not an exception. */
 export function readJourneys(profile) {
   if (!IS_SUPPORTED_PLATFORM) {
@@ -88,7 +70,10 @@ export function readJourneys(profile) {
     };
   }
 
-  const candidate = resolveDb(profile);
+  const candidate = resolveProfile({
+    profile,
+    fileForProfile: journeysDbPath
+  });
   if (!candidate) {
     return {
       ok: false,
@@ -96,7 +81,7 @@ export function readJourneys(profile) {
     };
   }
 
-  const snapshot = readNewestSnapshot(candidate.dbPath);
+  const snapshot = readNewestSnapshot(candidate.filePath);
 
   return {
     ok: true,

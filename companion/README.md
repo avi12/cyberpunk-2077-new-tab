@@ -1,11 +1,12 @@
 # Cyberpunk Journeys companion
 
-A small standalone Windows app that hands Edge's **local** Copilot Journeys to the
+A small standalone Windows app that hands Edge's **local** Copilot Journeys and Copilot tips to the
 [Cyberpunk 2077 New Tab](../README.md) extension. It ships through the Microsoft Store as a paid
 add-on; see [PACKAGING.md](PACKAGING.md).
 
-Edge generates journey cards on the device and files them under the browser profile as plaintext
-JSON. An extension cannot read a profile file, so this app bridges that one gap over Chromium's
+Edge generates journey cards on the device and caches the tips catalogue it was served, filing both
+under the browser profile as plaintext JSON. An extension cannot read a profile file, so this app
+bridges that one gap over Chromium's
 [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
 protocol. No network, no account, no tokens: it reads a local file and answers one question.
 
@@ -27,6 +28,7 @@ be reloaded or restarted.
 cyberpunk-journeys install     # connect it to Edge
 cyberpunk-journeys status      # what Edge would find right now, read back from the registry
 cyberpunk-journeys read        # print the journeys it would hand over, as JSON
+cyberpunk-journeys read-tips   # print the Copilot tips it would hand over, as JSON
 cyberpunk-journeys uninstall   # disconnect it again
 ```
 
@@ -49,23 +51,35 @@ different key and therefore has a different id.
 
 ## What it reads
 
+A request names which of the two it wants, and the answer comes back filed under that same name. A
+request naming nothing is asking for journeys, which for a while was all there was to ask for.
+
 ```
 %LOCALAPPDATA%\Microsoft\Edge\User Data\<profile>\EdgeJourneys\EdgeJourneys.db
+%LOCALAPPDATA%\Microsoft\Edge\User Data\<profile>\Copilot Tips\CopilotTipsCache.json
 ```
 
-Table `journeys_data` holds one timestamped snapshot per row, and the newest row is the live card
-set. Edge keeps the database open with a live write-ahead log, so the app copies the file set to a
-temp directory and reads the copy - a snapshot read that never contends with Edge's writer. With no
-profile named it picks the most recently written one, since an extension cannot tell which Edge
-profile it is running under.
+In the journeys database, table `journeys_data` holds one timestamped snapshot per row, and the
+newest row is the live card set. Edge keeps that database open with a live write-ahead log, so the
+app copies the file set to a temp directory and reads the copy - a snapshot read that never contends
+with Edge's writer.
+
+The tips file needs none of that. Where a journey is generated for one person out of their own
+browsing, the tips are one catalogue Microsoft ships to everybody, which Edge fetches and writes
+there verbatim - so that read is a `JSON.parse` of about 60 KB. The whole catalogue is handed over;
+which three of it a new tab shows is the extension's decision.
+
+With no profile named either read picks the most recently written file, since an extension cannot
+tell which Edge profile it is running under.
 
 ## Layout
 
 | File | Role |
 | ---- | ---- |
-| `src/cli.mjs` | The app: `install`, `uninstall`, `status`, `read` |
+| `src/cli.mjs` | The app: `install`, `uninstall`, `status`, `read`, `read-tips` |
 | `src/host.mjs` | The native messaging endpoint Edge spawns - one request in, one answer out |
-| `src/journeys.mjs` | The database read, the only real work here |
+| `src/journeys.mjs` | The journeys database read, the only heavy work here |
+| `src/tips.mjs` | The tips cache read |
 | `src/install.mjs` | Registration, unregistration, and reading back what Edge would find |
 | `src/bootstrap.mjs` | How Node is told to run a script, wherever the app is installed |
 | `src/edge-paths.mjs` | Where Edge keeps its profiles, and the key it reads host manifests from |
