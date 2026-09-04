@@ -4,7 +4,7 @@
  *
  *   cyberpunk-journeys install     connect it to Edge
  *   cyberpunk-journeys uninstall   disconnect it again
- *   cyberpunk-journeys status      whether Edge can currently reach it
+ *   cyberpunk-journeys status      whether Edge can currently reach it, and which build it spawns
  *   cyberpunk-journeys read        print the journeys it would hand over, as JSON
  *   cyberpunk-journeys read-tips   print the Copilot tips it would hand over, as JSON
  *
@@ -18,6 +18,7 @@
 
 import { install, status, uninstall } from "./install.mjs";
 import { readJourneys } from "./journeys.mjs";
+import { askRegisteredHostVersion } from "./registered-host.mjs";
 import { readTips } from "./tips.mjs";
 import { APP_NAME, VERSION } from "./version.mjs";
 import process from "node:process";
@@ -45,8 +46,16 @@ function runInstall() {
   console.log("an open new tab picks it up within a few seconds - no restart");
 }
 
-function runStatus() {
+/**
+ * Both versions, side by side. This checkout is not necessarily the app Edge would spawn - installed
+ * from the Store, the registered launcher belongs to whatever build is installed - so the running
+ * host is asked rather than assumed, and a mismatch is there to be seen.
+ */
+async function runStatus() {
   const current = status();
+  const host = await askRegisteredHostVersion(current.registeredManifestPath);
+  const reported = host.version ?? `not reached - ${host.error}`;
+
   console.log(`${APP_NAME} ${VERSION}`);
   console.log(`  connected   : ${current.installed ? "yes" : "no"}`);
   console.log(`  manifest    : ${current.manifestPath}`);
@@ -54,9 +63,16 @@ function runStatus() {
   console.log(`  host        : ${current.hostEntry}`);
   console.log(`  packaged    : ${current.packaged ? "yes" : "no"}`);
   console.log(`  extension id: ${current.extensionId}`);
+  console.log(`  this build  : ${VERSION}`);
+  console.log(`  running host: ${reported}`);
 
   if (!current.installed) {
     console.log(`run "${APP_NAME} install" to connect it`);
+    return;
+  }
+
+  if (host.version && host.version !== VERSION) {
+    console.log(`heads up: Edge would spawn ${host.version}, not the ${VERSION} in this folder`);
   }
 }
 
@@ -95,7 +111,7 @@ if (!run) {
 }
 
 try {
-  run();
+  await run();
 } catch (error) {
   console.error(String(error?.message ?? error));
   await hold();

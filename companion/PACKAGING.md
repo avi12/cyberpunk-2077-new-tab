@@ -112,6 +112,11 @@ The value must be a path that exists and that Edge can read. The private copies 
 Get-ChildItem "$env:LOCALAPPDATA\Packages\avi12.CyberpunkJourneys_*\LocalCache\Local"
 ```
 
+`cyberpunk-journeys status` asks the same question from the other end. It spawns whichever launcher
+is registered and prints the version that host reports beside the one in this checkout, so a
+registration left behind by an older build shows up as two different numbers rather than as nothing
+at all.
+
 ## Capabilities
 
 | Element | Why |

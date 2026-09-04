@@ -26,7 +26,7 @@ be reloaded or restarted.
 
 ```sh
 cyberpunk-journeys install     # connect it to Edge
-cyberpunk-journeys status      # what Edge would find right now, read back from the registry
+cyberpunk-journeys status      # what Edge would find right now, and which build it would spawn
 cyberpunk-journeys read        # print the journeys it would hand over, as JSON
 cyberpunk-journeys read-tips   # print the Copilot tips it would hand over, as JSON
 cyberpunk-journeys uninstall   # disconnect it again
@@ -48,6 +48,13 @@ Only the extension named in `extension-identity.json` may talk to it. That id is
 the extension declares its public key in its manifest, so the two never have to be re-paired.
 `install --extension-id <id>` additionally allows a development build, which is loaded from a
 different key and therefore has a different id.
+
+`status` assumes none of that and reads it all back: the registry pointer, the manifest it names,
+and then the host itself - it spawns the registered launcher the way Edge would and asks it its
+version. So it prints two numbers, this folder's build and the one Edge would actually get. They are
+the same until the Store installs and updates the app behind a checkout, and then they are not. A
+host that cannot be reached says why in place of its version, and is waited on for five seconds at
+the most.
 
 ## What it reads
 
@@ -78,9 +85,11 @@ tell which Edge profile it is running under.
 | ---- | ---- |
 | `src/cli.mjs` | The app: `install`, `uninstall`, `status`, `read`, `read-tips` |
 | `src/host.mjs` | The native messaging endpoint Edge spawns - one request in, one answer out |
+| `src/native-message.mjs` | The wire: the framing, and the names that may be asked for |
 | `src/journeys.mjs` | The journeys database read, the only heavy work here |
 | `src/tips.mjs` | The tips cache read |
 | `src/install.mjs` | Registration, unregistration, and reading back what Edge would find |
+| `src/registered-host.mjs` | Spawning the registered host the way Edge does, to ask which build it is |
 | `src/bootstrap.mjs` | How Node is told to run a script, wherever the app is installed |
 | `src/edge-paths.mjs` | Where Edge keeps its profiles, and the key it reads host manifests from |
 | `src/identity.mjs` | Host name, where the app writes, and the extension it serves |
