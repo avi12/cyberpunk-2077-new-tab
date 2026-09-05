@@ -9,7 +9,7 @@
  */
 
 import { copilotTipsPath, IS_SUPPORTED_PLATFORM, resolveProfile } from "./edge-paths.mjs";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import process from "node:process";
 
 /** Always resolves to an answer - a refusal is a result, not an exception. */
@@ -38,6 +38,11 @@ export function readTips(profile) {
     ok: true,
     profile: candidate.profile,
     language: typeof cached?.language === "string" ? cached.language : null,
+    /*
+     * When Edge last replaced the file, which is the only thing that says whether the catalogue has
+     * actually moved on. Nothing inside it is versioned, so the write time is the version.
+     */
+    cachedTime: new Date(statSync(candidate.filePath).mtimeMs).toISOString(),
     tips: Array.isArray(cached?.tips) ? cached.tips : []
   };
 }
