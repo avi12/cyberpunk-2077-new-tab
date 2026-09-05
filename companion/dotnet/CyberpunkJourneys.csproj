@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    net48 is the .NET Framework that ships in the box on every Windows 11 machine, so the app is the
+    executable and nothing else: no runtime to download, no runtime to carry. `LangVersion` is what
+    makes that a modern C# codebase rather than a 2019 one - the SDK's Roslyn compiles today's syntax
+    against yesterday's runtime.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CyberpunkJourneys</RootNamespace>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <!-- The build output is the executable and nothing else, which is the whole point of net48. -->
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    `package.json` is where this app is named and versioned, and it stays that way: the build reads
+    the two values out of it rather than repeating them, so the manifest and the assembly cannot
+    drift apart the way two hand-kept numbers do.
+  -->
+  <PropertyGroup>
+    <PackageJsonText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\package.json'))</PackageJsonText>
+    <CompanionNamePattern>(?&lt;=&quot;name&quot;\s*:\s*&quot;)[^&quot;]+</CompanionNamePattern>
+    <CompanionVersionPattern>(?&lt;=&quot;version&quot;\s*:\s*&quot;)[^&quot;]+</CompanionVersionPattern>
+    <AssemblyName>$([System.Text.RegularExpressions.Regex]::Match($(PackageJsonText), $(CompanionNamePattern)).Value)</AssemblyName>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(PackageJsonText), $(CompanionVersionPattern)).Value)</Version>
+  </PropertyGroup>
+
+</Project>

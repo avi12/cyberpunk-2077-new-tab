@@ -1,0 +1,459 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace CyberpunkJourneys;
+
+/// <summary>
+/// Just enough JSON for the payloads that cross this app's boundary, and no library to carry for it.
+///
+/// A member's value is kept as the exact text it was parsed from rather than as a decoded tree, so
+/// the journeys array Edge wrote is handed to the extension character for character. Nothing this
+/// app does not itself read is re-typed through a number or a string on the way out, which is the
+/// one way a pass-through can quietly change what it passes through.
+/// </summary>
+internal static class Json
+{
+    const string NullLiteral = "null";
+    const string EmptyArrayLiteral = "[]";
+    const int IndentWidth = 2;
+
+    /// <summary>How deep a document may nest before it is refused rather than taking the stack out.</summary>
+    const int MaximumDepth = 64;
+
+    static readonly Dictionary<string, string> NoMembers = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The members of a document's root object, each mapped to its raw text. A document whose root is
+    /// not an object has no members to read, which is what asking one for a field already means.
+    /// </summary>
+    public static Dictionary<string, string> ReadRootObject(string text)
+    {
+        var cursor = new Cursor(text);
+        if (!cursor.IsNext('{'))
+        {
+            cursor.SkipValue();
+            cursor.ExpectEnd();
+
+            return NoMembers;
+        }
+
+        var members = cursor.ReadObjectMembers();
+        cursor.ExpectEnd();
+
+        return members;
+    }
+
+    /// <summary>A member that is a string, decoded; null when it is anything else or absent.</summary>
+    public static string? TextMember(Dictionary<string, string> members, string name)
+    {
+        var raw = RawMember(members, name);
+
+        return raw.Length > 0 && raw[0] == '"' ? Unescape(raw) : null;
+    }
+
+    /// <summary>A member that is a string, as written; the null literal when it is anything else.</summary>
+    public static string RawTextMember(Dictionary<string, string> members, string name)
+    {
+        var raw = RawMember(members, name);
+
+        return raw.Length > 0 && raw[0] == '"' ? raw : NullLiteral;
+    }
+
+    /// <summary>A member that is an array, as written; an empty array when it is anything else.</summary>
+    public static string RawArrayMember(Dictionary<string, string> members, string name)
+    {
+        var raw = RawMember(members, name);
+
+        return raw.Length > 0 && raw[0] == '[' ? raw : EmptyArrayLiteral;
+    }
+
+    static string RawMember(Dictionary<string, string> members, string name)
+        => members.TryGetValue(name, out var raw) ? raw : "";
+
+    /// <summary>A string as a JSON string literal, quotes included.</summary>
+    public static string Quote(string value)
+    {
+        var builder = new StringBuilder(value.Length + 2).Append('"');
+        foreach (var character in value)
+        {
+            builder.Append(Escaped(character));
+        }
+
+        return builder.Append('"').ToString();
+    }
+
+    static string Escaped(char character) => character switch
+    {
+        '"' => "\\\"",
+        '\\' => "\\\\",
+        '\n' => "\\n",
+        '\r' => "\\r",
+        '\t' => "\\t",
+        '\b' => "\\b",
+        '\f' => "\\f",
+        < ' ' => "\\u" + ((int)character).ToString("x4", CultureInfo.InvariantCulture),
+        _ => character.ToString()
+    };
+
+    /// <summary>
+    /// The same document laid out the way JSON.stringify(value, null, 2) lays one out, so what a
+    /// person reads out of this app's console is what the Node app printed for years.
+    /// </summary>
+    public static string Indent(string json)
+    {
+        var builder = new StringBuilder(json.Length);
+        var depth = 0;
+        for (var index = 0; index < json.Length; index++)
+        {
+            var character = json[index];
+            if (IsWhitespace(character))
+            {
+                continue;
+            }
+
+            if (character == '"')
+            {
+                var end = EndOfString(json, index);
+                builder.Append(json, index, end - index);
+                index = end - 1;
+                continue;
+            }
+
+            if (character is '{' or '[')
+            {
+                index = AppendOpening(builder, json, index, ref depth);
+                continue;
+            }
+
+            if (character is '}' or ']')
+            {
+                depth--;
+                AppendLineStart(builder, depth).Append(character);
+                continue;
+            }
+
+            if (character == ',')
+            {
+                AppendLineStart(builder.Append(','), depth);
+                continue;
+            }
+
+            builder.Append(character == ':' ? ": " : character.ToString());
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>An empty object or array stays on its one line, as JSON.stringify leaves it.</summary>
+    static int AppendOpening(StringBuilder builder, string json, int index, ref int depth)
+    {
+        var next = NextMeaningful(json, index + 1);
+        if (next < json.Length && json[next] is '}' or ']')
+        {
+            builder.Append(json[index]).Append(json[next]);
+
+            return next;
+        }
+
+        depth++;
+        AppendLineStart(builder.Append(json[index]), depth);
+
+        return index;
+    }
+
+    static StringBuilder AppendLineStart(StringBuilder builder, int depth)
+        => builder.Append('\n').Append(' ', depth * IndentWidth);
+
+    static int NextMeaningful(string json, int index)
+    {
+        while (index < json.Length && IsWhitespace(json[index]))
+        {
+            index++;
+        }
+
+        return index;
+    }
+
+    static int EndOfString(string json, int index)
+    {
+        for (var scan = index + 1; scan < json.Length; scan++)
+        {
+            if (json[scan] == '\\')
+            {
+                scan++;
+                continue;
+            }
+
+            if (json[scan] == '"')
+            {
+                return scan + 1;
+            }
+        }
+
+        throw new FormatException("a JSON string was never closed");
+    }
+
+    static string Unescape(string rawString)
+    {
+        var builder = new StringBuilder(rawString.Length);
+        for (var index = 1; index < rawString.Length - 1; index++)
+        {
+            if (rawString[index] != '\\')
+            {
+                builder.Append(rawString[index]);
+                continue;
+            }
+
+            index++;
+            if (rawString[index] != 'u')
+            {
+                builder.Append(Unescaped(rawString[index]));
+                continue;
+            }
+
+            builder.Append((char)int.Parse(
+                rawString.Substring(index + 1, 4),
+                NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture
+            ));
+            index += 4;
+        }
+
+        return builder.ToString();
+    }
+
+    static char Unescaped(char escape) => escape switch
+    {
+        'n' => '\n',
+        'r' => '\r',
+        't' => '\t',
+        'b' => '\b',
+        'f' => '\f',
+        _ => escape
+    };
+
+    static bool IsWhitespace(char character) => character is ' ' or '\t' or '\n' or '\r';
+
+    /// <summary>A walk through one document, handing back the text each value was written as.</summary>
+    sealed class Cursor(string text)
+    {
+        int index;
+        int depth;
+
+        public bool IsNext(char expected)
+        {
+            SkipWhitespace();
+
+            return index < text.Length && text[index] == expected;
+        }
+
+        public void ExpectEnd()
+        {
+            SkipWhitespace();
+            if (index < text.Length)
+            {
+                throw Malformed();
+            }
+        }
+
+        public Dictionary<string, string> ReadObjectMembers()
+        {
+            Expect('{');
+            var members = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (IsNext('}'))
+            {
+                Take();
+
+                return members;
+            }
+
+            while (true)
+            {
+                var name = Unescape(ReadStringSpan());
+                Expect(':');
+                members[name] = ReadValue();
+                if (TakeSeparator('}') == '}')
+                {
+                    return members;
+                }
+            }
+        }
+
+        public void SkipValue()
+        {
+            SkipWhitespace();
+            if (index >= text.Length)
+            {
+                throw Malformed();
+            }
+
+            if (text[index] == '"')
+            {
+                ReadStringSpan();
+                return;
+            }
+
+            if (text[index] == '{')
+            {
+                SkipObject();
+                return;
+            }
+
+            if (text[index] == '[')
+            {
+                SkipArray();
+                return;
+            }
+
+            SkipLiteral();
+        }
+
+        string ReadValue()
+        {
+            SkipWhitespace();
+            var start = index;
+            SkipValue();
+
+            return text.Substring(start, index - start);
+        }
+
+        void SkipObject()
+        {
+            Enter();
+            Expect('{');
+            if (IsNext('}'))
+            {
+                Take();
+                Leave();
+                return;
+            }
+
+            while (true)
+            {
+                ReadStringSpan();
+                Expect(':');
+                SkipValue();
+                if (TakeSeparator('}') == '}')
+                {
+                    Leave();
+                    return;
+                }
+            }
+        }
+
+        void SkipArray()
+        {
+            Enter();
+            Expect('[');
+            if (IsNext(']'))
+            {
+                Take();
+                Leave();
+                return;
+            }
+
+            while (true)
+            {
+                SkipValue();
+                if (TakeSeparator(']') == ']')
+                {
+                    Leave();
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Whatever ends the entry: the closing bracket, or the comma before the next one.</summary>
+        char TakeSeparator(char closing)
+        {
+            SkipWhitespace();
+            var separator = Take();
+            if (separator != closing && separator != ',')
+            {
+                throw Malformed();
+            }
+
+            return separator;
+        }
+
+        string ReadStringSpan()
+        {
+            SkipWhitespace();
+            var start = index;
+            Expect('"');
+            while (true)
+            {
+                var character = Take();
+                if (character == '\\')
+                {
+                    Take();
+                    continue;
+                }
+
+                if (character == '"')
+                {
+                    return text.Substring(start, index - start);
+                }
+            }
+        }
+
+        void SkipLiteral()
+        {
+            var start = index;
+            while (index < text.Length && IsLiteral(text[index]))
+            {
+                index++;
+            }
+
+            if (index == start)
+            {
+                throw Malformed();
+            }
+        }
+
+        static bool IsLiteral(char character)
+            => character is >= '0' and <= '9' or >= 'a' and <= 'z' or '-' or '+' or '.' or 'E';
+
+        void SkipWhitespace()
+        {
+            while (index < text.Length && IsWhitespace(text[index]))
+            {
+                index++;
+            }
+        }
+
+        char Take()
+        {
+            if (index >= text.Length)
+            {
+                throw Malformed();
+            }
+
+            return text[index++];
+        }
+
+        void Expect(char expected)
+        {
+            SkipWhitespace();
+            if (Take() != expected)
+            {
+                throw Malformed();
+            }
+        }
+
+        void Enter()
+        {
+            depth++;
+            if (depth > MaximumDepth)
+            {
+                throw new FormatException($"JSON nested deeper than {MaximumDepth} levels");
+            }
+        }
+
+        void Leave() => depth--;
+
+        FormatException Malformed() => new($"malformed JSON at offset {index}");
+    }
+}
