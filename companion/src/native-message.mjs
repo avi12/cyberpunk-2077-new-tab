@@ -23,6 +23,20 @@ export const REQUEST_KIND = {
   version: "version"
 };
 
+/**
+ * The answer a host gives while the app is not running, and the second half of the wire contract.
+ *
+ * `ok: false` on its own already reads as "companion offline" to an extension older than this, so
+ * nothing breaks. `isRunning` is the marker a newer one reads to word it correctly: a host that
+ * answered at all is proof the app is installed, it is only switched off. Both sides read the shape
+ * from here so the marker cannot drift.
+ */
+export const NOT_RUNNING_ANSWER = {
+  ok: false,
+  isRunning: false,
+  error: "the companion app is not running"
+};
+
 export function encodeMessage(payload) {
   const body = Buffer.from(JSON.stringify(payload), "utf8");
   const header = Buffer.alloc(LENGTH_PREFIX_BYTES);

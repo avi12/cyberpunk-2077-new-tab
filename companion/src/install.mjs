@@ -1,6 +1,10 @@
 /**
  * Registering and unregistering the app with Edge.
  *
+ * Every `reg` here is spawned with `windowsHide`, because `reg` is a console program and a resident
+ * app that reads the registry to draw its own menu would otherwise flash a console window at the
+ * reader each time it looked.
+ *
  * Edge finds a native messaging host through a registry pointer under `HKCU`, which names a manifest
  * that in turn names an executable. Both of those are written into `APP_DATA_DIR`: packaged, the app
  * cannot write next to itself, and Edge cannot read what is next to it either.
@@ -108,7 +112,8 @@ export function install({ extraExtensionIds = [], packaged = false } = {}) {
     hostEntry
   });
   execFileSync("reg", ["add", NATIVE_MESSAGING_KEY, "/ve", "/t", "REG_SZ", "/d", manifestPath, "/f"], {
-    stdio: "ignore"
+    stdio: "ignore",
+    windowsHide: true
   });
 
   return {
@@ -121,7 +126,10 @@ export function install({ extraExtensionIds = [], packaged = false } = {}) {
 
 export function uninstall() {
   try {
-    execFileSync("reg", ["delete", NATIVE_MESSAGING_KEY, "/f"], { stdio: "ignore" });
+    execFileSync("reg", ["delete", NATIVE_MESSAGING_KEY, "/f"], {
+      stdio: "ignore",
+      windowsHide: true
+    });
   } catch {
     // The key is already gone, which is the state this asked for.
   }
@@ -157,6 +165,7 @@ function registeredManifestPath() {
   try {
     const output = execFileSync("reg", ["query", NATIVE_MESSAGING_KEY, "/ve"], {
       encoding: "utf8",
+      windowsHide: true,
       // A missing key is the ordinary "not connected yet" answer, not something to print.
       stdio: ["ignore", "pipe", "ignore"]
     });
