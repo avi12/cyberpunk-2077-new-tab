@@ -9,19 +9,26 @@
  * installs the very layout that goes into the package, so the manifest, the capabilities and the
  * app execution alias all behave exactly as they will once packed.
  *
- * The payload carries its own `node.exe`: the app must not assume a Node install on the machine,
- * and `src/` is copied in untouched so the thing that ships is the thing that was tested.
+ * The payload is one file. `dotnet/` compiles ahead of time to a native executable, so there is no
+ * runtime to carry and nothing beside it to keep in step - the assets and the manifest are the only
+ * other things in the package.
  */
 
 import { writeAssets } from "./assets.mjs";
-import { buildManifest, PACKAGE_NAME, PACKAGE_VERSION, PUBLISHER } from "./manifest.mjs";
+import {
+  buildManifest,
+  EXECUTABLE,
+  PACKAGE_NAME,
+  PACKAGE_VERSION,
+  PUBLISHER
+} from "./manifest.mjs";
 import { execFileSync } from "node:child_process";
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,7 +42,14 @@ const OUT_DIR = join(REPO_DIR, ".output", "companion");
 const STAGE_DIR = join(OUT_DIR, "stage");
 const MSIX_PATH = join(OUT_DIR, `${PACKAGE_NAME}_${PACKAGE_VERSION}_x64.msix`);
 
-const PAYLOAD = ["src", "extension-identity.json", "package.json", "README.md"];
+const PROJECT_DIR = join(COMPANION_DIR, "dotnet");
+
+/**
+ * The native compiler links with MSVC's `link.exe`, which the .NET SDK finds by running `vswhere`.
+ * A shell that does not have the Visual Studio installer on `PATH` - which is most of them - fails
+ * the link with a message about `vswhere` rather than about linking, so it is put there here.
+ */
+const VS_INSTALLER_DIR = "C:Program Files (x86)Microsoft Visual StudioInstaller";
 
 const SDK_BIN = "C:\\Program Files (x86)\\Windows Kits\\10\\bin";
 
@@ -59,24 +73,40 @@ function powershell(script) {
   }).trim();
 }
 
-function stage() {
+/**
+ * Published straight into the staging directory rather than found afterwards: where the output lands
+ * by default depends on the framework and the runtime identifier, which are the csproj's business
+ * and not this script's.
+ */
+function build() {
   rmSync(STAGE_DIR, {
     recursive: true,
     force: true
   });
   mkdirSync(STAGE_DIR, { recursive: true });
 
-  for (const entry of PAYLOAD) {
-    cpSync(join(COMPANION_DIR, entry), join(STAGE_DIR, entry), { recursive: true });
+  execFileSync("dotnet", ["publish", PROJECT_DIR, "-c", "Release", "-o", STAGE_DIR, "--nologo"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PATH: `${VS_INSTALLER_DIR};${process.env.PATH}`
+    }
+  });
+
+  const executablePath = join(STAGE_DIR, EXECUTABLE);
+  if (!existsSync(executablePath)) {
+    throw new Error(`the build produced no ${EXECUTABLE} - looked in ${STAGE_DIR}`);
   }
 
-  cpSync(process.execPath, join(STAGE_DIR, "node.exe"));
+  return executablePath;
+}
+
+function stage(executablePath) {
   writeFileSync(join(STAGE_DIR, "AppxManifest.xml"), buildManifest(), "utf8");
   const assets = writeAssets(join(STAGE_DIR, "assets"));
 
   console.log(`staged ${STAGE_DIR}`);
-  console.log(`  node      : ${process.version} from ${process.execPath}`);
-  console.log(`  payload   : ${PAYLOAD.join(", ")}`);
+  console.log(`  payload   : ${EXECUTABLE} (${statSync(executablePath).size} bytes)`);
   console.log(`  assets    : ${assets.length} images`);
 }
 
@@ -141,7 +171,7 @@ function register() {
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
-stage();
+stage(build());
 
 const flags = new Set(process.argv.slice(2));
 if (flags.has("--register")) {

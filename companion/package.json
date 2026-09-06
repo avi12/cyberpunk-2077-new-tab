@@ -6,20 +6,8 @@
   "description": "Companion app that hands Edge's local Copilot Journeys and tips to the Cyberpunk 2077 New Tab extension",
   "author": "Avi <avi6106@gmail.com> (https://avi12.com)",
   "license": "MIT",
-  "bin": {
-    "cyberpunk-journeys": "src/cli.mjs"
-  },
-  "engines": {
-    "node": ">=22.5"
-  },
-  "files": [
-    "src",
-    "extension-identity.json",
-    "README.md"
-  ],
   "scripts": {
-    "install-host": "node src/cli.mjs install",
-    "uninstall-host": "node src/cli.mjs uninstall",
-    "status": "node src/cli.mjs status"
+    "build": "node packaging/companion.mjs status",
+    "package": "node packaging/build.mjs"
   }
 }
