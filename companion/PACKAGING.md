@@ -22,38 +22,38 @@ execution alias and the virtualization exclusions all behave as they will once p
 
 Nothing in the package is checked in. `AppxManifest.xml` is generated because every value in it
 already lives somewhere else - the version and description in `companion/package.json`, the Store
-identity in `packaging/store-identity.json`, the registry key and data folder in `src/`, and the
-Node bootstrap in `src/bootstrap.mjs`. The tile images are rendered from
-`scripts/cyberpunk-logo.ico`, the same file the extension's icons come from.
+identity in `packaging/store-identity.json`, and the executable's own name in that same
+`package.json`. The two registry keys and the data folder it must not virtualize are spelled out in
+`packaging/manifest.mjs` and named beside the C# that writes them, because a manifest built by Node
+cannot import a constant out of a C# file - that copy has to agree, and says so. The tile images are
+rendered from `scripts/cyberpunk-logo.ico`, the same file the extension's icons come from.
 
 ## The shape of the package
 
-An MSIX built from a Win32 payload (Desktop Bridge): `node.exe`, `src/`, `extension-identity.json`,
-`package.json`, `README.md`, and the generated manifest and `assets/`.
+An MSIX built from a Win32 payload (Desktop Bridge), and the payload is one file:
+`cyberpunk-journeys.exe`, plus the generated manifest and `assets/`. The app is compiled ahead of
+time to native code, so there is no runtime in the package and nothing beside the executable to keep
+in step with it.
 
-### There is no launcher executable
+### One executable, three entry points
 
-MSIX wants a real PE as an entry point and this app is JavaScript, so each entry point *is*
-`node.exe`, told which script to run through `uap10:Parameters`.
-
-A parameter cannot name the script by absolute path - the install directory carries the package's
-full version and moves with every update - and a relative path would resolve against whatever
-working directory the caller happened to have. So the parameters carry the snippet in
-`src/bootstrap.mjs`, which finds the script next to the running executable. `process.execPath` is the
-real path inside the package even when the process was started through an app execution alias, which
-is what makes this work.
-
-Three entry points, one job each, so none of them has to read an argument to know what it is:
+MSIX wants a real PE as an entry point and now has one. Each `Application` is that same executable
+with a word after it saying which job it is doing, carried in `uap10:Parameters`:
 
 | Application | Runs | Why |
 | ----------- | ---- | --- |
-| `Connect` | `cli.mjs install --packaged --hold` | what a person launches; `--hold` keeps the console up long enough to be read |
-| `Reconnect` | `cli.mjs install --packaged` | the `windows.startupTask`, which repoints Edge after an update moves the payload |
-| `Host` | `host.mjs` | what Edge spawns, reached through the `cyberpunk-journeys-host.exe` alias |
+| `App` | `tray` | what a person launches, and what the Start menu lists: the icon in the tray *is* the app running |
+| `Reconnect` | `install` | the `windows.startupTask`, which repoints Edge after an update moves the payload |
+| `Host` | nothing at all | what Edge spawns, reached through the `cyberpunk-journeys-host.exe` alias |
 
-`--packaged` is how `install` knows to point Edge at the alias instead of at a local `node.exe`. The
-package manifest is the only thing that knows the app came from an `.msix`, so it says so outright
-rather than leaving the installer to guess from a path.
+`Host` is given no parameter because it needs none: Edge spawns a native messaging host with the
+calling extension's origin as its first argument, and the app reads an argument starting
+`chrome-extension://` as "be a host". Nothing at all means the tray, which is what a windowed app
+double-clicked from Explorer should do.
+
+Nothing tells `install` that it is packaged, either. The app is running from
+`C:\Program Files\WindowsApps` or it is not, and that is the whole question - so it answers it itself
+rather than being handed a flag that can disagree with where it actually is.
 
 ### Why Edge is pointed at an app execution alias
 
@@ -62,10 +62,10 @@ native messaging manifest cannot name anything in there. The package publishes a
 `Host` application instead, and Windows puts it in `%LOCALAPPDATA%\Microsoft\WindowsApps`, on `PATH`
 and readable.
 
-An alias launch **drops `uap10:Parameters`** - measured, not assumed: the process starts as a bare
-`node.exe` reading its script from stdin, which is where Edge is writing native messages. It does
-forward arguments given on its own command line. A native messaging manifest carries no arguments
-either, so `install` writes a one-line `launch-host.bat` that supplies them, and points Edge at that.
+An alias launch **drops `uap10:Parameters`** - measured, not assumed. That costs this app nothing
+where it used to cost it a launcher script: `Host` has no parameters to lose, and the tray alias is
+only ever launched by the "Start with Windows" entry, which writes the word into the command line
+itself. It is also why nothing at all has to mean the tray rather than something that needs saying.
 
 ## The two writes, and why they are the whole problem
 

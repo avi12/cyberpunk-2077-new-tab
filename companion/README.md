@@ -19,30 +19,37 @@ be reloaded or restarted.
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one
   this app is built or tested against.
-- **Node.js >= 22.5** when running from source - the reader uses the built-in `node:sqlite`. The
-  Store build carries its own Node.
+- **Nothing else.** The app is one native executable, compiled ahead of time: no runtime to install
+  and none carried. SQLite comes from `winsqlite3.dll`, which is already in System32.
+- **The .NET 10 SDK and the MSVC build tools** to build it, which a reader never needs.
 
 ## Use
 
 ```sh
+cyberpunk-journeys             # be the app: hold presence and put an icon in the tray
 cyberpunk-journeys install     # connect it to Edge
 cyberpunk-journeys status      # what Edge would find right now, and which build it would spawn
+cyberpunk-journeys start       # start it, so Edge is answered again
+cyberpunk-journeys stop        # ask it to quit, which switches the feature off
 cyberpunk-journeys read        # print the journeys it would hand over, as JSON
 cyberpunk-journeys read-tips   # print the Copilot tips it would hand over, as JSON
 cyberpunk-journeys uninstall   # disconnect it again
 ```
 
-From a clone of the extension repo the same commands are `pnpm journeys:install`,
-`pnpm journeys:status` and `pnpm journeys:uninstall`.
+From a clone of the extension repo, `pnpm journeys` builds it, connects it and starts it in one go -
+that is the whole setup. `pnpm journeys:status`, `pnpm journeys:stop` and `pnpm journeys:uninstall`
+are the rest, and each of them builds first, so what answers is what you last wrote.
 
-`install` writes a host manifest and a one-line launcher into `%LOCALAPPDATA%\Cyberpunk Journeys`, and
-points `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyberpunk_journeys` at the
-manifest. Neither goes next to the app: packaged for the Store the app's own directory is read-only,
-Edge is not allowed to read it, and its name changes with every update.
+`install` writes a host manifest into `%LOCALAPPDATA%\Cyberpunk Journeys` and points
+`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyberpunk_journeys` at it. It does not go
+next to the app: packaged for the Store the app's own directory is read-only, Edge is not allowed to
+read it, and its name changes with every update.
 
-Run from source, the launcher has the running Node's absolute path baked in, so the app never depends
-on whatever `PATH` Edge spawns it with. `install --packaged` instead points it at the app execution
-alias the Store package publishes - see [PACKAGING.md](PACKAGING.md).
+The manifest names the executable itself, with no launcher script in between - Edge spawns a host with
+the calling extension's origin as its first argument, and the app reads that as "be a host". Packaged,
+it names the app execution alias the Store package publishes instead, because the payload lives where
+Edge may not read - see [PACKAGING.md](PACKAGING.md). The app works out which it is from where it is
+running, so nothing has to be told.
 
 Only the extension named in `extension-identity.json` may talk to it. That id is permanent because
 the extension declares its public key in its manifest, so the two never have to be re-paired.
@@ -83,15 +90,18 @@ tell which Edge profile it is running under.
 
 | File | Role |
 | ---- | ---- |
-| `src/cli.mjs` | The app: `install`, `uninstall`, `status`, `read`, `read-tips` |
-| `src/host.mjs` | The native messaging endpoint Edge spawns - one request in, one answer out |
-| `src/native-message.mjs` | The wire: the framing, and the names that may be asked for |
-| `src/journeys.mjs` | The journeys database read, the only heavy work here |
-| `src/tips.mjs` | The tips cache read |
-| `src/install.mjs` | Registration, unregistration, and reading back what Edge would find |
-| `src/registered-host.mjs` | Spawning the registered host the way Edge does, to ask which build it is |
-| `src/bootstrap.mjs` | How Node is told to run a script, wherever the app is installed |
-| `src/edge-paths.mjs` | Where Edge keeps its profiles, and the key it reads host manifests from |
-| `src/identity.mjs` | Host name, where the app writes, and the extension it serves |
-| `extension-identity.json` | The extension's permanent id, generated from its keypair |
+| `dotnet/src/Program.cs` | The front door: which of the words it was given, and what that runs |
+| `dotnet/src/Host.cs` | The native messaging endpoint Edge spawns - one request in, one answer out |
+| `dotnet/src/NativeMessage.cs` | The wire: the framing, and the names that may be asked for |
+| `dotnet/src/Journeys.cs` | The journeys database read, the only heavy work here |
+| `dotnet/src/Sqlite.cs` | Windows' own SQLite, reached by P/Invoke, so no library is carried |
+| `dotnet/src/Tips.cs` | The tips cache read |
+| `dotnet/src/Install.cs` | Registration, unregistration, and reading back what Edge would find |
+| `dotnet/src/Tray.cs` | The resident app and its right-click menu, drawn straight on Win32 |
+| `dotnet/src/Interop.cs` | The Win32 surface the tray and the message boxes are made of |
+| `dotnet/src/Presence.cs` | The pipe that says the app is running, and takes a stop |
+| `dotnet/src/RegisteredHost.cs` | Spawning the registered host the way Edge does, to ask which build it is |
+| `dotnet/src/Startup.cs` | The "Start with Windows" entry, written and read back |
+| `dotnet/src/EdgePaths.cs` | Where Edge keeps its profiles, and the key it reads host manifests from |
+| `dotnet/src/Identity.cs` | Host name, where the app writes, and the extension it serves |
 | `packaging/` | The MSIX build - `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |
