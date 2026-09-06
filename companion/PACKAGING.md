@@ -67,6 +67,39 @@ where it used to cost it a launcher script: `Host` has no parameters to lose, an
 only ever launched by the "Start with Windows" entry, which writes the word into the command line
 itself. It is also why nothing at all has to mean the tray rather than something that needs saying.
 
+## Updates, and why nothing waits for them
+
+Windows cannot replace a file a process has open, and this app sits in the tray all day. Left alone,
+that means every Store update stages and then waits for a sign-out.
+
+So a package entry point does not stay running. It is a launcher: it copies itself to
+`%LOCALAPPDATA%\Cyberpunk Journeys\app\<version>\`, starts that copy, and exits - about thirty
+milliseconds, after which nothing under `WindowsApps` is held open by anything and the Store may swap
+the package whenever it likes. The copy is what holds the tray. This is the shape Squirrel gives an
+Electron app, arrived at for the same reason.
+
+Two questions that look alike and are not, and the code keeps them apart:
+
+| Question | Means | Decides |
+| -------- | ----- | ------- |
+| `Runtime.IsInsidePackage` | this process was started out of `WindowsApps` | whether to be a launcher or the app |
+| `Install.IsPackaged` | this build belongs to a package, copy included | whether to point Edge at the alias or at a path |
+
+Conflating them is a loop: a copy that reads itself as a launcher hands over to itself, and so does
+the copy it starts.
+
+### Picking the new build up without a sign-out
+
+A browser checks its extensions for updates every few hours, swaps them silently, and tells nobody.
+The tray does the same: every six hours it asks the registered host - which is the package's own
+alias - what version it is. A different answer means the package has been updated underneath it, so
+it starts the alias, and the launcher inside it stops this tray and starts the new copy. The icon
+goes and comes back.
+
+`windows.updateTask` would be the sanctioned hook for this, but it is a UWP background task and needs
+a WinRT component: a second binary and the whole projection stack, inside an app whose point is being
+one file that needs nothing. Six hours of polling costs one short-lived process.
+
 ## The two writes, and why they are the whole problem
 
 Edge discovers the host through `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\

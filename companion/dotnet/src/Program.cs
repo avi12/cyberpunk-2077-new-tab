@@ -66,7 +66,9 @@ internal static class Program
         [Command.Status] = _ => RunStatus(),
         [Command.Start] = _ => RunStart(),
         [Command.Stop] = _ => RunStop(),
-        [Command.Tray] = _ => Tray.Run(),
+        // Started out of the package, this is the launcher: it hands the tray over to a copy
+        // outside, so nothing an update needs to replace is ever held open. See `Runtime`.
+        [Command.Tray] = _ => Runtime.IsInsidePackage ? Runtime.HandOver() : Tray.Run(),
         [Command.Run] = _ => RunInConsole(),
         [Command.Read] = _ => Print(Journeys.Read("")),
         [Command.ReadTips] = _ => Print(Tips.Read(""))

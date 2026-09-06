@@ -29,6 +29,13 @@ internal static class Presence
     internal const string StopRequest = "stop";
     internal const string StopAcknowledged = "stopping";
 
+    /// <summary>
+    /// The other thing worth asking a live app: which build it is. A package handing the tray over to
+    /// a copy of itself has to know whether the one already running is the build it was going to
+    /// start, and the pipe is already the one thing that can answer for a running process.
+    /// </summary>
+    internal const string VersionRequest = "version";
+
     /// <summary>A request is one short word; anything longer is not one and is read as a probe.</summary>
     const int RequestBufferBytes = 64;
 
@@ -62,13 +69,7 @@ internal static class Presence
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut);
-            client.Connect(AnswerTimeoutMilliseconds);
-            var request = Wire.GetBytes(StopRequest);
-            client.Write(request, 0, request.Length);
-            client.Flush();
-
-            return ReadWord(client) == StopAcknowledged;
+            return Ask(StopRequest) == StopAcknowledged;
         }
         catch (Exception)
         {
@@ -85,6 +86,29 @@ internal static class Presence
     /// rather than left to a compiler that can see no reason to.
     /// </summary>
     static volatile bool isReleased;
+
+    /// <summary>
+    /// The version of the app that holds the pipe, or nothing at all when nothing holds it - which
+    /// reads as "no version running" rather than as a failure, because that is what it is.
+    /// </summary>
+    public static string RunningVersion() => Ask(VersionRequest);
+
+    /// <summary>One question, one connection, one answer, and nothing to say for every way of failing.</summary>
+    static string Ask(string request)
+    {
+        try
+        {
+            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut);
+            client.Connect(AnswerTimeoutMilliseconds);
+            WriteWord(client, request);
+
+            return ReadWord(client);
+        }
+        catch (Exception)
+        {
+            return "";
+        }
+    }
 
     /// <summary>
     /// Claims the pipe and keeps answering on it, which is the whole of being the resident app: the
@@ -164,7 +188,15 @@ internal static class Presence
 
     static void Serve()
     {
-        if (ReadWord(server!) != StopRequest)
+        var request = ReadWord(server!);
+        if (request == VersionRequest)
+        {
+            WriteWord(server!, Identity.Version);
+
+            return;
+        }
+
+        if (request != StopRequest)
         {
             return;
         }

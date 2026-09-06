@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace CyberpunkJourneys;
 
@@ -31,6 +32,22 @@ internal static class Tray
     /// <summary>Posted to the window when the stop arrives on the presence thread instead of the mouse.</summary>
     const uint QuitRequest = Interop.WmApp + 2;
 
+    /// <summary>Posted when the update check, which runs on a timer's thread, has found a newer build.</summary>
+    const uint UpdateFound = Interop.WmApp + 3;
+
+    /// <summary>
+    /// How often the package is asked whether it has been updated underneath this app. A browser
+    /// checks its extensions about this often and for the same reason: an update nobody is waiting
+    /// for should cost nothing and be noticed anyway.
+    /// </summary>
+    static readonly TimeSpan UpdateCheckEvery = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// The first check is not at startup. A package that has just handed over is answering its own
+    /// question, and a machine that has just been switched on has better things to do.
+    /// </summary>
+    static readonly TimeSpan FirstUpdateCheckAfter = TimeSpan.FromMinutes(2);
+
     const uint IconId = 1;
 
     static class Item
@@ -49,6 +66,8 @@ internal static class Tray
     static nint window;
 
     static nint icon;
+
+    static Timer? updateTimer;
 
     /// <summary>
     /// Read once and then remembered. The menu asks for it every time it opens, and the only thing
@@ -79,6 +98,7 @@ internal static class Tray
         isStartingWithWindows = Startup.IsEnabled;
         icon = LoadIcon();
         AddIcon();
+        WatchForUpdates();
 
         while (Interop.GetMessageW(out var message, 0, 0, 0) > 0)
         {
@@ -150,6 +170,14 @@ internal static class Tray
         if (message == QuitRequest || message == Interop.WmClose)
         {
             Quit();
+
+            return 0;
+        }
+
+        if (message == UpdateFound)
+        {
+            // Started, not awaited: what it starts is the launcher, and the launcher stops this.
+            Runtime.TakeOverFromPackage();
 
             return 0;
         }
@@ -242,9 +270,43 @@ internal static class Tray
 
     static void Quit()
     {
+        updateTimer?.Dispose();
         Presence.Release();
         RemoveIcon();
         Interop.DestroyWindow(window);
+    }
+
+    /// <summary>
+    /// The update loop, and the whole of it: ask the package what version it holds, and if that is
+    /// not this one, hand back to it. The reader is told nothing and asked nothing - the icon goes
+    /// and comes back, which is what an extension updating under a browser looks like too.
+    ///
+    /// Only a packaged app has anything to check: a copy run out of a checkout is the newest build
+    /// there is by definition.
+    /// </summary>
+    static void WatchForUpdates()
+    {
+        if (!Install.IsPackaged)
+        {
+            return;
+        }
+
+        updateTimer = new Timer(_ => CheckForUpdate(), null, FirstUpdateCheckAfter, UpdateCheckEvery);
+    }
+
+    /// <summary>
+    /// Runs on the timer's own thread, so what it finds is posted to the window rather than acted on
+    /// where it was found - starting a process that will stop this one is the message loop's business.
+    /// </summary>
+    static void CheckForUpdate()
+    {
+        var installed = Runtime.InstalledVersion();
+        if (installed.Length == 0 || installed == Identity.Version)
+        {
+            return;
+        }
+
+        Interop.PostMessageW(window, UpdateFound, 0, 0);
     }
 
     /// <summary>

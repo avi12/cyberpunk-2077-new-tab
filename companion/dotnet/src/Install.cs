@@ -33,8 +33,15 @@ internal static class Install
     /// from a checkout. Two things turn on it - what an install points Edge at, and what starts the
     /// tray at login - so it is decided once, here.
     /// </summary>
+    /// <summary>
+    /// Inside the package, or a copy the package made of itself to run from - both are the packaged
+    /// app, and both must point Edge at the alias rather than at a path of their own. The copy is
+    /// only ever written by a package entry point, so where it lives is proof enough of where it came
+    /// from.
+    /// </summary>
     public static bool IsPackaged =>
-        ExecutablePath.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) >= 0;
+        ExecutablePath.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) >= 0
+        || ExecutablePath.StartsWith(Runtime.VersionsDirectory, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Where Windows puts an app execution alias: on `PATH`, readable by Edge, and stable across
