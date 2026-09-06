@@ -1,0 +1,201 @@
+using System;
+using System.Runtime.InteropServices;
+
+namespace CyberpunkJourneys;
+
+/// <summary>
+/// The parts of Windows this app talks to directly.
+///
+/// A tray icon and a menu are Win32 to begin with - Windows Forms is a wrapper around exactly these
+/// calls - and the wrapper is what a native build cannot have: ahead-of-time compilation refuses
+/// Windows Forms outright, and the alternative is carrying a 100 MB runtime to draw one icon. So the
+/// icon is `Shell_NotifyIcon`, the menu is `TrackPopupMenu`, and the app is a megabyte.
+/// </summary>
+internal static class Interop
+{
+    public const int SwHide = 0;
+
+    /// <summary>The first message id an application may define for itself.</summary>
+    public const uint WmApp = 0x8000;
+
+    public const uint WmDestroy = 0x0002;
+    public const uint WmClose = 0x0010;
+    public const uint WmCommand = 0x0111;
+    public const uint WmRightButtonUp = 0x0205;
+    public const uint WmLeftButtonUp = 0x0202;
+    public const uint WmContextMenu = 0x007B;
+
+    /// <summary>What the shell posts to every window when Explorer restarts and the tray is empty again.</summary>
+    public const string TaskbarCreatedMessage = "TaskbarCreated";
+
+    public const uint NimAdd = 0x00000000;
+    public const uint NimModify = 0x00000001;
+    public const uint NimDelete = 0x00000002;
+
+    public const uint NifMessage = 0x00000001;
+    public const uint NifIcon = 0x00000002;
+    public const uint NifTip = 0x00000004;
+    public const uint NifInfo = 0x00000010;
+
+    public const uint MfString = 0x00000000;
+    public const uint MfSeparator = 0x00000800;
+    public const uint MfGrayed = 0x00000001;
+    public const uint MfChecked = 0x00000008;
+
+    public const uint TpmRightButton = 0x0002;
+    public const uint TpmReturnCommand = 0x0100;
+
+    public const uint MessageBoxOk = 0x00000000;
+    public const uint MessageBoxIconInformation = 0x00000040;
+    public const uint MessageBoxIconError = 0x00000010;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NotifyIconData
+    {
+        public int cbSize;
+        public nint hWnd;
+        public uint uID;
+        public uint uFlags;
+        public uint uCallbackMessage;
+        public nint hIcon;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string szTip;
+
+        public uint dwState;
+        public uint dwStateMask;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string szInfo;
+
+        public uint uVersion;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string szInfoTitle;
+
+        public uint dwInfoFlags;
+        public Guid guidItem;
+        public nint hBalloonIcon;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct WindowClass
+    {
+        public uint style;
+        public nint lpfnWndProc;
+        public int cbClsExtra;
+        public int cbWndExtra;
+        public nint hInstance;
+        public nint hIcon;
+        public nint hCursor;
+        public nint hbrBackground;
+        public string? lpszMenuName;
+        public string lpszClassName;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Point
+    {
+        public int x;
+        public int y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Message
+    {
+        public nint hwnd;
+        public uint message;
+        public nint wParam;
+        public nint lParam;
+        public uint time;
+        public Point pt;
+        public uint lPrivate;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern ushort RegisterClassW(ref WindowClass windowClass);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern nint CreateWindowExW(
+        uint exStyle,
+        string className,
+        string? windowName,
+        uint style,
+        int x,
+        int y,
+        int width,
+        int height,
+        nint parent,
+        nint menu,
+        nint instance,
+        nint param
+    );
+
+    [DllImport("user32.dll")]
+    public static extern nint DefWindowProcW(nint window, uint message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    public static extern bool DestroyWindow(nint window);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern uint RegisterWindowMessageW(string name);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetMessageW(out Message message, nint window, uint filterMin, uint filterMax);
+
+    [DllImport("user32.dll")]
+    public static extern bool TranslateMessage(ref Message message);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern nint DispatchMessageW(ref Message message);
+
+    [DllImport("user32.dll")]
+    public static extern void PostQuitMessage(int exitCode);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(nint window);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out Point point);
+
+    [DllImport("user32.dll")]
+    public static extern nint CreatePopupMenu();
+
+    [DllImport("user32.dll")]
+    public static extern bool DestroyMenu(nint menu);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool AppendMenuW(nint menu, uint flags, nuint itemId, string? item);
+
+    [DllImport("user32.dll")]
+    public static extern int TrackPopupMenu(
+        nint menu,
+        uint flags,
+        int x,
+        int y,
+        int reserved,
+        nint window,
+        nint rectangle
+    );
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int MessageBoxW(nint window, string text, string caption, uint type);
+
+    [DllImport("user32.dll")]
+    public static extern nint LoadIconW(nint instance, nint iconName);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool Shell_NotifyIconW(uint message, ref NotifyIconData data);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    public static extern nint ExtractIconW(nint instance, string executablePath, uint iconIndex);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern nint GetModuleHandleW(string? moduleName);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool AttachConsole(int processId);
+}

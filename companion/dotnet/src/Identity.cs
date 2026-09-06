@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 
 namespace CyberpunkJourneys;
 
@@ -21,6 +20,13 @@ internal static class Identity
     public const string HostAlias = "cyberpunk-journeys-host.exe";
 
     /// <summary>
+    /// The alias the MSIX publishes for the tray, the counterpart of `HostAlias`. It is the contract
+    /// between the package manifest, which declares it, and the app, which reads the name it was
+    /// started under to know it is being asked for the tray rather than for a status line.
+    /// </summary>
+    public const string TrayAlias = "cyberpunk-journeys-tray.exe";
+
+    /// <summary>
     /// Everything this app writes goes here rather than next to itself: packaged, its own directory
     /// is read-only and is named after the package version, so a path baked under it would stop
     /// resolving on the next update. The package manifest names the folder to exempt it from write
@@ -28,12 +34,16 @@ internal static class Identity
     /// </summary>
     public const string AppDataFolder = "Cyberpunk Journeys";
 
-    static readonly Assembly Self = typeof(Identity).Assembly;
+    /// <summary>
+    /// Name, version and the extension it answers, all decided by the build - see the csproj, which
+    /// writes them from `package.json` and `extension-identity.json` into one generated class. A
+    /// native build has no assembly metadata to ask at run time, so it is asked at compile time.
+    /// </summary>
+    public static string AppName => BuildConstants.AppName;
 
-    public static string AppName => Self.GetName().Name;
+    public static string Version => BuildConstants.Version;
 
-    public static string Version =>
-        Self.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+    public static string ExtensionId => BuildConstants.ExtensionId;
 
     public static string LocalAppData => Environment.GetEnvironmentVariable("LOCALAPPDATA")
         ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

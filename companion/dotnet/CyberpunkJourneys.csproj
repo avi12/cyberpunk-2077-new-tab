@@ -1,25 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    net48 is the .NET Framework that ships in the box on every Windows 11 machine, so the app is the
-    executable and nothing else: no runtime to download, no runtime to carry. `LangVersion` is what
-    makes that a modern C# codebase rather than a 2019 one - the SDK's Roslyn compiles today's syntax
-    against yesterday's runtime.
+    Compiled ahead of time to a native executable, so what ships is one file that needs nothing on
+    the machine - no .NET to install and no runtime to carry. That is also why the tray is Win32
+    rather than Windows Forms: ahead-of-time compilation refuses Windows Forms outright, and the two
+    shapes that keep it were measured here on 2026-09-06 and both lose - self-contained is 102.1 MB,
+    and framework-dependent is 0.3 MB the reader cannot start without installing .NET first.
+
+    A windowed subsystem, so nothing this app does flashes a console: the tray is a real windowless
+    process, and Edge spawning the host gets the pipes it handed over whatever the subsystem says.
+    What a person types in a terminal is still answered - `Report` attaches to the console that
+    started it, and says its piece in a message box when there is no console to attach to.
   -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishAot>true</PublishAot>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- The window procedure is a function pointer, which is the one thing here that needs it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>CyberpunkJourneys</RootNamespace>
-    <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
-    <!-- The build output is the executable and nothing else, which is the whole point of net48. -->
-    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
-    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- The same mark the extension's icons and the package's tiles are drawn from. -->
+    <ApplicationIcon>..\..\scripts\cyberpunk-logo.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!--
@@ -34,5 +42,42 @@
     <AssemblyName>$([System.Text.RegularExpressions.Regex]::Match($(PackageJsonText), $(CompanionNamePattern)).Value)</AssemblyName>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(PackageJsonText), $(CompanionVersionPattern)).Value)</Version>
   </PropertyGroup>
+
+  <!--
+    The extension the app answers, read out of the file the extension's own keypair generated. It
+    travels with the app because the app ships on its own, and it is baked in at build rather than
+    read at run: a constant cannot be edited on a reader's machine into an origin that was never
+    meant to be allowed.
+  -->
+  <PropertyGroup>
+    <ExtensionIdentityText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\extension-identity.json'))</ExtensionIdentityText>
+    <ExtensionIdPattern>(?&lt;=&quot;extensionId&quot;\s*:\s*&quot;)[^&quot;]+</ExtensionIdPattern>
+    <CompanionExtensionId>$([System.Text.RegularExpressions.Regex]::Match($(ExtensionIdentityText), $(ExtensionIdPattern)).Value)</CompanionExtensionId>
+  </PropertyGroup>
+
+  <!--
+    Written into a source file rather than read back off the assembly at run time. A native build
+    carries no metadata to reflect over, so three constants are both cheaper and honest about when
+    they are decided: at the build, from the two files that own them.
+  -->
+  <Target Name="WriteBuildConstants" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <BuildConstantsPath>$(IntermediateOutputPath)BuildConstants.g.cs</BuildConstantsPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <BuildConstantsLine Include="namespace CyberpunkJourneys%3B" />
+      <BuildConstantsLine Include="/// &lt;summary&gt;What the build knew, put where a native binary can still read it.&lt;/summary&gt;" />
+      <BuildConstantsLine Include="internal static class BuildConstants" />
+      <BuildConstantsLine Include="{" />
+      <BuildConstantsLine Include="    public const string AppName = &quot;$(AssemblyName)&quot;%3B" />
+      <BuildConstantsLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
+      <BuildConstantsLine Include="    public const string ExtensionId = &quot;$(CompanionExtensionId)&quot;%3B" />
+      <BuildConstantsLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(BuildConstantsPath)" Lines="@(BuildConstantsLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(BuildConstantsPath)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

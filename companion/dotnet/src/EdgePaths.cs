@@ -16,15 +16,17 @@ internal static class EdgePaths
     /// The pointer Edge reads to find this app's host manifest. The package manifest names it too,
     /// to exempt it from the write virtualization that would otherwise hide it from Edge.
     /// </summary>
-    public static readonly string NativeMessagingKey = string.Join(
+    public static readonly string NativeMessagingSubKey = string.Join(
         "\\",
-        "HKCU",
         "Software",
         "Microsoft",
         "Edge",
         "NativeMessagingHosts",
         Identity.HostName
     );
+
+    /// <summary>The same key as a person reads it, so what is printed and what is written agree.</summary>
+    public static readonly string NativeMessagingKey = "HKCU\\" + NativeMessagingSubKey;
 
     static readonly Regex ProfileDirectoryPattern = new(@"^(Default|Profile \d+)$", RegexOptions.Compiled);
 
@@ -64,7 +66,7 @@ internal static class EdgePaths
         }
 
         return Directory.EnumerateDirectories(UserDataDirectory)
-            .Select(Path.GetFileName)
+            .Select(directory => Path.GetFileName(directory) ?? "")
             .Where(name => ProfileDirectoryPattern.IsMatch(name))
             .Select(name => new ProfileFile(name, fileForProfile(name)))
             .Where(candidate => File.Exists(candidate.FilePath))

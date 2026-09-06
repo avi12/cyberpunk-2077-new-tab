@@ -1,18 +1,47 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace CyberpunkJourneys;
+
+/// <summary>The words this app answers to, spelled once so nothing has to spell them again.</summary>
+internal static class Command
+{
+    public const string Host = "host";
+    public const string Install = "install";
+    public const string Uninstall = "uninstall";
+    public const string Status = "status";
+    public const string Start = "start";
+    public const string Stop = "stop";
+    public const string Run = "run";
+    public const string Tray = "tray";
+    public const string Read = "read";
+    public const string ReadTips = "read-tips";
+}
 
 /// <summary>
 /// The app's front door.
 ///
+///   cyberpunk-journeys install     connect it to Edge
+///   cyberpunk-journeys uninstall   disconnect it again
+///   cyberpunk-journeys status      whether Edge can currently reach it, and which build it spawns
+///   cyberpunk-journeys start       start the app, so Edge is answered again
+///   cyberpunk-journeys stop        ask it to quit, which switches the feature off
+///   cyberpunk-journeys tray        be the app: hold presence and put an icon in the tray
+///   cyberpunk-journeys run         the same without the icon, for watching it work
 ///   cyberpunk-journeys host        answer one native messaging request on stdin, the way Edge asks
 ///   cyberpunk-journeys read        print the journeys it would hand over, as JSON
 ///   cyberpunk-journeys read-tips   print the Copilot tips it would hand over, as JSON
 ///
-/// The install, status, start, stop and run commands are still the Node app's; this is the half of
-/// the port that reads Edge and answers it.
+/// Being connected to Edge and being running are two different things: `install` puts the app where
+/// Edge can find it, and only a running app answers what Edge asks. `start` and `stop` are that
+/// second switch, and `status` says which way both are set.
+///
+/// `install` accepts `--extension-id &lt;id&gt;` (repeatable) to additionally allow a development build of
+/// the extension, which is loaded from a different key and so has a different id.
 /// </summary>
 internal static class Program
 {
@@ -23,52 +52,248 @@ internal static class Program
     /// </summary>
     const string ExtensionOriginPrefix = "chrome-extension://";
 
-    static readonly Dictionary<string, Func<int>> Commands = new(StringComparer.Ordinal)
+    const string ExtensionIdFlag = "--extension-id";
+
+    /// <summary>Long enough for a cold start to claim the pipe, short enough to never feel stuck.</summary>
+    const int PresenceWaitMilliseconds = 5000;
+    const int PresencePollMilliseconds = 100;
+
+    static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
     {
-        ["host"] = Host.Run,
-        ["read"] = () => Print(Journeys.Read("")),
-        ["read-tips"] = () => Print(Tips.Read(""))
+        [Command.Host] = _ => CyberpunkJourneys.Host.Run(),
+        [Command.Install] = RunInstall,
+        [Command.Uninstall] = _ => RunUninstall(),
+        [Command.Status] = _ => RunStatus(),
+        [Command.Start] = _ => RunStart(),
+        [Command.Stop] = _ => RunStop(),
+        [Command.Tray] = _ => Tray.Run(),
+        [Command.Run] = _ => RunInConsole(),
+        [Command.Read] = _ => Print(Journeys.Read("")),
+        [Command.ReadTips] = _ => Print(Tips.Read(""))
     };
 
+    [STAThread]
     static int Main(string[] arguments)
     {
         var command = CommandFrom(arguments);
         if (!Commands.TryGetValue(command, out var run))
         {
-            Console.Error.WriteLine(
+            Report.Failure(
+                Identity.AppName,
                 $"unknown command \"{command}\" - expected one of: {string.Join(", ", Commands.Keys)}"
             );
 
             return 1;
         }
 
-        return RunOrReport(run);
+        return RunOrReport(command, () => run(arguments));
     }
 
+    /// <summary>
+    /// Two ways to be told what to do. Edge names the calling extension's origin, which means "be a
+    /// host"; everything else says the word outright.
+    ///
+    /// Nothing said at all is the tray. That is what a windowed app double-clicked from Explorer
+    /// should do, what the package's tray alias means, and - the reason it is not `status` - the one
+    /// default that cannot start something. `status` asks the registered host its version by running
+    /// it, so a bare launch that meant `status` would run the registered host, which is this same
+    /// executable, which would mean `status` again. That loop was measured at 1,871 processes.
+    /// </summary>
     static string CommandFrom(string[] arguments)
     {
         if (arguments.Length == 0)
         {
-            return "";
+            return Command.Tray;
         }
 
         return arguments[0].StartsWith(ExtensionOriginPrefix, StringComparison.Ordinal)
-            ? "host"
+            ? Command.Host
             : arguments[0];
     }
 
-    static int RunOrReport(Func<int> run)
+    static int RunOrReport(string command, Func<int> run)
     {
         try
         {
-            return run();
+            var code = run();
+            Report.Finish(Identity.AppName);
+
+            return code;
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine(error.Message);
+            Log.Write($"{command} failed - {error.Message}");
+            Report.Failure(Identity.AppName, error.Message);
 
             return 1;
         }
+    }
+
+    static int RunInstall(string[] arguments)
+    {
+        var installed = Install.Perform(ExtraExtensionIds(arguments));
+        Report.Line($"{Identity.AppName} {Identity.Version} is connected to Edge");
+        Report.Line($"  manifest  : {installed.ManifestPath}");
+        Report.Line($"  host      : {installed.HostEntry}");
+        Report.Line($"  packaged  : {(installed.IsPackaged ? "yes" : "no")}");
+        Report.Line($"  extensions: {string.Join(", ", installed.ExtensionIds)}");
+        Report.Line("an open new tab picks it up within a few seconds - no restart");
+
+        return 0;
+    }
+
+    static IEnumerable<string> ExtraExtensionIds(string[] arguments)
+    {
+        for (var i = 0; i < arguments.Length - 1; i++)
+        {
+            if (arguments[i] == ExtensionIdFlag)
+            {
+                yield return arguments[i + 1];
+            }
+        }
+    }
+
+    static int RunUninstall()
+    {
+        Install.Remove();
+        Report.Line($"{Identity.AppName} is disconnected from Edge");
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Both versions, side by side. This copy is not necessarily the app Edge would spawn - installed
+    /// from the Store, the registered executable belongs to whatever build is installed - so the
+    /// running host is asked rather than assumed, and a mismatch is there to be seen.
+    /// </summary>
+    static int RunStatus()
+    {
+        var state = Install.Read();
+        var isAppRunning = Presence.IsRunning();
+        var (version, error) = RegisteredHost.AskVersion(state.RegisteredManifestPath);
+
+        Report.Line($"{Identity.AppName} {Identity.Version}");
+        Report.Line($"  connected   : {(state.IsInstalled ? "yes" : "no")}");
+        Report.Line($"  app         : {(isAppRunning ? "running" : "not running")}");
+        Report.Line($"  manifest    : {state.ManifestPath}");
+        Report.Line($"  registered  : {(state.RegisteredManifestPath.Length > 0 ? state.RegisteredManifestPath : "nothing")}");
+        Report.Line($"  host        : {state.HostEntry}");
+        Report.Line($"  packaged    : {(state.IsPackaged ? "yes" : "no")}");
+        Report.Line($"  extension id: {string.Join(", ", state.ExtensionIds)}");
+        Report.Line($"  this build  : {Identity.Version}");
+        Report.Line($"  running host: {(version.Length > 0 ? version : $"not reached - {error}")}");
+
+        if (!state.IsInstalled)
+        {
+            Report.Line($"run \"{Identity.AppName} {Command.Install}\" to connect it");
+
+            return 0;
+        }
+
+        if (!isAppRunning)
+        {
+            Report.Line($"run \"{Identity.AppName} {Command.Start}\" to start it - Edge is told no until then");
+        }
+
+        if (version.Length > 0 && version != Identity.Version)
+        {
+            Report.Line($"heads up: Edge would spawn {version}, not the {Identity.Version} in this folder");
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Handed to the shell rather than started as a child, so the app outlives the console that asked
+    /// for it - the point of it is to still be there tomorrow. Started as a child it would inherit
+    /// this console's pipes and hold them open for as long as it ran, which reads to whoever is
+    /// waiting on the command as a `start` that never finishes.
+    /// </summary>
+    static int RunStart()
+    {
+        if (Presence.IsRunning())
+        {
+            Report.Line($"{Identity.AppName} is already running");
+
+            return 0;
+        }
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = Environment.ProcessPath ?? "",
+            Arguments = Command.Tray,
+            UseShellExecute = true
+        });
+
+        if (!WaitForPresence(isExpectedRunning: true))
+        {
+            throw new InvalidOperationException($"{Identity.AppName} was started but never answered");
+        }
+
+        Report.Line($"{Identity.AppName} is running - Edge is answered again");
+
+        return 0;
+    }
+
+    static int RunStop()
+    {
+        if (!Presence.IsRunning())
+        {
+            Report.Line($"{Identity.AppName} is not running");
+
+            return 0;
+        }
+
+        if (!Presence.RequestStop())
+        {
+            throw new InvalidOperationException($"{Identity.AppName} is running but does not take a stop");
+        }
+
+        if (!WaitForPresence(isExpectedRunning: false))
+        {
+            throw new InvalidOperationException($"{Identity.AppName} took the stop but is still running");
+        }
+
+        Report.Line($"{Identity.AppName} has stopped - Edge is told no until it is started again");
+
+        return 0;
+    }
+
+    /// <summary>The app minus the tray icon: what a person runs to keep it alive without one.</summary>
+    static int RunInConsole()
+    {
+        var stopped = new ManualResetEventSlim(false);
+        var presence = Presence.Hold(() => stopped.Set());
+        if (!presence.IsHeld)
+        {
+            Report.Line($"{Identity.AppName} is already running");
+
+            return 0;
+        }
+
+        Report.Line($"{Identity.AppName} {Identity.Version} is running - \"{Identity.AppName} {Command.Stop}\" ends it");
+        stopped.Wait();
+        presence.Release();
+        Report.Line($"{Identity.AppName} has stopped");
+
+        return 0;
+    }
+
+    /// <summary>Presence is the only thing either side of a start or a stop is believed on, so it is watched.</summary>
+    static bool WaitForPresence(bool isExpectedRunning)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(PresenceWaitMilliseconds);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (Presence.IsRunning() == isExpectedRunning)
+            {
+                return true;
+            }
+
+            Thread.Sleep(PresencePollMilliseconds);
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -78,7 +303,7 @@ internal static class Program
     static int Print(Payload payload)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
-        Console.Write(payload.ToIndentedJson() + "\n");
+        Report.Line(payload.ToIndentedJson());
 
         return 0;
     }
