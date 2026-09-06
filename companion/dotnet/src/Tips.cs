@@ -15,8 +15,7 @@ internal static class Tips
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
     {
-        var candidate = EdgePaths.ResolveProfile(profile, EdgePaths.CopilotTipsPath);
-        if (candidate is null)
+        if (EdgePaths.ResolveProfile(profile, EdgePaths.CopilotTipsPath) is not { } candidate)
         {
             return Payload.Refusal("No Edge profile on this machine has cached any Copilot tips yet");
         }

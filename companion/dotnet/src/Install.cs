@@ -82,12 +82,12 @@ internal static class Install
         var hostEntry = WrittenHostEntry();
 
         return new InstallState(
-            isInstalled: registered == ManifestPath && hostEntry.Length > 0 && File.Exists(hostEntry),
-            registeredManifestPath: registered,
-            manifestPath: ManifestPath,
-            hostEntry: hostEntry,
-            isPackaged: IsPackaged,
-            extensionIds: [Identity.ExtensionId]
+            IsInstalled: registered == ManifestPath && hostEntry.Length > 0 && File.Exists(hostEntry),
+            RegisteredManifestPath: registered,
+            ManifestPath: ManifestPath,
+            HostEntry: hostEntry,
+            IsPackaged: IsPackaged,
+            ExtensionId: Identity.ExtensionId
         );
     }
 
@@ -154,24 +154,11 @@ internal static class Install
 }
 
 /// <summary>What an install wrote, or what the one already there says - the same shape either way.</summary>
-internal sealed class InstallState(
-    bool isInstalled,
-    string registeredManifestPath,
-    string manifestPath,
-    string hostEntry,
-    bool isPackaged,
-    IReadOnlyList<string> extensionIds
-)
-{
-    public bool IsInstalled { get; } = isInstalled;
-
-    public string RegisteredManifestPath { get; } = registeredManifestPath;
-
-    public string ManifestPath { get; } = manifestPath;
-
-    public string HostEntry { get; } = hostEntry;
-
-    public bool IsPackaged { get; } = isPackaged;
-
-    public IReadOnlyList<string> ExtensionIds { get; } = extensionIds;
-}
+internal readonly record struct InstallState(
+    bool IsInstalled,
+    string RegisteredManifestPath,
+    string ManifestPath,
+    string HostEntry,
+    bool IsPackaged,
+    string ExtensionId
+);

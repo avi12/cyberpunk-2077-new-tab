@@ -31,6 +31,31 @@
   </PropertyGroup>
 
   <!--
+    What the app is not, told to the compiler so it stops carrying the machinery for it. Every one of
+    these is a feature this app never touches, and each is measured rather than assumed - the sizes
+    are in `PACKAGING.md`.
+
+    `StackTraceSupport` is the one worth a sentence: nothing here ever prints a stack. What a person
+    is shown is `error.Message`, which is unaffected, and what is worth keeping is written to the log
+    in words rather than frames.
+  -->
+  <PropertyGroup>
+    <!--
+      No culture data, which is 234 KB of ICU tables for an app that formats nothing a locale decides.
+      The one thing that used to is the log's timestamp, and a log wants a stamp that sorts rather
+      than one that reads the way the reader's Windows does.
+    -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
+    <StackTraceSupport>false</StackTraceSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <NativeDebugSymbols>false</NativeDebugSymbols>
+    <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
+  </PropertyGroup>
+
+  <!--
     `package.json` is where this app is named and versioned, and it stays that way: the build reads
     the two values out of it rather than repeating them, so the manifest and the assembly cannot
     drift apart the way two hand-kept numbers do.

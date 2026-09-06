@@ -26,8 +26,7 @@ internal static class Journeys
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
     {
-        var candidate = EdgePaths.ResolveProfile(profile, EdgePaths.JourneysDatabasePath);
-        if (candidate is null)
+        if (EdgePaths.ResolveProfile(profile, EdgePaths.JourneysDatabasePath) is not { } candidate)
         {
             return Payload.Refusal("No Edge profile on this machine has generated any journeys yet");
         }
@@ -117,11 +116,6 @@ internal static class Journeys
         .UtcDateTime
         .ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
-    sealed class Snapshot(string journeys, string snapshotTime)
-    {
-        /// <summary>The array as Edge wrote it, never re-serialized.</summary>
-        public string Journeys { get; } = journeys;
-
-        public string SnapshotTime { get; } = snapshotTime;
-    }
+    /// <summary>`Journeys` is the array as Edge wrote it, never re-serialized.</summary>
+    readonly record struct Snapshot(string Journeys, string SnapshotTime);
 }

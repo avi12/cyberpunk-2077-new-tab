@@ -136,7 +136,7 @@ internal static class Program
         Report.Line($"  manifest  : {installed.ManifestPath}");
         Report.Line($"  host      : {installed.HostEntry}");
         Report.Line($"  packaged  : {(installed.IsPackaged ? "yes" : "no")}");
-        Report.Line($"  extensions: {string.Join(", ", installed.ExtensionIds)}");
+        Report.Line($"  extension : {installed.ExtensionId}");
         Report.Line("an open new tab picks it up within a few seconds - no restart");
 
         return 0;
@@ -179,7 +179,7 @@ internal static class Program
         Report.Line($"  registered  : {(state.RegisteredManifestPath.Length > 0 ? state.RegisteredManifestPath : "nothing")}");
         Report.Line($"  host        : {state.HostEntry}");
         Report.Line($"  packaged    : {(state.IsPackaged ? "yes" : "no")}");
-        Report.Line($"  extension id: {string.Join(", ", state.ExtensionIds)}");
+        Report.Line($"  extension id: {state.ExtensionId}");
         Report.Line($"  this build  : {Identity.Version}");
         Report.Line($"  running host: {(version.Length > 0 ? version : $"not reached - {error}")}");
 
@@ -263,8 +263,7 @@ internal static class Program
     static int RunInConsole()
     {
         var stopped = new ManualResetEventSlim(false);
-        var presence = Presence.Hold(() => stopped.Set());
-        if (!presence.IsHeld)
+        if (!Presence.Hold(stopped.Set))
         {
             Report.Line($"{Identity.AppName} is already running");
 
@@ -273,7 +272,7 @@ internal static class Program
 
         Report.Line($"{Identity.AppName} {Identity.Version} is running - \"{Identity.AppName} {Command.Stop}\" ends it");
         stopped.Wait();
-        presence.Release();
+        Presence.Release();
         Report.Line($"{Identity.AppName} has stopped");
 
         return 0;

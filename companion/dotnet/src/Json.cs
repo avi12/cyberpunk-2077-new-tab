@@ -78,24 +78,41 @@ internal static class Json
         var builder = new StringBuilder(value.Length + 2).Append('"');
         foreach (var character in value)
         {
-            builder.Append(Escaped(character));
+            AppendEscaped(builder, character);
         }
 
         return builder.Append('"').ToString();
     }
 
-    static string Escaped(char character) => character switch
+    /// <summary>
+    /// The few characters JSON insists on, and everything else written as itself. Appended rather
+    /// than returned, because all but a handful of characters are themselves - and returning a string
+    /// for each of those is one allocation per character of every string this app writes.
+    /// </summary>
+    static void AppendEscaped(StringBuilder builder, char character)
     {
-        '"' => "\\\"",
-        '\\' => "\\\\",
-        '\n' => "\\n",
-        '\r' => "\\r",
-        '\t' => "\\t",
-        '\b' => "\\b",
-        '\f' => "\\f",
-        < ' ' => "\\u" + ((int)character).ToString("x4", CultureInfo.InvariantCulture),
-        _ => character.ToString()
-    };
+        var escape = character switch
+        {
+            '"' => "\\\"",
+            '\\' => "\\\\",
+            '\n' => "\\n",
+            '\r' => "\\r",
+            '\t' => "\\t",
+            '\b' => "\\b",
+            '\f' => "\\f",
+            < ' ' => "\\u" + ((int)character).ToString("x4", CultureInfo.InvariantCulture),
+            _ => null
+        };
+
+        if (escape is null)
+        {
+            builder.Append(character);
+
+            return;
+        }
+
+        builder.Append(escape);
+    }
 
     /// <summary>
     /// The same document laid out the way JSON.stringify(value, null, 2) lays one out, so what a

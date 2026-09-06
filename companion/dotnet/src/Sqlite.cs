@@ -83,18 +83,13 @@ internal static class SqliteInterop
         return FromUtf8(text, length);
     }
 
+    /// <summary>
+    /// Decoded straight out of SQLite's own memory. Copying it into a managed array first would mean
+    /// holding a snapshot of Edge's journeys twice over on the way to holding it once - and that
+    /// column is measured in megabytes.
+    /// </summary>
     public static string FromUtf8(IntPtr text, int byteCount)
-    {
-        if (text == IntPtr.Zero || byteCount <= 0)
-        {
-            return "";
-        }
-
-        var bytes = new byte[byteCount];
-        Marshal.Copy(text, bytes, 0, byteCount);
-
-        return Encoding.UTF8.GetString(bytes);
-    }
+        => text == IntPtr.Zero || byteCount <= 0 ? "" : Marshal.PtrToStringUTF8(text, byteCount);
 }
 
 internal sealed class SqliteDatabase : IDisposable

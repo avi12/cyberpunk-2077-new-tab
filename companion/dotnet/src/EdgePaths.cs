@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace CyberpunkJourneys;
 
@@ -28,7 +25,9 @@ internal static class EdgePaths
     /// <summary>The same key as a person reads it, so what is printed and what is written agree.</summary>
     public static readonly string NativeMessagingKey = "HKCU\\" + NativeMessagingSubKey;
 
-    static readonly Regex ProfileDirectoryPattern = new(@"^(Default|Profile \d+)$", RegexOptions.Compiled);
+    const string DefaultProfileDirectory = "Default";
+
+    const string NumberedProfilePrefix = "Profile ";
 
     /// <summary>Edge's user-data root, the directory holding one folder per browser profile.</summary>
     static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
@@ -49,7 +48,7 @@ internal static class EdgePaths
     {
         if (profile.Length == 0)
         {
-            return ProfilesWith(fileForProfile).FirstOrDefault();
+            return NewestProfileWith(fileForProfile);
         }
 
         var filePath = fileForProfile(profile);
@@ -57,26 +56,76 @@ internal static class EdgePaths
         return File.Exists(filePath) ? new ProfileFile(profile, filePath) : null;
     }
 
-    /// <summary>Every profile holding the named file, most recently written first.</summary>
-    static IEnumerable<ProfileFile> ProfilesWith(Func<string, string> fileForProfile)
+    /// <summary>
+    /// The profile whose copy of the named file Edge wrote last, or nothing where no profile has one.
+    /// Only the newest is ever wanted, so the directories are walked once and the best one kept -
+    /// ordering them all to then look at the first was work thrown away.
+    /// </summary>
+    static ProfileFile? NewestProfileWith(Func<string, string> fileForProfile)
     {
         if (!Directory.Exists(UserDataDirectory))
         {
-            return [];
+            return null;
         }
 
-        return Directory.EnumerateDirectories(UserDataDirectory)
-            .Select(directory => Path.GetFileName(directory) ?? "")
-            .Where(name => ProfileDirectoryPattern.IsMatch(name))
-            .Select(name => new ProfileFile(name, fileForProfile(name)))
-            .Where(candidate => File.Exists(candidate.FilePath))
-            .OrderByDescending(candidate => File.GetLastWriteTimeUtc(candidate.FilePath));
+        ProfileFile? newest = null;
+        var newestWrittenAt = DateTime.MinValue;
+        foreach (var directory in Directory.EnumerateDirectories(UserDataDirectory))
+        {
+            var profile = Path.GetFileName(directory);
+            if (!IsProfileDirectory(profile))
+            {
+                continue;
+            }
+
+            var filePath = fileForProfile(profile);
+            if (!File.Exists(filePath))
+            {
+                continue;
+            }
+
+            var writtenAt = File.GetLastWriteTimeUtc(filePath);
+            if (writtenAt <= newestWrittenAt)
+            {
+                continue;
+            }
+
+            newestWrittenAt = writtenAt;
+            newest = new ProfileFile(profile, filePath);
+        }
+
+        return newest;
+    }
+
+    /// <summary>
+    /// `Default`, or `Profile` and a number, which is every directory Edge files a profile under.
+    /// Spelled out rather than matched with a pattern: a regular expression for two shapes this
+    /// simple would carry the whole engine into a binary that has no other use for one.
+    /// </summary>
+    static bool IsProfileDirectory(string name)
+    {
+        if (name == DefaultProfileDirectory)
+        {
+            return true;
+        }
+
+        if (!name.StartsWith(NumberedProfilePrefix, StringComparison.Ordinal)
+            || name.Length == NumberedProfilePrefix.Length)
+        {
+            return false;
+        }
+
+        for (var i = NumberedProfilePrefix.Length; i < name.Length; i++)
+        {
+            if (!char.IsAsciiDigit(name[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
 
-internal sealed class ProfileFile(string profile, string filePath)
-{
-    public string Profile { get; } = profile;
-
-    public string FilePath { get; } = filePath;
-}
+/// <summary>A profile and the file of interest inside it - two strings, so a value rather than an object.</summary>
+internal readonly record struct ProfileFile(string Profile, string FilePath);

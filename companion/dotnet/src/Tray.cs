@@ -14,8 +14,12 @@ namespace CyberpunkJourneys;
 /// script driving a separate view over a line protocol. The window is never shown: it exists because
 /// the shell delivers the icon's clicks as window messages, and because a menu needs a window to
 /// belong to.
+///
+/// Static throughout, because there is exactly one tray and the shell calls back into it through a
+/// plain function pointer. An object here would only be a second name for this module, reached
+/// through a static field pointing at itself.
 /// </summary>
-internal sealed class Tray
+internal static class Tray
 {
     const string WindowClassName = "CyberpunkJourneysTray";
 
@@ -39,36 +43,19 @@ internal sealed class Tray
         public const nuint Quit = 6;
     }
 
-    /// <summary>
-    /// The one instance, reachable from the window procedure - which the shell calls, so it is a
-    /// static function pointer rather than something an object can be handed to.
-    /// </summary>
-    static Tray? current;
-
     /// <summary>Registered by name, so the shell can tell this app to put its icon back.</summary>
     static uint taskbarCreated;
 
-    readonly PresenceHold presence;
+    static nint window;
 
-    readonly nint window;
-
-    nint icon;
+    static nint icon;
 
     /// <summary>
     /// Read once and then remembered. The menu asks for it every time it opens, and the only thing
     /// that moves it while the app is running is the app itself - so it is written back here rather
     /// than read out of the registry again.
     /// </summary>
-    bool isStartingWithWindows;
-
-    Tray(PresenceHold presence, nint window)
-    {
-        this.presence = presence;
-        this.window = window;
-        isStartingWithWindows = Startup.IsEnabled;
-        icon = LoadIcon();
-        AddIcon();
-    }
+    static bool isStartingWithWindows;
 
     /// <summary>
     /// Starts the resident app and does not return until it is stopped, whether the reader quit it
@@ -79,8 +66,7 @@ internal sealed class Tray
     /// </summary>
     public static unsafe int Run()
     {
-        var presence = Presence.Hold(RequestQuit);
-        if (!presence.IsHeld)
+        if (!Presence.Hold(RequestQuit))
         {
             return 0;
         }
@@ -89,8 +75,10 @@ internal sealed class Tray
         ConnectIfNeeded();
 
         taskbarCreated = Interop.RegisterWindowMessageW(Interop.TaskbarCreatedMessage);
-        var window = CreateHiddenWindow();
-        current = new Tray(presence, window);
+        window = CreateHiddenWindow();
+        isStartingWithWindows = Startup.IsEnabled;
+        icon = LoadIcon();
+        AddIcon();
 
         while (Interop.GetMessageW(out var message, 0, 0, 0) > 0)
         {
@@ -130,8 +118,7 @@ internal sealed class Tray
     /// A stop arrives on the presence thread, and a window belongs to the thread that made it - so
     /// the quit is posted back to that thread rather than done where the news happened to arrive.
     /// </summary>
-    static void RequestQuit() =>
-        Interop.PostMessageW(current?.window ?? 0, QuitRequest, 0, 0);
+    static void RequestQuit() => Interop.PostMessageW(window, QuitRequest, 0, 0);
 
     static unsafe nint CreateHiddenWindow()
     {
@@ -155,21 +142,21 @@ internal sealed class Tray
         if (message == taskbarCreated)
         {
             // Explorer restarted and took every icon with it, so this one goes back.
-            current?.AddIcon();
+            AddIcon();
 
             return 0;
         }
 
         if (message == QuitRequest || message == Interop.WmClose)
         {
-            current?.Quit();
+            Quit();
 
             return 0;
         }
 
         if (message == TrayCallback && IsMenuGesture((uint)lParam))
         {
-            current?.ShowMenu();
+            ShowMenu();
 
             return 0;
         }
@@ -188,7 +175,7 @@ internal sealed class Tray
     static bool IsMenuGesture(uint mouseMessage) =>
         mouseMessage is Interop.WmRightButtonUp or Interop.WmContextMenu or Interop.WmLeftButtonUp;
 
-    void ShowMenu()
+    static void ShowMenu()
     {
         var menu = Interop.CreatePopupMenu();
         // Asked for when somebody is about to read the answer, rather than on a clock nobody watches.
@@ -226,7 +213,7 @@ internal sealed class Tray
         Act((nuint)picked);
     }
 
-    void Act(nuint item)
+    static void Act(nuint item)
     {
         switch (item)
         {
@@ -253,9 +240,9 @@ internal sealed class Tray
         }
     }
 
-    void Quit()
+    static void Quit()
     {
-        presence.Release();
+        Presence.Release();
         RemoveIcon();
         Interop.DestroyWindow(window);
     }
@@ -281,7 +268,7 @@ internal sealed class Tray
     /// The same work the package's reconnect entry point does, and for the same reason: an update
     /// moves the app, and the executable Edge was pointed at no longer points anywhere.
     /// </summary>
-    void Reconnect()
+    static void Reconnect()
     {
         try
         {
@@ -296,7 +283,7 @@ internal sealed class Tray
         }
     }
 
-    void ToggleStartup()
+    static void ToggleStartup()
     {
         try
         {
@@ -310,7 +297,7 @@ internal sealed class Tray
         }
     }
 
-    void OpenLogs()
+    static void OpenLogs()
     {
         if (File.Exists(Log.FilePath))
         {
@@ -335,7 +322,7 @@ internal sealed class Tray
     /// it. Nothing here is waited on or believed in: something the shell will not open is a line in
     /// the log, never an app that fell over.
     /// </summary>
-    void OpenInShell(string target, string? through = null)
+    static void OpenInShell(string target, string? through = null)
     {
         try
         {
@@ -350,7 +337,7 @@ internal sealed class Tray
         }
     }
 
-    void AddIcon()
+    static void AddIcon()
     {
         var data = IconData(Interop.NifIcon | Interop.NifMessage | Interop.NifTip);
         data.hIcon = icon;
@@ -359,13 +346,13 @@ internal sealed class Tray
         Interop.Shell_NotifyIconW(Interop.NimAdd, ref data);
     }
 
-    void RemoveIcon()
+    static void RemoveIcon()
     {
         var data = IconData(0);
         Interop.Shell_NotifyIconW(Interop.NimDelete, ref data);
     }
 
-    void Notify(string title, string body)
+    static void Notify(string title, string body)
     {
         var data = IconData(Interop.NifInfo);
         data.szInfoTitle = title;
@@ -373,7 +360,7 @@ internal sealed class Tray
         Interop.Shell_NotifyIconW(Interop.NimModify, ref data);
     }
 
-    Interop.NotifyIconData IconData(uint flags) => new()
+    static Interop.NotifyIconData IconData(uint flags) => new()
     {
         cbSize = Marshal.SizeOf<Interop.NotifyIconData>(),
         hWnd = window,

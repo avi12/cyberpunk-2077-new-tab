@@ -76,17 +76,26 @@ internal static class Presence
         }
     }
 
+    static NamedPipeServerStream? server;
+
+    static Action? stopRequested;
+
+    /// <summary>
+    /// Read on the accepting thread and written by whoever releases, so the write is published
+    /// rather than left to a compiler that can see no reason to.
+    /// </summary>
+    static volatile bool isReleased;
+
     /// <summary>
     /// Claims the pipe and keeps answering on it, which is the whole of being the resident app: the
     /// host tells Edge yes for exactly as long as this is held.
     ///
-    /// A second copy starting is an ordinary thing for a person to do, so a taken pipe comes back as
-    /// a hold that was not granted rather than as an exception the caller has to catch to find out
+    /// False when somebody else already holds it. A second copy starting is an ordinary thing for a
+    /// person to do, so it is an answer rather than an exception the caller has to catch to find out
     /// it did nothing wrong.
     /// </summary>
-    public static PresenceHold Hold(Action onStopRequested)
+    public static bool Hold(Action onStopRequested)
     {
-        NamedPipeServerStream server;
         try
         {
             server = new NamedPipeServerStream(
@@ -99,60 +108,11 @@ internal static class Presence
         }
         catch (IOException)
         {
-            return PresenceHold.NotHeld;
+            return false;
         }
 
-        return new PresenceHold(server, onStopRequested);
-    }
-
-    /// <summary>
-    /// One short word, or nothing. A probe connects and leaves without saying anything, which reads
-    /// here as an empty word - the only thing worth reading off a connection is a stop request.
-    /// </summary>
-    internal static string ReadWord(PipeStream pipe)
-    {
-        var buffer = new byte[RequestBufferBytes];
-        var read = pipe.Read(buffer, 0, buffer.Length);
-
-        return read <= 0 ? "" : Wire.GetString(buffer, 0, read);
-    }
-
-    internal static void WriteWord(PipeStream pipe, string word)
-    {
-        var bytes = Wire.GetBytes(word);
-        pipe.Write(bytes, 0, bytes.Length);
-        pipe.Flush();
-    }
-}
-
-/// <summary>
-/// The pipe while somebody holds it. Releasing it is what lets the process end, and it is safe to
-/// release a hold that was never granted - a caller reads `IsHeld` and otherwise treats both the
-/// same.
-/// </summary>
-internal sealed class PresenceHold
-{
-    public static readonly PresenceHold NotHeld = new();
-
-    readonly NamedPipeServerStream? server;
-
-    readonly Action? onStopRequested;
-
-    /// <summary>
-    /// Read on the accepting thread and written on whichever thread releases, so the write is made
-    /// visible rather than left to a compiler that can see no reason to publish it.
-    /// </summary>
-    volatile bool isReleased;
-
-    PresenceHold()
-    {
-    }
-
-    public PresenceHold(NamedPipeServerStream server, Action onStopRequested)
-    {
-        this.server = server;
-        this.onStopRequested = onStopRequested;
-        IsHeld = true;
+        stopRequested = onStopRequested;
+        isReleased = false;
 
         // A background thread, so a tray's message loop or a console's wait is what the process is
         // actually doing while this waits for someone to connect.
@@ -161,13 +121,14 @@ internal sealed class PresenceHold
             IsBackground = true,
             Name = "presence"
         }.Start();
+
+        return true;
     }
 
-    public bool IsHeld { get; }
-
-    public void Release()
+    /// <summary>Letting go of the pipe, which is what lets the process end. Safe to call twice.</summary>
+    public static void Release()
     {
-        if (!IsHeld || isReleased)
+        if (server is null || isReleased)
         {
             return;
         }
@@ -176,10 +137,10 @@ internal sealed class PresenceHold
 
         // Disposing is also how the wait for a connection is ended: it throws there, and the loop
         // reads that as the release it is.
-        server?.Dispose();
+        server.Dispose();
     }
 
-    void Accept()
+    static void Accept()
     {
         while (!isReleased)
         {
@@ -201,17 +162,36 @@ internal sealed class PresenceHold
         }
     }
 
-    void Serve()
+    static void Serve()
     {
-        if (Presence.ReadWord(server!) != Presence.StopRequest)
+        if (ReadWord(server!) != StopRequest)
         {
             return;
         }
 
         // Acknowledged first and quit second, or an app that exits on the spot takes the answer with
         // it and the asker is left believing the stop failed.
-        Presence.WriteWord(server!, Presence.StopAcknowledged);
+        WriteWord(server!, StopAcknowledged);
         server!.WaitForPipeDrain();
-        onStopRequested?.Invoke();
+        stopRequested?.Invoke();
+    }
+
+    /// <summary>
+    /// One short word, or nothing. A probe connects and leaves without saying anything, which reads
+    /// here as an empty word - the only thing worth reading off a connection is a stop request.
+    /// </summary>
+    static string ReadWord(PipeStream pipe)
+    {
+        var buffer = new byte[RequestBufferBytes];
+        var read = pipe.Read(buffer, 0, buffer.Length);
+
+        return read <= 0 ? "" : Wire.GetString(buffer, 0, read);
+    }
+
+    static void WriteWord(PipeStream pipe, string word)
+    {
+        var bytes = Wire.GetBytes(word);
+        pipe.Write(bytes, 0, bytes.Length);
+        pipe.Flush();
     }
 }

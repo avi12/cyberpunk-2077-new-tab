@@ -56,11 +56,10 @@ internal static class Log
         current.MoveTo(PreviousFilePath);
     }
 
-    /// <summary>Whatever the reader's own locale calls a short date and a time down to the second.</summary>
-    static string Timestamp()
-    {
-        var formats = CultureInfo.CurrentCulture.DateTimeFormat;
-
-        return DateTime.Now.ToString($"{formats.ShortDatePattern}, {formats.LongTimePattern}", formats);
-    }
+    /// <summary>
+    /// One shape, and the shape that sorts: a log is read down the page and grepped by date, and a
+    /// stamp that follows the reader's locale does neither. Local time rather than UTC, because the
+    /// question asked of this file is always "what happened when I was there".
+    /// </summary>
+    static string Timestamp() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 }
