@@ -17,7 +17,13 @@ internal static class SqliteInterop
     public const int Row = 100;
 
     /// <summary>
-    /// Opened read-write, because a database copied together with its write-ahead log has to be
+    /// How the live database is opened: a write-ahead log is built for readers alongside the writer,
+    /// and asking for nothing more than reading is what keeps this out of Edge's way.
+    /// </summary>
+    public const int OpenReadOnly = 0x00000001;
+
+    /// <summary>
+    /// How a copy is opened, because a database copied together with its write-ahead log has to be
     /// recovered before it can be read, and recovery is a write.
     /// </summary>
     public const int OpenReadWrite = 0x00000002;
@@ -96,12 +102,12 @@ internal sealed class SqliteDatabase : IDisposable
 {
     IntPtr handle;
 
-    public SqliteDatabase(string filePath)
+    public SqliteDatabase(string filePath, int flags)
     {
         var opened = SqliteInterop.Open(
             SqliteInterop.ToNullTerminatedUtf8(filePath),
             out handle,
-            SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate,
+            flags,
             IntPtr.Zero
         );
         if (opened == SqliteInterop.Ok)
