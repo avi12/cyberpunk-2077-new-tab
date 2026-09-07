@@ -15,6 +15,20 @@ nothing else about the page changes - which is what makes this an add-on rather 
 A tab left open on that line fills itself in a few seconds after the app is installed: nothing has to
 be reloaded or restarted.
 
+## Where this lives
+
+This repository is the closed half of a pair. It is checked out as `companion/` inside
+[cyberpunk-2077-new-tab](https://github.com/avi12/cyberpunk-2077-new-tab), which is open source under
+GPL-3 and is where the extension lives. On disk the two are one tree; in git they are two
+repositories, and only this one is private.
+
+The build depends on that arrangement in one place: the csproj reads `extension-identity.json` from
+the directory above this repository, because the extension owns its own identity and both sides need
+it. Built anywhere else, that path finds nothing.
+
+See [LICENSE](LICENSE). The extension is separately licensed and the two are separate programs -
+they exchange one JSON object over stdio and neither is linked into the other.
+
 ## Requirements
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one

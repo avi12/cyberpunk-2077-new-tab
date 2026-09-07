@@ -1,0 +1,19 @@
+Copyright (c) 2026 Avi (https://avi12.com). All rights reserved.
+
+This software and its source code are proprietary and confidential.
+
+No permission is granted to use, copy, modify, merge, publish, distribute,
+sublicense, sell, or create derivative works from this software or its source
+code, in whole or in part, by any means.
+
+The compiled application is distributed solely through the Microsoft Store, and
+its use is governed by the Microsoft Store Terms of Sale together with any terms
+presented with the app itself. Nothing in this notice grants any right to the
+source code in this repository.
+
+This program communicates with the Cyberpunk 2077 New Tab browser extension over
+Chromium's native messaging protocol. That extension is a separate program,
+published separately under the GNU General Public License version 3 or later. The
+two exchange a single JSON object over standard input and output as independent
+processes; neither is linked into nor derived from the other, and this notice
+applies only to the contents of this repository.

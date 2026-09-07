@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Companion app that hands Edge's local Copilot Journeys and tips to the Cyberpunk 2077 New Tab extension",
   "author": "Avi <avi6106@gmail.com> (https://avi12.com)",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "build": "node packaging/companion.mjs status",
     "package": "node packaging/build.mjs"
