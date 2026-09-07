@@ -26,6 +26,9 @@ internal static class Tray
 
     const string AuthorUrl = "https://avi12.com";
 
+    /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
+    const string WindowsStartupSettings = "ms-settings:startupapps";
+
     /// <summary>The message the shell sends this window when the icon is clicked.</summary>
     const uint TrayCallback = Interop.WmApp + 1;
 
@@ -91,13 +94,13 @@ internal static class Tray
         }
 
         Log.Write($"tray started - {Identity.AppName} {Identity.Version}");
-        ConnectIfNeeded();
 
         taskbarCreated = Interop.RegisterWindowMessageW(Interop.TaskbarCreatedMessage);
         window = CreateHiddenWindow();
         isStartingWithWindows = Startup.IsEnabled;
         icon = LoadIcon();
         AddIcon();
+        ConnectIfNeeded();
         WatchForUpdates();
 
         while (Interop.GetMessageW(out var message, 0, 0, 0) > 0)
@@ -112,10 +115,15 @@ internal static class Tray
     }
 
     /// <summary>
-    /// Starting the app is the whole of setting it up. Installed from the Store nobody has run an
+    /// Starting the app is the whole of setting it up. Bought from the Store nobody has run an
     /// installer, and sitting in the tray while Edge has never heard of the app is a feature that
-    /// looks broken - so the first thing it does is make sure Edge can find it. A copy that is
-    /// already connected writes nothing.
+    /// looks broken - so the first thing it does once its icon is up is make sure Edge can find it.
+    /// A copy that is already connected writes nothing and says nothing, which is every start after
+    /// the first.
+    ///
+    /// Both outcomes are shown rather than only written down. This runs once, on the first launch
+    /// after a purchase, and it is the one moment a reader finds out whether what they paid for is
+    /// working - a failure they never see is a failure they cannot act on.
     /// </summary>
     static void ConnectIfNeeded()
     {
@@ -127,10 +135,12 @@ internal static class Tray
         try
         {
             Log.Write($"connected to Edge on startup - {Install.Perform([]).HostEntry}");
+            Notify("Connected to Edge", "open a new tab - it fills itself in within a few seconds");
         }
         catch (Exception error)
         {
             Log.Write($"could not connect to Edge on startup - {error.Message}");
+            Notify("Could not connect to Edge", error.Message);
         }
     }
 
@@ -211,12 +221,7 @@ internal static class Tray
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
         Interop.AppendMenuW(menu, Interop.MfString, Item.Reconnect, "Reconnect to Edge");
         Interop.AppendMenuW(menu, Interop.MfString, Item.Logs, "Open logs");
-        Interop.AppendMenuW(
-            menu,
-            Interop.MfString | (isStartingWithWindows ? Interop.MfChecked : 0),
-            Item.Startup,
-            "Start with Windows"
-        );
+        AppendStartupItem(menu);
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
         Interop.AppendMenuW(menu, Interop.MfString, Item.Author, "Author: Avi");
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
@@ -239,6 +244,28 @@ internal static class Tray
         Interop.PostMessageW(window, 0, 0, 0);
 
         Act((nuint)picked);
+    }
+
+    /// <summary>
+    /// Packaged, Windows starts the app at login and owns the switch for it, so the item opens that
+    /// rather than claiming a tick it cannot read or offering one it cannot untick. Unpackaged there
+    /// is no startup task and the `Run` key is the whole of it, so it is the checkbox it looks like.
+    /// </summary>
+    static void AppendStartupItem(nint menu)
+    {
+        if (Startup.IsManagedByWindows)
+        {
+            Interop.AppendMenuW(menu, Interop.MfString, Item.Startup, "Start with Windows…");
+
+            return;
+        }
+
+        Interop.AppendMenuW(
+            menu,
+            Interop.MfString | (isStartingWithWindows ? Interop.MfChecked : 0),
+            Item.Startup,
+            "Start with Windows"
+        );
     }
 
     static void Act(nuint item)
@@ -347,6 +374,13 @@ internal static class Tray
 
     static void ToggleStartup()
     {
+        if (Startup.IsManagedByWindows)
+        {
+            OpenInShell(WindowsStartupSettings);
+
+            return;
+        }
+
         try
         {
             isStartingWithWindows = Startup.Set(!isStartingWithWindows);

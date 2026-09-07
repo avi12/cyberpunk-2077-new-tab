@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Microsoft.Win32;
 
 namespace CyberpunkJourneys;
@@ -7,10 +6,13 @@ namespace CyberpunkJourneys;
 /// <summary>
 /// Whether Windows starts the tray at login.
 ///
-/// The `Run` key holds a command line rather than a path, and it has the same two shapes an install
-/// points Edge at: packaged, the app execution alias the package publishes for the tray, because the
-/// payload itself lives where a login session is not allowed to read it; unpackaged, this executable
-/// and the word that makes it the tray.
+/// Only ever for a build with no package behind it. A packaged one is started at login by the
+/// startup task the package declares, and Windows switches that on and off in its own settings - so
+/// a `Run` key written beside it would be a second answer to one question, and a switch here could
+/// not turn the first one off. `IsManagedByWindows` is that fork, asked once.
+///
+/// The `Run` key holds a command line rather than a path: this executable, and the word that makes
+/// it the tray.
 ///
 /// Nothing is written here unless the reader asks for it - a missing value is the whole of "off".
 /// </summary>
@@ -21,8 +23,11 @@ internal static class Startup
     /// <summary>What the entry is called in Task Manager's startup list, so it reads as the app.</summary>
     const string ValueName = "Cyberpunk Journeys";
 
-    static string AliasTrayPath =>
-        Path.Combine(Identity.LocalAppData, "Microsoft", "WindowsApps", Identity.TrayAlias);
+    /// <summary>
+    /// Whether the login entry is Windows' to keep rather than this app's. Packaged it is, and the
+    /// only honest thing the app can do about it is point at where Windows keeps the switch.
+    /// </summary>
+    public static bool IsManagedByWindows => Install.IsPackaged;
 
     public static bool IsEnabled
     {
@@ -42,23 +47,23 @@ internal static class Startup
     /// </summary>
     public static bool Set(bool isEnabled)
     {
-        using var key = Registry.CurrentUser.CreateSubKey(RunSubKey);
-        if (isEnabled)
+        if (IsManagedByWindows)
         {
-            key.SetValue(ValueName, StartCommand(), RegistryValueKind.String);
+            return IsEnabled;
         }
-        else
+
+        using var key = Registry.CurrentUser.CreateSubKey(RunSubKey);
+        if (!isEnabled)
         {
             key.DeleteValue(ValueName, throwOnMissingValue: false);
+
+            return IsEnabled;
         }
+
+        key.SetValue(ValueName, StartCommand(), RegistryValueKind.String);
 
         return IsEnabled;
     }
 
-    static string StartCommand()
-    {
-        var executable = Install.IsPackaged ? AliasTrayPath : Environment.ProcessPath ?? "";
-
-        return $"\"{executable}\" {Command.Tray}";
-    }
+    static string StartCommand() => $"\"{Environment.ProcessPath ?? ""}\" {Command.Tray}";
 }

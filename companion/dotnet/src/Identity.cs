@@ -20,13 +20,6 @@ internal static class Identity
     public const string HostAlias = "cyberpunk-journeys-host.exe";
 
     /// <summary>
-    /// The alias the MSIX publishes for the tray, the counterpart of `HostAlias`. It is the contract
-    /// between the package manifest, which declares it, and the app, which reads the name it was
-    /// started under to know it is being asked for the tray rather than for a status line.
-    /// </summary>
-    public const string TrayAlias = "cyberpunk-journeys-tray.exe";
-
-    /// <summary>
     /// Everything this app writes goes here rather than next to itself: packaged, its own directory
     /// is read-only and is named after the package version, so a path baked under it would stop
     /// resolving on the next update. The package manifest names the folder to exempt it from write
@@ -49,4 +42,13 @@ internal static class Identity
         ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
     public static string AppDataDirectory => Path.Combine(LocalAppData, AppDataFolder);
+
+    /// <summary>
+    /// Where Windows puts an app execution alias: on `PATH`, readable by Edge and by a login session,
+    /// and stable across updates - which the package's own directory is not, since its name carries
+    /// the version. Both aliases the package publishes resolve through here, so the path is spelled
+    /// once rather than rebuilt wherever one is needed.
+    /// </summary>
+    public static string AliasPath(string alias)
+        => Path.Combine(LocalAppData, "Microsoft", "WindowsApps", alias);
 }

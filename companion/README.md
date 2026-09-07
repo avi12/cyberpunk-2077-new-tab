@@ -36,6 +36,10 @@ cyberpunk-journeys read-tips   # print the Copilot tips it would hand over, as J
 cyberpunk-journeys uninstall   # disconnect it again
 ```
 
+Installed from the Store none of that is typed. Launching the app is the setup: the tray connects
+itself to Edge the first time it starts, says so in a balloon, and says so too if it could not. Every
+login after that Windows starts it again, and it finds itself already connected.
+
 From a clone of the extension repo, `pnpm journeys` builds it, connects it and starts it in one go -
 that is the whole setup. `pnpm journeys:status`, `pnpm journeys:stop` and `pnpm journeys:uninstall`
 are the rest, and each of them builds first, so what answers is what you last wrote.
@@ -63,6 +67,25 @@ the same until the Store installs and updates the app behind a checkout, and the
 host that cannot be reached says why in place of its version, and is waited on for five seconds at
 the most.
 
+## Where it runs from
+
+Windows cannot replace a file a process has open, so an app that sits in the tray all day from its
+install directory is an app whose updates wait for it to be closed. Packaged, what the Store installs
+is therefore a launcher: it copies itself to `%LOCALAPPDATA%\Cyberpunk Journeys\app\<version>\`,
+starts the copy and exits - about thirty milliseconds, after which nothing in `WindowsApps` is held
+open and the package may be swapped whenever the Store likes.
+
+The resident copy asks the registered host its version every six hours, which is the same question
+`status` prints. An answer that is not its own means the package has been updated behind it, so it
+starts the package's launcher and lets that stop it and take over: an update lands without anyone
+closing anything. Older copies are deleted on the way through, and one still in use refuses to be,
+which the next handover finds gone.
+
+Unpackaged none of that runs: the build you just made is the one that runs, from where you built it -
+and "Start with Windows" in the tray menu is a `Run` key this app writes. Packaged it is not offered
+as a switch, because the package declares a startup task that Windows switches on and off in its own
+settings; the menu opens that rather than writing a second entry it could never turn off.
+
 ## What it reads
 
 A request names which of the two it wants, and the answer comes back filed under that same name. A
@@ -74,9 +97,12 @@ request naming nothing is asking for journeys, which for a while was all there w
 ```
 
 In the journeys database, table `journeys_data` holds one timestamped snapshot per row, and the
-newest row is the live card set. Edge keeps that database open with a live write-ahead log, so the
-app copies the file set to a temp directory and reads the copy - a snapshot read that never contends
-with Edge's writer.
+newest row is the live card set. Edge's own file is opened read-only first, which is what a
+write-ahead log is for: a reader and the writer working at the same time, costing nothing. Only when
+that is refused - a database held under an exclusive lock, or a closed browser that left no
+shared-memory index to attach to - is the file set copied to a temp directory and the copy read
+instead. The copy is worth avoiding: measured here it is 52 MB, and about two thirds of what
+answering Edge costs.
 
 The tips file needs none of that. Where a journey is generated for one person out of their own
 browsing, the tips are one catalogue Microsoft ships to everybody, which Edge fetches and writes
@@ -85,6 +111,37 @@ which three of it a new tab shows is the extension's decision.
 
 With no profile named either read picks the most recently written file, since an extension cannot
 tell which Edge profile it is running under.
+
+## If security software gets in the way
+
+Worth saying plainly, because the app's shape invites the question: it reads a browser profile, it
+copies a database, and packaged it runs from a copy of itself. Those are three of the things an
+infostealer does, and heuristics do not read intent.
+
+What the app does **not** do is the rest of that shape. It opens no socket - there is no HTTP stack,
+no TLS and no DNS resolver compiled into it, so there is nowhere for anything to be sent. It loads no
+code at run time: it is compiled ahead of time and statically linked, with no interpreter, no `eval`
+and no plugin path. It writes to exactly one folder and one registry key, both named in the package
+manifest.
+
+Everything it writes lives in one place, which is what makes an exclusion a single line:
+
+```
+%LOCALAPPDATA%\Cyberpunk Journeys
+```
+
+That folder holds the host manifest Edge reads, the log, the copy the app runs from when it is
+installed from the Store, and `snapshot\`, where a database copy goes when the live one will not
+open. Nothing is written anywhere else, and nothing is left in `%TEMP%`.
+
+A read that is blocked now says so rather than answering with an empty list - `read` refuses with the
+reason it was given, the same sentence reaches the new tab, and both are in the log. "No journeys
+yet" and "something stopped me reading them" stopped looking alike.
+
+Shipped from the Store the app is signed by Microsoft, which is most of this problem solved: the
+signature travels with the copy, since it lives in the executable rather than beside it. A build you
+made yourself is signed by nobody, and that is the one your own machine is most likely to complain
+about.
 
 ## Layout
 
@@ -96,12 +153,18 @@ tell which Edge profile it is running under.
 | `dotnet/src/Journeys.cs` | The journeys database read, the only heavy work here |
 | `dotnet/src/Sqlite.cs` | Windows' own SQLite, reached by P/Invoke, so no library is carried |
 | `dotnet/src/Tips.cs` | The tips cache read |
+| `dotnet/src/Payload.cs` | One answer, built in the order it is written, and whether it worked |
+| `dotnet/src/Json.cs` | Just enough JSON to read and write those, so no library is carried |
 | `dotnet/src/Install.cs` | Registration, unregistration, and reading back what Edge would find |
+| `dotnet/src/HostManifest.cs` | The document Edge reads to find the app - written here, read back here |
+| `dotnet/src/Runtime.cs` | Running from a copy outside the package, so an update never waits |
 | `dotnet/src/Tray.cs` | The resident app and its right-click menu, drawn straight on Win32 |
 | `dotnet/src/Interop.cs` | The Win32 surface the tray and the message boxes are made of |
 | `dotnet/src/Presence.cs` | The pipe that says the app is running, and takes a stop |
 | `dotnet/src/RegisteredHost.cs` | Spawning the registered host the way Edge does, to ask which build it is |
 | `dotnet/src/Startup.cs` | The "Start with Windows" entry, written and read back |
+| `dotnet/src/Report.cs` | Saying something to whoever ran this - their console, or a message box |
+| `dotnet/src/Log.cs` | One line per thing worth knowing later, in the one writable directory |
 | `dotnet/src/EdgePaths.cs` | Where Edge keeps its profiles, and the key it reads host manifests from |
 | `dotnet/src/Identity.cs` | Host name, where the app writes, and the extension it serves |
 | `packaging/` | The MSIX build - `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |

@@ -59,7 +59,10 @@ const NATIVE_MESSAGING_KEY =
  */
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
-/** The aliases the app answers to - see `Identity.cs`, which names both. */
+/**
+ * The aliases the package publishes. `HOST_ALIAS` is the one the app also names, in `Identity.cs`, because
+ * `install` points Edge at it; the tray alias is only ever typed by a person, so it lives here alone.
+ */
 const HOST_ALIAS = "cyberpunk-journeys-host.exe";
 const TRAY_ALIAS = "cyberpunk-journeys-tray.exe";
 
@@ -69,27 +72,27 @@ const VISUAL_ELEMENTS = {
 };
 
 /**
- * One job per entry point, so none of them has to work out what it is. `App` is the one a person
- * launches and the one the Start menu lists: it puts the icon in the tray, which is the app running.
- * `Reconnect` is the install again after an update, when the package directory has moved and what
- * the host manifest points at no longer exists. `Host` is what Edge spawns down a pipe, and it takes
- * no parameter at all - Edge passes the calling extension's origin, which the app reads as "be a
- * host".
+ * Two jobs, so neither has to work out what it is. `App` is what a person launches, what the Start
+ * menu lists, and what Windows starts at login: it puts the icon in the tray, which is the app
+ * running. `Host` is what Edge spawns down a pipe, and it takes no parameter at all - Edge passes
+ * the calling extension's origin, which the app reads as "be a host".
+ *
+ * The startup task sits on `App` rather than on an entry point of its own, because starting the app
+ * is the whole of what a login needs to do. An earlier build had a `Reconnect` entry point running
+ * `install` at login: it repointed Edge but left nothing running, so Edge was told no until somebody
+ * launched the app by hand - and `install` reports what it did, which with no console at login is a
+ * message box waiting on a click at every sign-in. The tray registers itself when it starts, so one
+ * entry point does both jobs and neither of those happens.
  */
 const APPLICATIONS = [
   {
     id: "App",
     parameters: "tray",
     listed: true,
-    alias: TRAY_ALIAS
-  },
-  {
-    id: "Reconnect",
-    parameters: "install",
-    listed: false,
+    alias: TRAY_ALIAS,
     startupTask: {
-      id: "CyberpunkJourneysReconnect",
-      displayName: `${identity.displayName} - reconnect to Edge`
+      id: "CyberpunkJourneysApp",
+      displayName: identity.displayName
     }
   },
   {
@@ -141,7 +144,13 @@ function extensions({ alias, startupTask }) {
   return ["      <Extensions>", ...aliasLines, ...startupLines, "      </Extensions>"];
 }
 
-/** An entry point with nothing to say takes no `Parameters` attribute rather than an empty one. */
+/**
+ * An entry point with nothing to say takes no `Parameters` attribute rather than an empty one.
+ *
+ * `App` keeps its `tray` anyway and does not depend on it: an alias launch drops `uap10:Parameters`
+ * - measured, not assumed - and a startup task is not documented either way. Nothing at all already
+ * means the tray, so every one of the three ways `App` can be started arrives at the same job.
+ */
 function application(app) {
   const parameters = app.parameters ? ` uap10:Parameters="${app.parameters}"` : "";
 

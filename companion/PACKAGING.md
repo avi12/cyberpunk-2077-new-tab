@@ -35,16 +35,21 @@ An MSIX built from a Win32 payload (Desktop Bridge), and the payload is one file
 time to native code, so there is no runtime in the package and nothing beside the executable to keep
 in step with it.
 
-### One executable, three entry points
+### One executable, two entry points
 
 MSIX wants a real PE as an entry point and now has one. Each `Application` is that same executable
 with a word after it saying which job it is doing, carried in `uap10:Parameters`:
 
 | Application | Runs | Why |
 | ----------- | ---- | --- |
-| `App` | `tray` | what a person launches, and what the Start menu lists: the icon in the tray *is* the app running |
-| `Reconnect` | `install` | the `windows.startupTask`, which repoints Edge after an update moves the payload |
+| `App` | `tray` | what a person launches, what the Start menu lists, and what Windows starts at login: the icon in the tray *is* the app running |
 | `Host` | nothing at all | what Edge spawns, reached through the `cyberpunk-journeys-host.exe` alias |
+
+There used to be a third, `Reconnect`, running `install` as the `windows.startupTask`. It was wrong
+twice over. It repointed Edge and then left nothing running, so every login ended with the app
+connected and switched off - and `install` reports what it did, which with no console to attach to is
+a **message box waiting on a click at every sign-in**. The startup task is on `App` now: the tray
+registers itself when it starts, so one entry point does both jobs and neither of those happens.
 
 `Host` is given no parameter because it needs none: Edge spawns a native messaging host with the
 calling extension's origin as its first argument, and the app reads an argument starting
@@ -62,10 +67,34 @@ native messaging manifest cannot name anything in there. The package publishes a
 `Host` application instead, and Windows puts it in `%LOCALAPPDATA%\Microsoft\WindowsApps`, on `PATH`
 and readable.
 
-An alias launch **drops `uap10:Parameters`** - measured, not assumed. That costs this app nothing
-where it used to cost it a launcher script: `Host` has no parameters to lose, and the tray alias is
-only ever launched by the "Start with Windows" entry, which writes the word into the command line
-itself. It is also why nothing at all has to mean the tray rather than something that needs saying.
+An alias launch **drops `uap10:Parameters`** - measured, not assumed - and a startup task's handling
+of them is documented nowhere. Neither costs this app anything, because nothing at all already means
+the tray: `Host` has no parameters to lose, and all three ways `App` can start - the Start menu, the
+tray alias, the startup task - arrive at the same job whether the word survives or not. That is the
+whole reason the bare default is the tray rather than something that has to be said.
+
+## From purchase to paired, with nothing asked of the reader
+
+The Store is the paywall and the install is the entitlement, so the shortest honest path from paying
+to seeing cards is: buy it, launch it once, done.
+
+1. The Store installs the package. Nothing may auto-run at this point - MSIX does not allow it - so
+   the app waits in the Start menu.
+2. The reader launches it. `App` starts, which inside the package means the launcher: it copies
+   itself out and hands over (below), and the copy is the tray.
+3. The tray takes its icon, then calls `ConnectIfNeeded`. Edge has never heard of the app, so it
+   writes the manifest and the registry pointer itself. **Nothing else is asked of the reader.**
+4. It says so, once, in a balloon - and says so too when it could not, with the reason. That launch
+   is the only moment somebody finds out whether what they paid for works, so a silent failure is
+   not an option.
+5. An open new tab fills itself in within a few seconds. Nothing is restarted.
+
+Every login after that, the startup task starts the same tray, which finds itself already connected
+and says nothing.
+
+The one thing outside the app's reach is the extension's own `nativeMessaging` permission, which is
+optional and is granted in the new tab. The extension already has a state for it - `permissionNeeded`
+- and shows the prompt there.
 
 ## Updates, and why nothing waits for them
 
@@ -155,6 +184,7 @@ at all.
 | Element | Why |
 | ------- | --- |
 | `<rescap:Capability Name="runFullTrust"/>` | a Desktop Bridge app needs it to run a real process |
+| `windows.startupTask` on `App` | the app is resident by design; `Enabled="true"` makes that the default, and Windows keeps the switch |
 | `<rescap:Capability Name="unvirtualizedResources"/>` | permits the two exclusions above |
 
 Both are restricted and are approved as part of Store submission; state the reason as native
