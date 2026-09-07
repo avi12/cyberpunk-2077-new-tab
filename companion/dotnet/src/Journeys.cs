@@ -20,8 +20,22 @@ internal static class Journeys
 
     const string SnapshotFileName = "EdgeJourneys.db";
 
+    /// <summary>A copied database is recovered from its log before it reads, and recovery is a write.</summary>
+    const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
+
     /// <summary>The write-ahead log and shared-memory sidecars; only the database itself is required.</summary>
     static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
+
+    /// <summary>
+    /// Where a copy is made, under this app's own directory rather than in `%TEMP%`.
+    ///
+    /// One folder then covers everything this app writes - the host manifest, the log, the copy it
+    /// runs from, and this - which is what makes "allow this one path" a complete answer for somebody
+    /// whose security software has taken an interest. Copying a browser's database somewhere is the
+    /// most stealer-shaped thing this app does, and a new random directory under `%TEMP%` every time
+    /// is the least allowable shape it could have had.
+    /// </summary>
+    const string ScratchFolder = "snapshot";
 
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
@@ -31,7 +45,16 @@ internal static class Journeys
             return Payload.Refusal("No Edge profile on this machine has generated any journeys yet");
         }
 
-        var snapshot = ReadNewestSnapshot(candidate.FilePath);
+        var (snapshot, error) = ReadNewestSnapshot(candidate.FilePath);
+        if (error.Length > 0)
+        {
+            // A refusal rather than an empty answer. Every way of not being able to read the file -
+            // a lock, a permission, an antivirus holding it - used to arrive as "no journeys", which
+            // reads to a person as an app that works and a browser with nothing to show.
+            Log.Write($"journeys: could not be read - {error}");
+
+            return Payload.Refusal($"Edge's journeys database could not be read - {error}");
+        }
 
         return Payload.Success()
             .AddText("profile", candidate.Profile)
@@ -52,27 +75,49 @@ internal static class Journeys
     /// The copy is worth avoiding: measured here, it is 52 MB and about two thirds of what answering
     /// Edge costs.
     /// </summary>
-    static Snapshot? ReadNewestSnapshot(string databasePath)
+    static (Snapshot? Snapshot, string Error) ReadNewestSnapshot(string databasePath)
     {
-        if (TryRead(databasePath, SqliteInterop.OpenReadOnly, out var live))
+        if (TryRead(databasePath, SqliteInterop.OpenReadOnly, out var live, out var liveError))
         {
-            return live;
+            return (live, "");
         }
 
         // Worth a line: it is the difference between answering in a few milliseconds and copying
-        // tens of megabytes first, and the only way to know which happened on a given machine.
-        Log.Write("journeys: the live database would not open, reading a copy");
+        // tens of megabytes first, and the only way to know which happened on a given machine. The
+        // reason comes with it, because "would not open" is also what a blocked read looks like.
+        Log.Write($"journeys: the live database would not open, reading a copy - {liveError}");
 
-        var temporaryDirectory = CreateTemporaryDirectory();
+        var scratchDirectory = CreateScratchDirectory();
         try
         {
-            TryRead(CopyDatabase(databasePath, temporaryDirectory), OpenCopy, out var copied);
-
-            return copied;
+            return ReadCopy(databasePath, scratchDirectory);
         }
         finally
         {
-            DeleteDirectory(temporaryDirectory);
+            DeleteDirectory(scratchDirectory);
+        }
+    }
+
+    /// <summary>
+    /// The copy and the read of it. Both are worth catching together: on a machine where something
+    /// is watching, the refusal lands on whichever of them it reaches first, and either way the
+    /// answer a caller needs is the same sentence.
+    /// </summary>
+    static (Snapshot? Snapshot, string Error) ReadCopy(string databasePath, string scratchDirectory)
+    {
+        try
+        {
+            var copyPath = CopyDatabase(databasePath, scratchDirectory);
+            if (TryRead(copyPath, OpenCopy, out var copied, out var copyError))
+            {
+                return (copied, "");
+            }
+
+            return (null, copyError);
+        }
+        catch (Exception error)
+        {
+            return (null, error.Message);
         }
     }
 
@@ -81,9 +126,10 @@ internal static class Journeys
     /// anything - a database that opens and answers "no rows" is read, and is not worth copying to
     /// ask again.
     /// </summary>
-    static bool TryRead(string databasePath, int flags, out Snapshot? snapshot)
+    static bool TryRead(string databasePath, int flags, out Snapshot? snapshot, out string error)
     {
         snapshot = null;
+        error = "";
         try
         {
             using var database = new SqliteDatabase(databasePath, flags);
@@ -100,13 +146,13 @@ internal static class Journeys
 
             return true;
         }
-        catch (Exception)
+        catch (Exception failure)
         {
+            error = failure.Message;
+
             return false;
         }
     }
-
-    const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
 
     static string CopyDatabase(string databasePath, string temporaryDirectory)
     {
@@ -122,12 +168,33 @@ internal static class Journeys
         return copyPath;
     }
 
-    static string CreateTemporaryDirectory()
+    /// <summary>
+    /// A leaf of its own under the one scratch folder, so two hosts Edge spawned at once never read
+    /// each other's copy - and whatever a killed read left behind goes on the way past, since the
+    /// `finally` that normally removes it is the one thing a kill skips.
+    /// </summary>
+    static string CreateScratchDirectory()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"cyberpunk-journeys-{Path.GetRandomFileName()}");
+        var root = Path.Combine(Identity.AppDataDirectory, ScratchFolder);
+        RemoveStaleCopies(root);
+        var path = Path.Combine(root, Path.GetRandomFileName());
         Directory.CreateDirectory(path);
 
         return path;
+    }
+
+    /// <summary>A copy still being read refuses to be deleted, which is the right answer rather than something to work around.</summary>
+    static void RemoveStaleCopies(string root)
+    {
+        if (!Directory.Exists(root))
+        {
+            return;
+        }
+
+        foreach (var directory in Directory.EnumerateDirectories(root))
+        {
+            DeleteDirectory(directory);
+        }
     }
 
     /// <summary>A temp directory that outlives its read costs a few kilobytes; a throw here costs the answer.</summary>
