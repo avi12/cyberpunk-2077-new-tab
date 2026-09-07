@@ -38,6 +38,14 @@
     `StackTraceSupport` is the one worth a sentence: nothing here ever prints a stack. What a person
     is shown is `error.Message`, which is unaffected, and what is worth keeping is written to the log
     in words rather than frames.
+
+    Two more were measured on 2026-09-06 and left out. `DebuggerSupport`, `NullabilityInfoContextSupport`,
+    `HttpActivityPropagationSupport` and `TrimmerRemoveSymbols` together produced a byte-identical
+    binary - the compiler had already found all four unreachable, so switching them off only claims
+    work it is not doing. `UseSystemResourceKeys` does save 22 KB, and is refused on purpose: it turns
+    every framework message into a resource key, and `error.Message` is what a reconnect failure shows
+    in a balloon and what a refused read carries back to the new tab. A megabyte is worth more legible
+    than 1% smaller.
   -->
   <PropertyGroup>
     <!--
@@ -54,6 +62,24 @@
     <NativeDebugSymbols>false</NativeDebugSymbols>
     <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
   </PropertyGroup>
+
+  <!--
+    Which of the two licence files is compiled, and the only thing that separates the build sold in
+    the Store from the one that can be handed to anybody.
+
+    A build switch rather than a run-time flag, so the free build does not contain the checking code
+    at all - nothing dormant in it to enable, and nothing in it to disable. Off by default: every
+    ordinary build, every `pnpm journeys`, and every sideload is the free one, and only the packaging
+    script asks for the other.
+  -->
+  <PropertyGroup>
+    <StoreBuild Condition="'$(StoreBuild)' == ''">false</StoreBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="src\Licence.Store.cs" Condition="'$(StoreBuild)' != 'true'" />
+    <Compile Remove="src\Licence.Free.cs" Condition="'$(StoreBuild)' == 'true'" />
+  </ItemGroup>
 
   <!--
     `package.json` is where this app is named and versioned, and it stays that way: the build reads
@@ -75,7 +101,7 @@
     meant to be allowed.
   -->
   <PropertyGroup>
-    <ExtensionIdentityText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\extension-identity.json'))</ExtensionIdentityText>
+    <ExtensionIdentityText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\extension-identity.json'))</ExtensionIdentityText>
     <ExtensionIdPattern>(?&lt;=&quot;extensionId&quot;\s*:\s*&quot;)[^&quot;]+</ExtensionIdPattern>
     <CompanionExtensionId>$([System.Text.RegularExpressions.Regex]::Match($(ExtensionIdentityText), $(ExtensionIdPattern)).Value)</CompanionExtensionId>
   </PropertyGroup>
@@ -97,6 +123,7 @@
       <BuildConstantsLine Include="    public const string AppName = &quot;$(AssemblyName)&quot;%3B" />
       <BuildConstantsLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
       <BuildConstantsLine Include="    public const string ExtensionId = &quot;$(CompanionExtensionId)&quot;%3B" />
+      <BuildConstantsLine Include="    public const bool IsStoreBuild = $(StoreBuild)%3B" />
       <BuildConstantsLine Include="}" />
     </ItemGroup>
     <WriteLinesToFile File="$(BuildConstantsPath)" Lines="@(BuildConstantsLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
