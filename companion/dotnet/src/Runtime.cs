@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Threading;
 
 namespace CyberpunkJourneys;
 
@@ -24,10 +23,6 @@ internal static class Runtime
 {
     /// <summary>Old versions are only in the way, and only once nothing is running from them.</summary>
     const string AppFolder = "app";
-
-    /// <summary>Long enough for a tray to take a stop and let go, short enough to never feel stuck.</summary>
-    const int HandoverWaitMilliseconds = 5000;
-    const int HandoverPollMilliseconds = 100;
 
     public static string VersionsDirectory => Path.Combine(Identity.AppDataDirectory, AppFolder);
 
@@ -61,7 +56,8 @@ internal static class Runtime
         }
 
         var copyPath = EnsureCopy();
-        if (running.Length > 0 && !StopRunning())
+        var isStopped = running.Length == 0 || (Presence.RequestStop() && Presence.WaitUntilRunning(false));
+        if (!isStopped)
         {
             throw new InvalidOperationException($"{Identity.AppName} {running} is running and would not stop");
         }
@@ -97,27 +93,6 @@ internal static class Runtime
         return copyPath;
     }
 
-    static bool StopRunning()
-    {
-        if (!Presence.RequestStop())
-        {
-            return false;
-        }
-
-        var deadline = DateTime.UtcNow.AddMilliseconds(HandoverWaitMilliseconds);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (!Presence.IsRunning())
-            {
-                return true;
-            }
-
-            Thread.Sleep(HandoverPollMilliseconds);
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// The version the package holds right now, asked the way Edge asks: the registered host is
     /// started and told to say what it is. One short-lived process, which is what a browser
@@ -142,7 +117,7 @@ internal static class Runtime
     /// </summary>
     public static void TakeOverFromPackage()
     {
-        var alias = Path.Combine(Identity.LocalAppData, "Microsoft", "WindowsApps", Identity.HostAlias);
+        var alias = Identity.AliasPath(Identity.HostAlias);
         if (!File.Exists(alias))
         {
             return;

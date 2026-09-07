@@ -47,7 +47,7 @@ internal sealed class Payload
     /// <summary>A value that is already JSON, passed through exactly as it was read.</summary>
     public Payload AddRaw(string name, string rawJson)
     {
-        members.Add(Member(name, rawJson));
+        members.Add(Json.Member(name, rawJson));
 
         return this;
     }
@@ -58,14 +58,12 @@ internal sealed class Payload
     /// </summary>
     public Payload PrependText(string name, string value)
     {
-        members.Insert(0, Member(name, Json.Quote(value)));
+        members.Insert(0, Json.Member(name, Json.Quote(value)));
 
         return this;
     }
 
-    public string ToJson() => "{" + string.Join(",", members) + "}";
+    public string ToJson() => Json.Object(members);
 
     public string ToIndentedJson() => Json.Indent(ToJson());
-
-    static string Member(string name, string rawJson) => $"{Json.Quote(name)}:{rawJson}";
 }

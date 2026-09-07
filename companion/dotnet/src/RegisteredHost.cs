@@ -32,7 +32,10 @@ internal static class RegisteredHost
             return ("", "the host would not start");
         }
 
-        NativeMessage.Write(host.StandardInput.BaseStream, $"{{{Json.Quote("kind")}:{Json.Quote(RequestKind.Version)}}}");
+        NativeMessage.Write(
+            host.StandardInput.BaseStream,
+            Json.Object([Json.Member("kind", Json.Quote(RequestKind.Version))])
+        );
 
         var reply = ReadReply(host);
         if (!host.HasExited)
@@ -56,7 +59,7 @@ internal static class RegisteredHost
             return ("", "the registered manifest is gone");
         }
 
-        var launcher = LauncherFromManifest(manifestPath);
+        var launcher = HostManifest.HostEntryIn(manifestPath);
         if (launcher.Length == 0)
         {
             return ("", "the registered manifest names no launcher");
@@ -68,18 +71,6 @@ internal static class RegisteredHost
         }
 
         return (launcher, "");
-    }
-
-    static string LauncherFromManifest(string manifestPath)
-    {
-        try
-        {
-            return Json.TextMember(Json.ReadRootObject(File.ReadAllText(manifestPath)), "path") ?? "";
-        }
-        catch (Exception)
-        {
-            return "";
-        }
     }
 
     /// <summary>

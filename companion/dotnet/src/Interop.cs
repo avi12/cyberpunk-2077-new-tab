@@ -13,14 +13,11 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class Interop
 {
-    public const int SwHide = 0;
-
     /// <summary>The first message id an application may define for itself.</summary>
     public const uint WmApp = 0x8000;
 
     public const uint WmDestroy = 0x0002;
     public const uint WmClose = 0x0010;
-    public const uint WmCommand = 0x0111;
     public const uint WmRightButtonUp = 0x0205;
     public const uint WmLeftButtonUp = 0x0202;
     public const uint WmContextMenu = 0x007B;

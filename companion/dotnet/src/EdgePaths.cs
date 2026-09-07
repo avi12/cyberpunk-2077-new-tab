@@ -22,9 +22,6 @@ internal static class EdgePaths
         Identity.HostName
     );
 
-    /// <summary>The same key as a person reads it, so what is printed and what is written agree.</summary>
-    public static readonly string NativeMessagingKey = "HKCU\\" + NativeMessagingSubKey;
-
     const string DefaultProfileDirectory = "Default";
 
     const string NumberedProfilePrefix = "Profile ";

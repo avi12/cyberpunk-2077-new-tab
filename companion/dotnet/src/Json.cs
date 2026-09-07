@@ -72,6 +72,12 @@ internal static class Json
     static string RawMember(Dictionary<string, string> members, string name)
         => members.TryGetValue(name, out var raw) ? raw : "";
 
+    /// <summary>One `"name":value` pair, where the value is already JSON.</summary>
+    public static string Member(string name, string rawJson) => $"{Quote(name)}:{rawJson}";
+
+    /// <summary>The members wrapped into an object, in the order they were given.</summary>
+    public static string Object(IEnumerable<string> members) => "{" + string.Join(",", members) + "}";
+
     /// <summary>A string as a JSON string literal, quotes included.</summary>
     public static string Quote(string value)
     {

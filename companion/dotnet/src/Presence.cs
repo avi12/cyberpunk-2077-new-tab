@@ -21,10 +21,15 @@ namespace CyberpunkJourneys;
 internal static class Presence
 {
     /// <summary>Derived from the host name, so the app is never called two different things.</summary>
-    public const string PipeName = Identity.HostName + ".presence";
+    const string PipeName = Identity.HostName + ".presence";
 
     /// <summary>A pipe that exists answers in about a millisecond, so a wait this long has already failed.</summary>
     const int AnswerTimeoutMilliseconds = 500;
+
+    /// <summary>Long enough for a cold start to claim the pipe or a tray to let go of it, short enough to never feel stuck.</summary>
+    const int SettleTimeoutMilliseconds = 5000;
+
+    const int SettlePollMilliseconds = 100;
 
     internal const string StopRequest = "stop";
     internal const string StopAcknowledged = "stopping";
@@ -58,6 +63,28 @@ internal static class Presence
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Waits for presence to read the way the caller expects it to. It is the only thing either side
+    /// of a start or a stop is believed on - a process that has been asked to quit is not stopped
+    /// until the pipe it held is gone - so both of them wait here rather than each on a loop of its
+    /// own. False when the deadline passes with it still the other way.
+    /// </summary>
+    public static bool WaitUntilRunning(bool isRunning)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(SettleTimeoutMilliseconds);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (IsRunning() == isRunning)
+            {
+                return true;
+            }
+
+            Thread.Sleep(SettlePollMilliseconds);
+        }
+
+        return false;
     }
 
     /// <summary>
