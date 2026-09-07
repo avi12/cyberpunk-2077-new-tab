@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 using System.Threading;
 
@@ -53,10 +52,6 @@ internal static class Program
     const string ExtensionOriginPrefix = "chrome-extension://";
 
     const string ExtensionIdFlag = "--extension-id";
-
-    /// <summary>Long enough for a cold start to claim the pipe, short enough to never feel stuck.</summary>
-    const int PresenceWaitMilliseconds = 5000;
-    const int PresencePollMilliseconds = 100;
 
     static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
     {
@@ -183,6 +178,7 @@ internal static class Program
         Report.Line($"  packaged    : {(state.IsPackaged ? "yes" : "no")}");
         Report.Line($"  extension id: {state.ExtensionId}");
         Report.Line($"  this build  : {Identity.Version}");
+        Report.Line($"  licence     : {(Licence.IsChecked ? "checked against the Store" : "not checked - free build")}");
         Report.Line($"  running host: {(version.Length > 0 ? version : $"not reached - {error}")}");
 
         if (!state.IsInstalled)
@@ -227,7 +223,7 @@ internal static class Program
             UseShellExecute = true
         });
 
-        if (!WaitForPresence(isExpectedRunning: true))
+        if (!Presence.WaitUntilRunning(true))
         {
             throw new InvalidOperationException($"{Identity.AppName} was started but never answered");
         }
@@ -251,7 +247,7 @@ internal static class Program
             throw new InvalidOperationException($"{Identity.AppName} is running but does not take a stop");
         }
 
-        if (!WaitForPresence(isExpectedRunning: false))
+        if (!Presence.WaitUntilRunning(false))
         {
             throw new InvalidOperationException($"{Identity.AppName} took the stop but is still running");
         }
@@ -278,23 +274,6 @@ internal static class Program
         Report.Line($"{Identity.AppName} has stopped");
 
         return 0;
-    }
-
-    /// <summary>Presence is the only thing either side of a start or a stop is believed on, so it is watched.</summary>
-    static bool WaitForPresence(bool isExpectedRunning)
-    {
-        var deadline = DateTime.UtcNow.AddMilliseconds(PresenceWaitMilliseconds);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (Presence.IsRunning() == isExpectedRunning)
-            {
-                return true;
-            }
-
-            Thread.Sleep(PresencePollMilliseconds);
-        }
-
-        return false;
     }
 
     /// <summary>

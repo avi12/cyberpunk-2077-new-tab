@@ -30,7 +30,10 @@ internal static class Host
         // the instant it has read the answer, and a line written after that is a line that never
         // happens.
         Log.Write($"host: {kind} - {(answer.IsOk ? "ok" : answer.Error)}");
-        NativeMessage.Write(Console.OpenStandardOutput(), answer.PrependText("version", Identity.Version).ToJson());
+        NativeMessage.Write(
+            Console.OpenStandardOutput(),
+            Licence.Mark(answer).PrependText("version", Identity.Version).ToJson()
+        );
 
         return 0;
     }
