@@ -1,0 +1,7 @@
+# The app is built, not committed - `pnpm journeys` produces it and the packaging
+# script copies it here.
+bin/
+
+# The MSIX staging and the packed result, which land outside this repository when
+# built from the extension checkout and inside it when built alone.
+.output/
