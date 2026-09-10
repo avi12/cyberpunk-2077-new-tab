@@ -40,9 +40,20 @@ export const { publisher: PUBLISHER, name: PACKAGE_NAME } = identity;
 /** The one file in the payload, named after the same field the build names the assembly from. */
 export const EXECUTABLE = `${name}.exe`;
 
-/** `uap10:Parameters` needs 2004; the rest of the manifest is older than that. */
-const MIN_WINDOWS = "10.0.19041.0";
-const MAX_WINDOWS_TESTED = "10.0.26100.0";
+/**
+ * Windows 11 24H2, and the Store is what actually enforces it.
+ *
+ * The app has only ever been run on Windows 11, and nothing below it has been verified - so rather
+ * than let the Store hand it to a machine it has never been tried on, the floor is the oldest
+ * Windows 11 still being serviced when Edge shipped Copilot Journeys. Anything older is a browser
+ * with nothing for the app to read anyway.
+ *
+ * The new tab cannot be this precise: a page can tell Windows 11 from Windows 10 and no more, so it
+ * turns away Windows 10 and leaves the build to this line. `uap10:Parameters`, which used to set
+ * this floor, needs only 2004.
+ */
+const MIN_WINDOWS = "10.0.26100.0";
+const MAX_WINDOWS_TESTED = "10.0.26200.0";
 
 const BRAND_YELLOW = "#FCF500";
 
