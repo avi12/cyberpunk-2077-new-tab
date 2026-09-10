@@ -61,6 +61,7 @@ internal static class Tray
         public const nuint Startup = 4;
         public const nuint Author = 5;
         public const nuint Quit = 6;
+        public const nuint Version = 7;
     }
 
     /// <summary>Registered by name, so the shell can tell this app to put its icon back.</summary>
@@ -223,6 +224,9 @@ internal static class Tray
         Interop.AppendMenuW(menu, Interop.MfString, Item.Logs, "Open logs");
         AppendStartupItem(menu);
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
+        // Grey, like the status above it: both are the menu answering a question rather than offering
+        // an action, and there is nothing for a press on either of them to do.
+        Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.Version, $"Version: {Identity.Version}");
         Interop.AppendMenuW(menu, Interop.MfString, Item.Author, "Author: Avi");
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
         Interop.AppendMenuW(menu, Interop.MfString, Item.Quit, "Quit");
@@ -437,7 +441,9 @@ internal static class Tray
     {
         var data = IconData(Interop.NifIcon | Interop.NifMessage | Interop.NifTip);
         data.hIcon = icon;
-        data.szTip = $"{Identity.AppName} {Identity.Version}";
+        // The name the app was bought under, not the one it is typed as - and the version has a menu
+        // row of its own now, so the tip is only ever asked "what is this icon".
+        data.szTip = Identity.DisplayName;
         data.uCallbackMessage = TrayCallback;
         Interop.Shell_NotifyIconW(Interop.NimAdd, ref data);
     }

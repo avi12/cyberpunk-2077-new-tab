@@ -34,6 +34,16 @@ internal static class Identity
     /// </summary>
     public static string AppName => BuildConstants.AppName;
 
+    /// <summary>
+    /// What a person calls this app, as opposed to what the machine does.
+    ///
+    /// `AppName` is `cyberpunk-journeys`: the executable, the command a terminal takes, the name
+    /// Edge registers. Right in every one of those places and wrong on a tray icon, where the reader
+    /// has never typed a command and is owed the name they bought the app under. The package
+    /// publishes that name, so the build reads it from there rather than spelling it again.
+    /// </summary>
+    public static string DisplayName => BuildConstants.DisplayName;
+
     public static string Version => BuildConstants.Version;
 
     public static string ExtensionId => BuildConstants.ExtensionId;

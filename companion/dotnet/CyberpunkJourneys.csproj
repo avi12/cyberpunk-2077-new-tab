@@ -95,6 +95,21 @@
   </PropertyGroup>
 
   <!--
+    What a person calls this app, read out of the file the package publishes it under, so the tray
+    and the Store listing cannot end up naming two different apps.
+
+    Kept apart from `AssemblyName` on purpose: that one is `cyberpunk-journeys`, which is the
+    executable, the command a terminal takes and the name Edge registers - correct everywhere it is
+    read by something rather than someone, and no way to name an app to a reader who never opens a
+    terminal.
+  -->
+  <PropertyGroup>
+    <StoreIdentityText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\packaging\store-identity.json'))</StoreIdentityText>
+    <CompanionDisplayNamePattern>(?&lt;=&quot;displayName&quot;\s*:\s*&quot;)[^&quot;]+</CompanionDisplayNamePattern>
+    <CompanionDisplayName>$([System.Text.RegularExpressions.Regex]::Match($(StoreIdentityText), $(CompanionDisplayNamePattern)).Value)</CompanionDisplayName>
+  </PropertyGroup>
+
+  <!--
     The extension the app answers, read out of the file the extension's own keypair generated. It
     travels with the app because the app ships on its own, and it is baked in at build rather than
     read at run: a constant cannot be edited on a reader's machine into an origin that was never
@@ -108,8 +123,8 @@
 
   <!--
     Written into a source file rather than read back off the assembly at run time. A native build
-    carries no metadata to reflect over, so three constants are both cheaper and honest about when
-    they are decided: at the build, from the two files that own them.
+    carries no metadata to reflect over, so these constants are both cheaper and honest about when
+    they are decided: at the build, from the files that own them.
   -->
   <Target Name="WriteBuildConstants" BeforeTargets="BeforeCompile">
     <PropertyGroup>
@@ -121,6 +136,7 @@
       <BuildConstantsLine Include="internal static class BuildConstants" />
       <BuildConstantsLine Include="{" />
       <BuildConstantsLine Include="    public const string AppName = &quot;$(AssemblyName)&quot;%3B" />
+      <BuildConstantsLine Include="    public const string DisplayName = &quot;$(CompanionDisplayName)&quot;%3B" />
       <BuildConstantsLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
       <BuildConstantsLine Include="    public const string ExtensionId = &quot;$(CompanionExtensionId)&quot;%3B" />
       <BuildConstantsLine Include="    public const bool IsStoreBuild = $(StoreBuild)%3B" />
