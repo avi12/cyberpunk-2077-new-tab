@@ -9,9 +9,9 @@
  * installs the very layout that goes into the package, so the manifest, the capabilities and the
  * app execution alias all behave exactly as they will once packed.
  *
- * The payload is one file. `dotnet/` compiles ahead of time to a native executable, so there is no
- * runtime to carry and nothing beside it to keep in step - the assets and the manifest are the only
- * other things in the package.
+ * The payload is a directory. `dotnet/` is a WinUI app published self-contained, so the runtime and
+ * the Windows App SDK travel with it - which is what lets a reader start it the moment the Store has
+ * handed it over, with nothing to install first. The assets and the manifest join it in the stage.
  */
 
 import { writeAssets } from "./assets.mjs";
@@ -43,13 +43,6 @@ const STAGE_DIR = join(OUT_DIR, "stage");
 const MSIX_PATH = join(OUT_DIR, `${PACKAGE_NAME}_${PACKAGE_VERSION}_x64.msix`);
 
 const PROJECT_DIR = join(COMPANION_DIR, "dotnet");
-
-/**
- * The native compiler links with MSVC's `link.exe`, which the .NET SDK finds by running `vswhere`.
- * A shell that does not have the Visual Studio installer on `PATH` - which is most of them - fails
- * the link with a message about `vswhere` rather than about linking, so it is put there here.
- */
-const VS_INSTALLER_DIR = "C:Program Files (x86)Microsoft Visual StudioInstaller";
 
 const SDK_BIN = "C:\\Program Files (x86)\\Windows Kits\\10\\bin";
 
@@ -86,11 +79,7 @@ function build() {
   mkdirSync(STAGE_DIR, { recursive: true });
 
   execFileSync("dotnet", ["publish", PROJECT_DIR, "-c", "Release", "-o", STAGE_DIR, "--nologo"], {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      PATH: `${VS_INSTALLER_DIR};${process.env.PATH}`
-    }
+    stdio: "inherit"
   });
 
   const executablePath = join(STAGE_DIR, EXECUTABLE);
@@ -105,9 +94,32 @@ function stage(executablePath) {
   writeFileSync(join(STAGE_DIR, "AppxManifest.xml"), buildManifest(), "utf8");
   const assets = writeAssets(join(STAGE_DIR, "assets"));
 
+  // The whole directory, because the executable's own size stopped meaning anything the day the
+  // runtime started travelling beside it - what goes to the Store is everything under the stage.
+  const { files, bytes } = measure(STAGE_DIR);
   console.log(`staged ${STAGE_DIR}`);
-  console.log(`  payload   : ${EXECUTABLE} (${statSync(executablePath).size} bytes)`);
+  console.log(`  payload   : ${EXECUTABLE} and ${files - 1} files beside it (${bytes} bytes)`);
   console.log(`  assets    : ${assets.length} images`);
+}
+
+/** How much there is, walked once - `makeappx` is about to read every one of them anyway. */
+function measure(directory) {
+  let files = 0;
+  let bytes = 0;
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      const nested = measure(path);
+      files += nested.files;
+      bytes += nested.bytes;
+      continue;
+    }
+
+    files += 1;
+    bytes += statSync(path).size;
+  }
+
+  return { files, bytes };
 }
 
 function pack() {

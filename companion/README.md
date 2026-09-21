@@ -33,9 +33,10 @@ they exchange one JSON object over stdio and neither is linked into the other.
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one
   this app is built or tested against.
-- **Nothing else.** The app is one native executable, compiled ahead of time: no runtime to install
-  and none carried. SQLite comes from `winsqlite3.dll`, which is already in System32.
-- **The .NET 10 SDK and the MSVC build tools** to build it, which a reader never needs.
+- **Nothing else.** The app is published self-contained: the .NET runtime and the Windows App SDK
+  travel with it, so there is nothing to install before it starts. SQLite comes from
+  `winsqlite3.dll`, which is already in System32.
+- **The .NET 10 SDK** to build it, which a reader never needs.
 
 ## Use
 
@@ -133,10 +134,10 @@ copies a database, and packaged it runs from a copy of itself. Those are three o
 infostealer does, and heuristics do not read intent.
 
 What the app does **not** do is the rest of that shape. It opens no socket - there is no HTTP stack,
-no TLS and no DNS resolver compiled into it, so there is nowhere for anything to be sent. It loads no
-code at run time: it is compiled ahead of time and statically linked, with no interpreter, no `eval`
-and no plugin path. It writes to exactly one folder and one registry key, both named in the package
-manifest.
+no TLS and no DNS resolver in it, so there is nowhere for anything to be sent. The only code it loads
+is its own: the .NET runtime and the Windows App SDK published beside it, from its own directory,
+with no interpreter, no `eval`, no download step and no plugin path. It writes to exactly one folder
+and one registry key, both named in the package manifest.
 
 Everything it writes lives in one place, which is what makes an exclusion a single line:
 

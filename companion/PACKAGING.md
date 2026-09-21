@@ -30,10 +30,14 @@ rendered from `scripts/cyberpunk-logo.ico`, the same file the extension's icons 
 
 ## The shape of the package
 
-An MSIX built from a Win32 payload (Desktop Bridge), and the payload is one file:
-`cyberpunk-journeys.exe`, plus the generated manifest and `assets/`. The app is compiled ahead of
-time to native code, so there is no runtime in the package and nothing beside the executable to keep
-in step with it.
+An MSIX built from a Win32 payload (Desktop Bridge). The payload is `cyberpunk-journeys.exe` and the
+framework it needs beside it, plus the generated manifest and `assets/`: the app is a WinUI 3 app
+published self-contained, so the .NET runtime and the Windows App SDK are in the package rather than
+being something a reader has to install before the app they bought will start.
+
+It was one file before the profile picker, when the app was compiled ahead of time to native code.
+WinUI 3 cannot be, and that trade is made deliberately - see the csproj, which carries the whole of
+the reasoning.
 
 ### One executable, two entry points
 
@@ -126,8 +130,8 @@ it starts the alias, and the launcher inside it stops this tray and starts the n
 goes and comes back.
 
 `windows.updateTask` would be the sanctioned hook for this, but it is a UWP background task and needs
-a WinRT component: a second binary and the whole projection stack, inside an app whose point is being
-one file that needs nothing. Six hours of polling costs one short-lived process.
+a WinRT component and a second binary to host it - machinery for a question that is one short-lived
+process every six hours.
 
 ## The two writes, and why they are the whole problem
 

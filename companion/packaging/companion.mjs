@@ -30,13 +30,6 @@ const BIN_DIR = join(COMPANION_DIR, "bin");
 
 const EXECUTABLE = "cyberpunk-journeys.exe";
 
-/**
- * The native compiler links with MSVC's `link.exe`, which the .NET SDK finds by running `vswhere`.
- * A shell without the Visual Studio installer on `PATH` - which is most of them - fails the link
- * with a message about `vswhere` rather than about linking, so it is put there here.
- */
-const VS_INSTALLER_DIR = "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer";
-
 /** Setting it up from nothing, which is what someone with a fresh checkout means by "run it". */
 const SET_UP = ["install", "start"];
 
@@ -55,11 +48,7 @@ function publish({ isReplacing }) {
   mkdirSync(BIN_DIR, { recursive: true });
   try {
     execFileSync("dotnet", ["publish", PROJECT_DIR, "-c", "Release", "-o", BIN_DIR, "--nologo"], {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        PATH: `${VS_INSTALLER_DIR};${process.env.PATH}`
-      }
+      stdio: "inherit"
     });
   } catch (error) {
     if (isReplacing || !existsSync(EXECUTABLE_PATH)) {
