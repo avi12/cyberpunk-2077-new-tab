@@ -1,0 +1,20 @@
+<!--
+  THIS FILE STAYS AT THE PROJECT ROOT, beside the csproj, while every other source file lives under
+  `src\`. App.xaml is the ApplicationDefinition, and an unpackaged WinUI app resolves it before the
+  resource machinery that maps ms-appx:/// is up: moved into a folder it still compiles, and then
+  throws at launch with no line of its own. The window under `src\Ui\` is fine, because by the time
+  it loads the app is running.
+-->
+<Application
+    x:Class="CyberpunkJourneys.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///CommunityToolkit.WinUI.Controls.SettingsControls/Themes/Generic.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

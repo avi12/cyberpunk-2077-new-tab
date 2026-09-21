@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace CyberpunkJourneys;
@@ -27,7 +28,7 @@ internal static class EdgePaths
     const string NumberedProfilePrefix = "Profile ";
 
     /// <summary>Edge's user-data root, the directory holding one folder per browser profile.</summary>
-    static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
+    public static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
 
     public static string JourneysDatabasePath(string profile)
         => Path.Combine(UserDataDirectory, profile, "EdgeJourneys", "EdgeJourneys.db");
@@ -37,20 +38,47 @@ internal static class EdgePaths
         => Path.Combine(UserDataDirectory, profile, "Copilot Tips", "CopilotTipsCache.json");
 
     /// <summary>
-    /// An extension cannot tell which Edge profile it is running under, so with no profile named the
-    /// most recently written file wins - the profile Edge refreshed last is the one the user is
-    /// browsing in.
+    /// An extension cannot tell which Edge profile it is running under, so the profile is settled
+    /// here: what the request named, else what the reader picked in the app, else the most recently
+    /// written file - the profile Edge refreshed last being the one they are browsing in.
+    ///
+    /// A choice that no longer names a readable profile falls through to that last rule rather than
+    /// refusing. The profile was deleted, or its journeys were turned off; either way the answer a
+    /// person wants is the browsing they can still see, not an error about one they cannot.
     /// </summary>
     public static ProfileFile? ResolveProfile(string profile, Func<string, string> fileForProfile)
     {
-        if (profile.Length == 0)
+        var named = profile.Length > 0 ? profile : ProfileChoice.Read();
+        if (named.Length == 0)
         {
             return NewestProfileWith(fileForProfile);
         }
 
-        var filePath = fileForProfile(profile);
+        var filePath = fileForProfile(named);
 
-        return File.Exists(filePath) ? new ProfileFile(profile, filePath) : null;
+        return File.Exists(filePath) ? new ProfileFile(named, filePath) : NewestProfileWith(fileForProfile);
+    }
+
+    /// <summary>
+    /// Every profile directory holding the named file, which is the one test for whether this app
+    /// has anything to read out of a profile. Both the picker's list and the fallback below are that
+    /// same question asked once.
+    /// </summary>
+    public static IEnumerable<string> ProfileDirectoriesWith(Func<string, string> fileForProfile)
+    {
+        if (!Directory.Exists(UserDataDirectory))
+        {
+            yield break;
+        }
+
+        foreach (var directory in Directory.EnumerateDirectories(UserDataDirectory))
+        {
+            var profile = Path.GetFileName(directory);
+            if (IsProfileDirectory(profile) && File.Exists(fileForProfile(profile)))
+            {
+                yield return profile;
+            }
+        }
     }
 
     /// <summary>
@@ -67,20 +95,9 @@ internal static class EdgePaths
 
         ProfileFile? newest = null;
         var newestWrittenAt = DateTime.MinValue;
-        foreach (var directory in Directory.EnumerateDirectories(UserDataDirectory))
+        foreach (var profile in ProfileDirectoriesWith(fileForProfile))
         {
-            var profile = Path.GetFileName(directory);
-            if (!IsProfileDirectory(profile))
-            {
-                continue;
-            }
-
             var filePath = fileForProfile(profile);
-            if (!File.Exists(filePath))
-            {
-                continue;
-            }
-
             var writtenAt = File.GetLastWriteTimeUtc(filePath);
             if (writtenAt <= newestWrittenAt)
             {

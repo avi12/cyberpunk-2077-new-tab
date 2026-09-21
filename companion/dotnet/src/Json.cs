@@ -61,6 +61,18 @@ internal static class Json
         return raw.Length > 0 && raw[0] == '"' ? raw : NullLiteral;
     }
 
+    /// <summary>
+    /// A member that is an object, read into its own members; no members when it is anything else or
+    /// absent. What makes a nested document readable without decoding the whole of it: each step down
+    /// parses one level and hands back the next as text.
+    /// </summary>
+    public static Dictionary<string, string> ObjectMember(Dictionary<string, string> members, string name)
+    {
+        var raw = RawMember(members, name);
+
+        return raw.Length > 0 && raw[0] == '{' ? ReadRootObject(raw) : NoMembers;
+    }
+
     /// <summary>A member that is an array, as written; an empty array when it is anything else.</summary>
     public static string RawArrayMember(Dictionary<string, string> members, string name)
     {

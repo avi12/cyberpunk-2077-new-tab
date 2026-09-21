@@ -62,6 +62,7 @@ internal static class Tray
         public const nuint Author = 5;
         public const nuint Quit = 6;
         public const nuint Version = 7;
+        public const nuint Profiles = 8;
     }
 
     /// <summary>Registered by name, so the shell can tell this app to put its icon back.</summary>
@@ -72,6 +73,15 @@ internal static class Tray
     static nint icon;
 
     static Timer? updateTimer;
+
+    /// <summary>
+    /// Watching the profiles for as long as the app runs, for one job: putting the stored choice back
+    /// in step when the profile it names is deleted or has its journeys turned off. The menu does not
+    /// need watching - it is built when it opens, so it is never stale when anybody can see it - but
+    /// a choice pointing at a profile that is gone would otherwise sit in the file until somebody
+    /// happened to open the picker.
+    /// </summary>
+    static ProfileWatch? profileWatch;
 
     /// <summary>
     /// Read once and then remembered. The menu asks for it every time it opens, and the only thing
@@ -103,6 +113,7 @@ internal static class Tray
         AddIcon();
         ConnectIfNeeded();
         WatchForUpdates();
+        profileWatch = ProfileWatch.Start(() => ProfileChoice.Settle(EdgeProfiles.WithJourneys()));
 
         while (Interop.GetMessageW(out var message, 0, 0, 0) > 0)
         {
@@ -200,6 +211,13 @@ internal static class Tray
             return 0;
         }
 
+        if (message == TrayCallback && IsOpenGesture((uint)lParam))
+        {
+            OpenProfiles();
+
+            return 0;
+        }
+
         if (message == Interop.WmDestroy)
         {
             Interop.PostQuitMessage(0);
@@ -210,9 +228,24 @@ internal static class Tray
         return Interop.DefWindowProcW(window, message, wParam, lParam);
     }
 
-    /// <summary>Both buttons open the menu: a left click on a tray icon with nothing else to do should do something.</summary>
+    /// <summary>
+    /// The right button is the menu, which is where everything the app can do is listed.
+    ///
+    /// It used to be both buttons, because a left click on an icon with nothing else to do should
+    /// still do something. There is something now - the profile picker - and it is what a left click
+    /// opens. That is also the only arrangement in which a double click can mean anything: a menu is
+    /// modal, so a single click that opened one would swallow the second click before it arrived.
+    /// </summary>
     static bool IsMenuGesture(uint mouseMessage) =>
-        mouseMessage is Interop.WmRightButtonUp or Interop.WmContextMenu or Interop.WmLeftButtonUp;
+        mouseMessage is Interop.WmRightButtonUp or Interop.WmContextMenu;
+
+    /// <summary>
+    /// Either kind of left click. Both are answered, rather than only the double, because a single
+    /// click on a tray icon is what most people try first - and the picker refuses to open twice, so
+    /// the two clicks of a double are one window either way.
+    /// </summary>
+    static bool IsOpenGesture(uint mouseMessage) =>
+        mouseMessage is Interop.WmLeftButtonUp or Interop.WmLeftButtonDoubleClick;
 
     static void ShowMenu()
     {
@@ -221,6 +254,7 @@ internal static class Tray
         Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.Status, StatusLine());
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
         Interop.AppendMenuW(menu, Interop.MfString, Item.Reconnect, "Reconnect to Edge");
+        AppendProfilesItem(menu);
         Interop.AppendMenuW(menu, Interop.MfString, Item.Logs, "Open logs");
         AppendStartupItem(menu);
         Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
@@ -272,12 +306,70 @@ internal static class Tray
         );
     }
 
+    /// <summary>
+    /// Always a row, and greyed with the reason where there is nothing to choose. Hiding it would be
+    /// tidier and worse: a reader who has seen the picker once and cannot find it again learns
+    /// nothing from an item that is not there, and learns the whole answer from one that is there and
+    /// says why it is off.
+    ///
+    /// Asked every time the menu opens, like the status line above it: profiles are made and deleted
+    /// in another program, and the answer is one directory listing.
+    /// </summary>
+    static void AppendProfilesItem(nint menu)
+    {
+        if (IsProfileChoiceOffered)
+        {
+            Interop.AppendMenuW(menu, Interop.MfString, Item.Profiles, "Open");
+
+            return;
+        }
+
+        Interop.AppendMenuW(
+            menu,
+            Interop.MfString | Interop.MfGrayed,
+            Item.Profiles,
+            "Open - only one Edge profile has Copilot Journeys"
+        );
+    }
+
+    /// <summary>Whether there is more than one profile to read, which is the whole of having a choice.</summary>
+    static bool IsProfileChoiceOffered => EdgeProfiles.IsChoosable(EdgeProfiles.WithJourneys());
+
+    /// <summary>
+    /// A separate process, because this one has no WinUI in it and cannot grow any: a message loop
+    /// that is already running cannot be handed to `Application.Start`. It is also what keeps the
+    /// resident app small - the window's framework is started when a window is wanted and goes when
+    /// it closes.
+    ///
+    /// Nothing to choose is said here rather than in a window that would open only to say it. The
+    /// menu already says the same thing in a greyed row; this is the answer to the click that does
+    /// not go through the menu.
+    /// </summary>
+    static void OpenProfiles()
+    {
+        if (!IsProfileChoiceOffered)
+        {
+            Notify(
+                "Nothing to choose",
+                "Only one Edge profile has Copilot Journeys turned on, so that is the one the new tab reads"
+            );
+
+            return;
+        }
+
+        OpenInShell(Command.Profiles, Environment.ProcessPath ?? "");
+    }
+
     static void Act(nuint item)
     {
         switch (item)
         {
             case Item.Reconnect:
                 Reconnect();
+
+                break;
+            case Item.Profiles:
+                OpenProfiles();
 
                 break;
             case Item.Logs:
@@ -302,6 +394,7 @@ internal static class Tray
     static void Quit()
     {
         updateTimer?.Dispose();
+        profileWatch?.Dispose();
         Presence.Release();
         RemoveIcon();
         Interop.DestroyWindow(window);

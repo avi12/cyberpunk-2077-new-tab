@@ -20,6 +20,7 @@ internal static class Interop
     public const uint WmClose = 0x0010;
     public const uint WmRightButtonUp = 0x0205;
     public const uint WmLeftButtonUp = 0x0202;
+    public const uint WmLeftButtonDoubleClick = 0x0203;
     public const uint WmContextMenu = 0x007B;
 
     /// <summary>What the shell posts to every window when Explorer restarts and the tray is empty again.</summary>
@@ -154,6 +155,12 @@ internal static class Interop
 
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint window);
+
+    /// <summary>Brings a window back from minimised without moving or resizing it.</summary>
+    public const int ShowRestore = 9;
+
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(nint window, int command);
 
     [DllImport("user32.dll")]
     public static extern bool GetCursorPos(out Point point);

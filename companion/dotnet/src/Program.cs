@@ -19,6 +19,7 @@ internal static class Command
     public const string Tray = "tray";
     public const string Read = "read";
     public const string ReadTips = "read-tips";
+    public const string Profiles = "profiles";
 }
 
 /// <summary>
@@ -34,6 +35,7 @@ internal static class Command
 ///   cyberpunk-journeys host        answer one native messaging request on stdin, the way Edge asks
 ///   cyberpunk-journeys read        print the journeys it would hand over, as JSON
 ///   cyberpunk-journeys read-tips   print the Copilot tips it would hand over, as JSON
+///   cyberpunk-journeys profiles    open the window for choosing which Edge profile is read
 ///
 /// Being connected to Edge and being running are two different things: `install` puts the app where
 /// Edge can find it, and only a running app answers what Edge asks. `start` and `stop` are that
@@ -66,13 +68,15 @@ internal static class Program
         [Command.Tray] = _ => Runtime.IsInsidePackage ? Runtime.HandOver() : Tray.Run(),
         [Command.Run] = _ => RunInConsole(),
         [Command.Read] = _ => Print(Journeys.Read("")),
-        [Command.ReadTips] = _ => Print(Tips.Read(""))
+        [Command.ReadTips] = _ => Print(Tips.Read("")),
+        [Command.Profiles] = _ => RunProfiles()
     };
 
     [STAThread]
     static int Main(string[] arguments)
     {
         var command = CommandFrom(arguments);
+
         if (!Commands.TryGetValue(command, out var run))
         {
             Report.Failure(
@@ -85,6 +89,76 @@ internal static class Program
 
         return RunOrReport(command, () => run(arguments));
     }
+
+    /// <summary>
+    /// The picker, and the only command that starts WinUI at all - the host Edge spawns and the
+    /// resident tray both run to completion without it, which is what keeps a UI framework out of
+    /// everything that runs all day. See the csproj.
+    ///
+    /// Starting it is the whole of this: initialise CsWinRT, then hand this thread to the app with a
+    /// dispatcher synchronization context so what the window awaits resumes on it. Lifted from the
+    /// generated entry point the csproj suppresses, which is the only reason it is spelled out here
+    /// rather than being a line. It returns when the window closes.
+    /// </summary>
+    static int RunProfiles()
+    {
+        // One window, however many clicks asked for it. A tray icon takes a double click as two
+        // single ones and the second arrives while the first window is still starting, so the guard
+        // has to be here, before anything is drawn, rather than in the window that does not exist yet.
+        using var onlyPicker = new Mutex(true, PickerMutexName, out var isOnlyPicker);
+        if (!isOnlyPicker)
+        {
+            FocusOpenPicker();
+
+            return 0;
+        }
+
+        WinRT.ComWrappersSupport.InitializeComWrappers();
+        Microsoft.UI.Xaml.Application.Start(started =>
+        {
+            var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            SynchronizationContext.SetSynchronizationContext(
+                new Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(queue)
+            );
+            _ = new App();
+        });
+
+        return 0;
+    }
+
+    /// <summary>
+    /// The picker already up, brought forward - and restored first, since a window somebody minimised
+    /// is still a window and raising it without unminimising it does nothing anyone can see.
+    ///
+    /// Found by looking for the one process of this app that has a window. The tray has none - it is
+    /// a message-only window nobody can see - and the host Edge spawns has none either, so whatever
+    /// has one is the picker.
+    /// </summary>
+    static void FocusOpenPicker()
+    {
+        var self = Environment.ProcessId;
+        foreach (var process in Process.GetProcessesByName(Identity.AppName))
+        {
+            using (process)
+            {
+                if (process.Id == self || process.MainWindowHandle == 0)
+                {
+                    continue;
+                }
+
+                Interop.ShowWindow(process.MainWindowHandle, Interop.ShowRestore);
+                Interop.SetForegroundWindow(process.MainWindowHandle);
+
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Local to the session, so two people signed into the same machine each get their own picker -
+    /// they have their own Edge profiles and their own choice to make.
+    /// </summary>
+    static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
 
     /// <summary>
     /// Two ways to be told what to do. Edge names the calling extension's origin, which means "be a

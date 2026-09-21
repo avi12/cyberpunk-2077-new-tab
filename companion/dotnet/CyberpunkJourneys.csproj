@@ -1,11 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Compiled ahead of time to a native executable, so what ships is one file that needs nothing on
-    the machine - no .NET to install and no runtime to carry. That is also why the tray is Win32
-    rather than Windows Forms: ahead-of-time compilation refuses Windows Forms outright, and the two
-    shapes that keep it were measured here on 2026-09-06 and both lose - self-contained is 102.1 MB,
-    and framework-dependent is 0.3 MB the reader cannot start without installing .NET first.
+    A WinUI 3 app that is usually not a window. The profile picker is real WinUI - the same acrylic,
+    the same settings cards and the same Segoe Fluent icons as the rest of Windows - and that is what
+    decides how this is built: WinUI 3 cannot be compiled ahead of time, so the native build this
+    used to be is gone, and with it the one-file 3.18 MB executable. Self-contained is what replaces
+    it, because the alternative is a reader who bought an app that will not start until they have
+    installed .NET and the Windows App SDK themselves.
+
+    What that would have cost is paid back by never starting WinUI unless a window is wanted. Edge
+    spawns the host on every read and the tray sits resident all day, and neither is a window: both
+    go through `Program.Main` before a line of WinUI runs, which is why the generated entry point is
+    suppressed below. A resident WinUI process is around 150 MB of framework held open to own a tray
+    icon; the Win32 tray that was written for the native build keeps that from ever being started.
 
     A windowed subsystem, so nothing this app does flashes a console: the tray is a real windowless
     process, and Edge spawning the host gets the pipes it handed over whatever the subsystem says.
@@ -14,15 +21,34 @@
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <!--
+      Windows 11. Copilot Journeys is a Windows 11 feature and the extension checks for it before it
+      offers the app at all, so nothing here has ever had a reason to run on Windows 10.
+    -->
+    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <PublishAot>true</PublishAot>
+    <Platforms>x64</Platforms>
+    <UseWinUI>true</UseWinUI>
+    <!--
+      Suppress the Windows App SDK's generated entry point, so `Program.Main` decides what kind of
+      launch this is - host, tray or window - before WinUI is touched.
+    -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!--
+      Runs the same whether it was bought from the Store or handed over as a folder. The package is
+      the shipping shape; a sideloaded copy is what `pnpm journeys` builds, and both launch the same
+      executable with the runtime beside it.
+    -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <!-- The window procedure is a function pointer, which is the one thing here that needs it. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>CyberpunkJourneys</RootNamespace>
-    <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -31,37 +57,20 @@
   </PropertyGroup>
 
   <!--
-    What the app is not, told to the compiler so it stops carrying the machinery for it. Every one of
-    these is a feature this app never touches, and each is measured rather than assumed - the sizes
-    are in `PACKAGING.md`.
-
-    `StackTraceSupport` is the one worth a sentence: nothing here ever prints a stack. What a person
-    is shown is `error.Message`, which is unaffected, and what is worth keeping is written to the log
-    in words rather than frames.
-
-    Two more were measured on 2026-09-06 and left out. `DebuggerSupport`, `NullabilityInfoContextSupport`,
-    `HttpActivityPropagationSupport` and `TrimmerRemoveSymbols` together produced a byte-identical
-    binary - the compiler had already found all four unreachable, so switching them off only claims
-    work it is not doing. `UseSystemResourceKeys` does save 22 KB, and is refused on purpose: it turns
-    every framework message into a resource key, and `error.Message` is what a reconnect failure shows
-    in a balloon and what a refused read carries back to the new tab. A megabyte is worth more legible
-    than 1% smaller.
+    The same mark as the tray icon and the extension's, carried into the output so the window can
+    name it: a WinUI window asks for its icon by path at run time, not by the csproj property that
+    stamps the executable.
   -->
-  <PropertyGroup>
-    <!--
-      No culture data, which is 234 KB of ICU tables for an app that formats nothing a locale decides.
-      The one thing that used to is the log's timestamp, and a log wants a stamp that sorts rather
-      than one that reads the way the reader's Windows does.
-    -->
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <IlcOptimizationPreference>Size</IlcOptimizationPreference>
-    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
-    <StackTraceSupport>false</StackTraceSupport>
-    <EventSourceSupport>false</EventSourceSupport>
-    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
-    <NativeDebugSymbols>false</NativeDebugSymbols>
-    <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
-  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\scripts\cyberpunk-logo.ico" Link="Assets\companion.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
+    <!-- The settings card the picker is drawn with, which is the control Windows' own settings use. -->
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.*" />
+  </ItemGroup>
 
   <!--
     Which of the two licence files is compiled, and the only thing that separates the build sold in
@@ -126,7 +135,7 @@
     carries no metadata to reflect over, so these constants are both cheaper and honest about when
     they are decided: at the build, from the files that own them.
   -->
-  <Target Name="WriteBuildConstants" BeforeTargets="BeforeCompile">
+  <Target Name="WriteBuildConstants" BeforeTargets="BeforeCompile;XamlPreCompile;CompileXaml">
     <PropertyGroup>
       <BuildConstantsPath>$(IntermediateOutputPath)BuildConstants.g.cs</BuildConstantsPath>
     </PropertyGroup>
