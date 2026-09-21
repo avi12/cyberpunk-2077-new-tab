@@ -207,6 +207,12 @@ trusted on the machine, which takes an elevated prompt once. Partner Center re-s
 the real publisher identity, so `Publisher` has to match the one Partner Center assigns before the
 first submission.
 
+That one is a GUID, not a name: `CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2`, read off the product's
+**Product identity** page. It is also what decides the package family name - Windows hashes the
+publisher string into the suffix - so `CN=avi12` produced `avi12.CyberpunkJourneys_1ntj27rhr9nj6`
+where the Store wanted `avi12.CyberpunkJourneys_qtd86b9sxbcky`, and refused the upload twice over
+for one wrong value.
+
 ## What does not change
 
 The extension is unaffected by any of this. It asks for `nativeMessaging` as an optional permission,
