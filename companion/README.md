@@ -72,9 +72,9 @@ Edge may not read - see [PACKAGING.md](PACKAGING.md). The app works out which it
 running, so nothing has to be told.
 
 Only the extension named in `extension-identity.json` may talk to it. That id is permanent because
-the extension declares its public key in its manifest, so the two never have to be re-paired.
-`install --extension-id <id>` additionally allows a development build, which is loaded from a
-different key and therefore has a different id.
+the extension declares its public key in its manifest - the Chrome Web Store's own key for the item,
+so a build from the repository and a download from the store are one id and the two never have to be
+re-paired. `install --extension-id <id>` additionally allows a build loaded from some other key.
 
 `status` assumes none of that and reads it all back: the registry pointer, the manifest it names,
 and then the host itself - it spawns the registered launcher the way Edge would and asks it its
