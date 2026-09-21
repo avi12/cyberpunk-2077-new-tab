@@ -6,22 +6,6 @@ using System.Threading;
 
 namespace CyberpunkJourneys;
 
-/// <summary>The words this app answers to, spelled once so nothing has to spell them again.</summary>
-internal static class Command
-{
-    public const string Host = "host";
-    public const string Install = "install";
-    public const string Uninstall = "uninstall";
-    public const string Status = "status";
-    public const string Start = "start";
-    public const string Stop = "stop";
-    public const string Run = "run";
-    public const string Tray = "tray";
-    public const string Read = "read";
-    public const string ReadTips = "read-tips";
-    public const string Profiles = "profiles";
-}
-
 /// <summary>
 /// The app's front door.
 ///
@@ -46,13 +30,6 @@ internal static class Command
 /// </summary>
 internal static class Program
 {
-    /// <summary>
-    /// Chromium spawns a host with the calling extension's origin as its first argument. Reading it
-    /// as "be a host" is what lets Edge be pointed straight at this executable, with no launcher
-    /// script in between to add the word.
-    /// </summary>
-    const string ExtensionOriginPrefix = "chrome-extension://";
-
     const string ExtensionIdFlag = "--extension-id";
 
     static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
@@ -177,9 +154,11 @@ internal static class Program
             return Command.Tray;
         }
 
-        return arguments[0].StartsWith(ExtensionOriginPrefix, StringComparison.Ordinal)
-            ? Command.Host
-            : arguments[0];
+        // Chromium spawns a host with the calling extension's origin as its first argument, and
+        // reading that as "be a host" is what lets Edge be pointed straight at this executable with
+        // no launcher script in between to add the word. The shape of an origin is the manifest's to
+        // know, since it is the manifest that told Edge which ones may call.
+        return HostManifest.IsOrigin(arguments[0]) ? Command.Host : arguments[0];
     }
 
     static int RunOrReport(string command, Func<int> run)
@@ -244,7 +223,7 @@ internal static class Program
         var (version, error) = RegisteredHost.AskVersion(state.RegisteredManifestPath);
 
         Report.Line($"{Identity.AppName} {Identity.Version}");
-        Report.Line($"  connected   : {(state.IsInstalled ? "yes" : "no")}");
+        Report.Line($"  connected   : {(state.IsInstalled ? "yes" : "no")} - {state.Describe()}");
         Report.Line($"  app         : {(isAppRunning ? "running" : "not running")}");
         Report.Line($"  manifest    : {state.ManifestPath}");
         Report.Line($"  registered  : {(state.RegisteredManifestPath.Length > 0 ? state.RegisteredManifestPath : "nothing")}");
@@ -290,12 +269,7 @@ internal static class Program
             return 0;
         }
 
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = Environment.ProcessPath ?? "",
-            Arguments = Command.Tray,
-            UseShellExecute = true
-        });
+        Shell.Start(Identity.ExecutablePath, Command.Tray);
 
         if (!Presence.WaitUntilRunning(true))
         {

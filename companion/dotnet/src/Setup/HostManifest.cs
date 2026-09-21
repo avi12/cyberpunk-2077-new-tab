@@ -20,7 +20,16 @@ internal static class HostManifest
     /// <summary>The member naming the executable Edge spawns, which is the only one ever read back.</summary>
     const string HostEntryMember = "path";
 
-    const string OriginPrefix = "chrome-extension://";
+    /// <summary>
+    /// How Chromium spells an extension, on both sides of one handshake: it is the prefix written
+    /// into `allowed_origins` below, and the prefix on the argument Edge spawns this executable with.
+    /// Spelled apart, a change to either half reaches Edge as an executable that does not recognise
+    /// the argument it was given - which fails as an unknown command, pointing nowhere near here.
+    /// </summary>
+    public const string OriginPrefix = "chrome-extension://";
+
+    /// <summary>Whether an argument is Edge naming the extension that called, rather than a word.</summary>
+    public static bool IsOrigin(string argument) => argument.StartsWith(OriginPrefix, StringComparison.Ordinal);
 
     public static void Write(string filePath, IEnumerable<string> extensionIds, string hostEntry)
     {

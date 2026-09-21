@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -23,8 +22,6 @@ namespace CyberpunkJourneys;
 internal static class Tray
 {
     const string WindowClassName = "CyberpunkJourneysTray";
-
-    const string AuthorUrl = "https://avi12.com";
 
     /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
     const string WindowsStartupSettings = "ms-settings:startupapps";
@@ -144,16 +141,31 @@ internal static class Tray
             return;
         }
 
-        try
+        Announce(
+            Install.TryPerform(),
+            "connected to Edge on startup",
+            "Connected to Edge",
+            "open a new tab - it fills itself in within a few seconds"
+        );
+    }
+
+    /// <summary>
+    /// What an install attempt is worth saying about, written down and shown. The success wording is
+    /// the caller's, because a first launch and a reconnect are two different pieces of news; the
+    /// failure wording is the error's, because there is nothing better to say than what went wrong.
+    /// </summary>
+    static void Announce((bool IsConnected, string Detail) attempt, string logged, string title, string body)
+    {
+        if (!attempt.IsConnected)
         {
-            Log.Write($"connected to Edge on startup - {Install.Perform([]).HostEntry}");
-            Notify("Connected to Edge", "open a new tab - it fills itself in within a few seconds");
+            Log.Write($"could not {logged} - {attempt.Detail}");
+            Notify($"Could not {char.ToLowerInvariant(title[0])}{title[1..]}", attempt.Detail);
+
+            return;
         }
-        catch (Exception error)
-        {
-            Log.Write($"could not connect to Edge on startup - {error.Message}");
-            Notify("Could not connect to Edge", error.Message);
-        }
+
+        Log.Write($"{logged} - {attempt.Detail}");
+        Notify(title, body);
     }
 
     /// <summary>
@@ -189,7 +201,7 @@ internal static class Tray
             return 0;
         }
 
-        if (message == QuitRequest || message == Interop.WmClose)
+        if (message is QuitRequest or Interop.WmClose)
         {
             Quit();
 
@@ -357,7 +369,7 @@ internal static class Tray
             return;
         }
 
-        OpenInShell(Command.Profiles, Environment.ProcessPath ?? "");
+        Shell.Start(Identity.ExecutablePath, Command.Profiles);
     }
 
     static void Act(nuint item)
@@ -381,7 +393,7 @@ internal static class Tray
 
                 break;
             case Item.Author:
-                OpenInShell(AuthorUrl);
+                Shell.Open(Identity.AuthorUrl);
 
                 break;
             case Item.Quit:
@@ -434,46 +446,26 @@ internal static class Tray
     }
 
     /// <summary>
-    /// What `status` prints, in one line. Which manifest Edge points at only says anything when it is
-    /// not this app's, so it is shown when it is the difference and left out when it is not.
+    /// The same sentence `status` prints, asked of the state rather than written again here.
     /// </summary>
-    static string StatusLine()
-    {
-        var state = Install.Read();
-        if (state.IsInstalled)
-        {
-            return "connected to Edge";
-        }
-
-        return state.RegisteredManifestPath.Length == 0
-            ? "not connected to Edge - nothing is registered"
-            : $"not connected to Edge - Edge points at {state.RegisteredManifestPath}";
-    }
+    static string StatusLine() => Install.Read().Describe();
 
     /// <summary>
     /// The same work the package's reconnect entry point does, and for the same reason: an update
     /// moves the app, and the executable Edge was pointed at no longer points anywhere.
     /// </summary>
-    static void Reconnect()
-    {
-        try
-        {
-            var installed = Install.Perform([]);
-            Log.Write($"reconnected to Edge - {installed.HostEntry}");
-            Notify("Reconnected to Edge", "an open new tab picks it up within a few seconds");
-        }
-        catch (Exception error)
-        {
-            Log.Write($"could not reconnect - {error.Message}");
-            Notify("Could not reconnect", error.Message);
-        }
-    }
+    static void Reconnect() => Announce(
+        Install.TryPerform(),
+        "reconnected to Edge",
+        "Reconnected to Edge",
+        "an open new tab picks it up within a few seconds"
+    );
 
     static void ToggleStartup()
     {
         if (Startup.IsManagedByWindows)
         {
-            OpenInShell(WindowsStartupSettings);
+            Shell.Open(WindowsStartupSettings);
 
             return;
         }
@@ -494,7 +486,7 @@ internal static class Tray
     {
         if (File.Exists(Log.FilePath))
         {
-            OpenInShell($"/select,\"{Log.FilePath}\"", "explorer.exe");
+            Shell.Reveal(Log.FilePath);
 
             return;
         }
@@ -502,32 +494,12 @@ internal static class Tray
         var folder = Path.GetDirectoryName(Log.FilePath);
         if (Directory.Exists(folder))
         {
-            OpenInShell(folder!);
+            Shell.Open(folder);
 
             return;
         }
 
         Notify("No logs yet", $"nothing has been written to {Log.FilePath}");
-    }
-
-    /// <summary>
-    /// Handing a file, a folder or a link to the shell, which is the one thing that knows what opens
-    /// it. Nothing here is waited on or believed in: something the shell will not open is a line in
-    /// the log, never an app that fell over.
-    /// </summary>
-    static void OpenInShell(string target, string? through = null)
-    {
-        try
-        {
-            var start = through is null
-                ? new ProcessStartInfo(target) { UseShellExecute = true }
-                : new ProcessStartInfo(through, target) { UseShellExecute = false, CreateNoWindow = true };
-            Process.Start(start);
-        }
-        catch (Exception error)
-        {
-            Log.Write($"could not open {target} - {error.Message}");
-        }
     }
 
     static void AddIcon()
@@ -573,8 +545,8 @@ internal static class Tray
     /// </summary>
     static nint LoadIcon()
     {
-        var extracted = Interop.ExtractIconW(Interop.GetModuleHandleW(null), Environment.ProcessPath ?? "", 0);
+        var extracted = Interop.ExtractIconW(Interop.GetModuleHandleW(null), Identity.ExecutablePath, 0);
 
-        return extracted == 0 || extracted == 1 ? Interop.LoadIconW(0, 32512) : extracted;
+        return extracted is 0 or 1 ? Interop.LoadIconW(0, 32512) : extracted;
     }
 }

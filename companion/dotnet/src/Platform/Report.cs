@@ -45,7 +45,7 @@ internal static class Report
     {
         if (!IsConsoleAttached && Lines.Count > 0)
         {
-            Interop.MessageBoxW(
+            _ = Interop.MessageBoxW(
                 0,
                 string.Join(Environment.NewLine, Lines),
                 title,
@@ -66,7 +66,7 @@ internal static class Report
             return;
         }
 
-        Interop.MessageBoxW(0, message, title, Interop.MessageBoxOk | Interop.MessageBoxIconError);
+        _ = Interop.MessageBoxW(0, message, title, Interop.MessageBoxOk | Interop.MessageBoxIconError);
     }
 
     /// <summary>

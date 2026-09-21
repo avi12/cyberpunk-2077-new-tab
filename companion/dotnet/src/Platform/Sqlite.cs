@@ -142,7 +142,7 @@ internal sealed class SqliteDatabase : IDisposable
             return;
         }
 
-        SqliteInterop.Close(handle);
+        _ = SqliteInterop.Close(handle);
         handle = IntPtr.Zero;
     }
 }
@@ -178,7 +178,7 @@ internal sealed class SqliteStatement(IntPtr preparedStatement) : IDisposable
             return;
         }
 
-        SqliteInterop.Finalize(handle);
+        _ = SqliteInterop.Finalize(handle);
         handle = IntPtr.Zero;
     }
 }

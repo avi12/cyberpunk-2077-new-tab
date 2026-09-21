@@ -42,7 +42,7 @@ internal static class Host
     {
         var request = NativeMessage.ReadFirst(Console.OpenStandardInput());
 
-        return request is null ? new Dictionary<string, string>() : ReadObjectOrNothing(request);
+        return request is null ? [] : ReadObjectOrNothing(request);
     }
 
     /// <summary>The request is a stranger's JSON, so anything unreadable in it asks for the default.</summary>
@@ -54,7 +54,7 @@ internal static class Host
         }
         catch (FormatException)
         {
-            return new Dictionary<string, string>();
+            return [];
         }
     }
 

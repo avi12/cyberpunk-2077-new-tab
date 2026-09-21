@@ -249,7 +249,7 @@ internal static class Json
             }
 
             builder.Append((char)int.Parse(
-                rawString.Substring(index + 1, 4),
+                rawString.AsSpan(index + 1, 4),
                 NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture
             ));
@@ -351,7 +351,7 @@ internal static class Json
             var start = index;
             SkipValue();
 
-            return text.Substring(start, index - start);
+            return text[start..index];
         }
 
         void SkipObject()
@@ -429,7 +429,7 @@ internal static class Json
 
                 if (character == '"')
                 {
-                    return text.Substring(start, index - start);
+                    return text[start..index];
                 }
             }
         }

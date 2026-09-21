@@ -34,7 +34,7 @@ internal static class Install
     /// from.
     /// </summary>
     public static bool IsPackaged =>
-        ExecutablePath.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) >= 0
+        ExecutablePath.Contains(Runtime.PackagedAppsSegment, StringComparison.OrdinalIgnoreCase)
         || ExecutablePath.StartsWith(Runtime.VersionsDirectory, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
@@ -59,6 +59,26 @@ internal static class Install
         key.SetValue("", ManifestPath, RegistryValueKind.String);
 
         return Read();
+    }
+
+    /// <summary>
+    /// The install attempted, with whichever of the two things happened said in a sentence rather
+    /// than thrown. Two callers want exactly this - the first launch after a purchase, where nobody
+    /// has run an installer, and the menu's reconnect after an update moved the executable Edge was
+    /// pointed at - and they used to be the same seven lines twice, differing only in their wording.
+    ///
+    /// The wording stays theirs. What is the same is what is attempted and what is written down.
+    /// </summary>
+    public static (bool IsConnected, string Detail) TryPerform()
+    {
+        try
+        {
+            return (true, Perform([]).HostEntry);
+        }
+        catch (Exception error)
+        {
+            return (false, error.Message);
+        }
     }
 
     public static void Remove()
@@ -109,4 +129,26 @@ internal readonly record struct InstallState(
     string HostEntry,
     bool IsPackaged,
     string ExtensionId
-);
+)
+{
+    /// <summary>
+    /// Whether Edge can reach the app, in one line. Which manifest Edge points at only says anything
+    /// when it is not this app's, so it is shown where it is the difference and left out where it is
+    /// not.
+    ///
+    /// Said here rather than at each place that shows it: the tray menu and `status` were deriving
+    /// the same sentence from the same state separately, which is how a menu comes to say "connected
+    /// to Edge" while the command says otherwise.
+    /// </summary>
+    public string Describe()
+    {
+        if (IsInstalled)
+        {
+            return "connected to Edge";
+        }
+
+        return RegisteredManifestPath.Length == 0
+            ? "not connected to Edge - nothing is registered"
+            : $"not connected to Edge - Edge points at {RegisteredManifestPath}";
+    }
+}

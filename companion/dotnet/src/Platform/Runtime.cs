@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 
 namespace CyberpunkJourneys;
@@ -27,6 +26,13 @@ internal static class Runtime
     /// <summary>Old versions are only in the way, and only once nothing is running from them.</summary>
     const string AppFolder = "app";
 
+    /// <summary>
+    /// The directory Windows installs packages into, as it appears inside a path. Two files ask "did
+    /// this come out of a package" and they used to spell it separately - the same string, in two
+    /// answers that have to agree, which is how they come not to.
+    /// </summary>
+    public const string PackagedAppsSegment = @"\WindowsApps";
+
     public static string VersionsDirectory => Path.Combine(Identity.AppDataDirectory, AppFolder);
 
     /// <summary>
@@ -36,11 +42,11 @@ internal static class Runtime
     /// itself, and that copy to the next, without end.
     /// </summary>
     public static bool IsInsidePackage =>
-        (Environment.ProcessPath ?? "").IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) >= 0;
+        Identity.ExecutablePath.Contains(PackagedAppsSegment, StringComparison.OrdinalIgnoreCase);
 
     static string CopyDirectory => Path.Combine(VersionsDirectory, Identity.Version);
 
-    static string CopyPath => Path.Combine(CopyDirectory, Path.GetFileName(Environment.ProcessPath ?? ""));
+    static string CopyPath => Path.Combine(CopyDirectory, Path.GetFileName(Identity.ExecutablePath));
 
     /// <summary>
     /// Written last, once every file is across. The executable arriving is not the copy being
@@ -74,12 +80,7 @@ internal static class Runtime
         }
 
         Log.Write($"handing the tray over to {copyPath}");
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = copyPath,
-            Arguments = Command.Tray,
-            UseShellExecute = true
-        });
+        Shell.Start(copyPath, Command.Tray);
 
         RemoveOtherVersions();
 
@@ -106,7 +107,7 @@ internal static class Runtime
             Directory.Delete(CopyDirectory, true);
         }
 
-        CopyTree(Path.GetDirectoryName(Environment.ProcessPath ?? "") ?? "", CopyDirectory);
+        CopyTree(Path.GetDirectoryName(Identity.ExecutablePath) ?? "", CopyDirectory);
         File.WriteAllText(CopyCompletedPath, Identity.Version);
 
         return CopyPath;
@@ -156,19 +157,13 @@ internal static class Runtime
     /// </summary>
     public static void TakeOverFromPackage()
     {
-        var alias = Identity.AliasPath(Identity.HostAlias);
-        if (!File.Exists(alias))
+        if (!File.Exists(Identity.HostAliasPath))
         {
             return;
         }
 
-        Log.Write($"a newer build is installed - handing back to {alias}");
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = alias,
-            Arguments = Command.Tray,
-            UseShellExecute = true
-        });
+        Log.Write($"a newer build is installed - handing back to {Identity.HostAliasPath}");
+        Shell.Start(Identity.HostAliasPath, Command.Tray);
     }
 
     /// <summary>

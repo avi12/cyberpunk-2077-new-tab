@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -19,8 +18,6 @@ namespace CyberpunkJourneys;
 /// </summary>
 public sealed partial class ProfileWindow : Window
 {
-    const string AuthorUrl = "https://avi12.com";
-
     /// <summary>
     /// Wide enough that a settings card keeps its own shape. Below about 500 points the control
     /// stacks its content under the text - the layout Windows uses on a narrow settings page - and a
@@ -56,7 +53,7 @@ public sealed partial class ProfileWindow : Window
 
         TitleText.Text = Identity.DisplayName;
         VersionText.Text = Identity.Version;
-        AuthorLink.Click += (_, _) => Open(AuthorUrl);
+        AuthorLink.Click += (_, _) => Shell.Open(Identity.AuthorUrl);
 
         WindowChrome.Apply(this, AppTitleBar, WindowSize);
         Build();
@@ -163,18 +160,5 @@ public sealed partial class ProfileWindow : Window
         card.Click += (_, _) => radio.IsChecked = true;
 
         return card;
-    }
-
-    /// <summary>Handed to the shell, which is the one thing that knows what opens a link.</summary>
-    static void Open(string target)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
-        }
-        catch (Exception error)
-        {
-            Log.Write($"picker: could not open {target} - {error.Message}");
-        }
     }
 }

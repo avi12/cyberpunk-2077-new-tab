@@ -48,6 +48,23 @@ internal static class Identity
 
     public static string ExtensionId => BuildConstants.ExtensionId;
 
+    /// <summary>
+    /// The file Windows started, asked of the process rather than of the assembly: a published app
+    /// has no single assembly on disk to have a location at all, and the reflection answer is an
+    /// empty string. Empty here too where even that is unavailable, so every caller gets the same
+    /// nothing rather than eight of them each deciding what to do about a null.
+    /// </summary>
+    public static string ExecutablePath => Environment.ProcessPath ?? "";
+
+    /// <summary>
+    /// Where Edge is pointed, and where the app hands itself back to on an update. Spelled once, so
+    /// the path a reader is registered at and the path the launcher starts cannot be two files.
+    /// </summary>
+    public static string HostAliasPath => AliasPath(HostAlias);
+
+    /// <summary>The author, wherever the app offers to open a page about itself.</summary>
+    public const string AuthorUrl = "https://avi12.com";
+
     public static string LocalAppData => Environment.GetEnvironmentVariable("LOCALAPPDATA")
         ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 

@@ -23,6 +23,20 @@ internal static class EdgePaths
         Identity.HostName
     );
 
+    /// <summary>
+    /// The file Edge writes a profile's journeys to, and the whole of what makes a profile one this
+    /// app has anything to say about. Named here because three places need it and they must agree:
+    /// the path built below, the watch that notices it appearing, and the copy the reader is made
+    /// from - whose write-ahead log SQLite finds by this name and no other.
+    /// </summary>
+    public const string JourneysDatabaseFileName = "EdgeJourneys.db";
+
+    /// <summary>Edge writes the tips response it fetched to this file verbatim, unencrypted.</summary>
+    public const string CopilotTipsFileName = "CopilotTipsCache.json";
+
+    /// <summary>Everything Edge records about its profiles that is not inside one of them.</summary>
+    public const string LocalStateFileName = "Local State";
+
     const string DefaultProfileDirectory = "Default";
 
     const string NumberedProfilePrefix = "Profile ";
@@ -31,11 +45,12 @@ internal static class EdgePaths
     public static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
 
     public static string JourneysDatabasePath(string profile)
-        => Path.Combine(UserDataDirectory, profile, "EdgeJourneys", "EdgeJourneys.db");
+        => Path.Combine(UserDataDirectory, profile, "EdgeJourneys", JourneysDatabaseFileName);
 
-    /// <summary>Edge writes the tips response it fetched to this file verbatim, unencrypted.</summary>
     public static string CopilotTipsPath(string profile)
-        => Path.Combine(UserDataDirectory, profile, "Copilot Tips", "CopilotTipsCache.json");
+        => Path.Combine(UserDataDirectory, profile, "Copilot Tips", CopilotTipsFileName);
+
+    public static string LocalStatePath => Path.Combine(UserDataDirectory, LocalStateFileName);
 
     /// <summary>
     /// An extension cannot tell which Edge profile it is running under, so the profile is settled

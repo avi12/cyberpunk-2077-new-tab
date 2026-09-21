@@ -21,10 +21,6 @@ internal sealed class ProfileWatch : IDisposable
     /// <summary>Edge rewrites a file by replacing it, which is two or three events for one change.</summary>
     static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(400);
 
-    const string LocalStateFileName = "Local State";
-
-    const string JourneysDatabaseFileName = "EdgeJourneys.db";
-
     readonly FileSystemWatcher[] watchers;
 
     readonly Timer settle;
@@ -54,11 +50,11 @@ internal sealed class ProfileWatch : IDisposable
             {
                 // Journeys turned on or off, anywhere under the root: the filename is the filter, so
                 // the rest of what a browser writes never reaches this process.
-                Watch(JourneysDatabaseFileName, NotifyFilters.FileName, true),
+                Watch(EdgePaths.JourneysDatabaseFileName, NotifyFilters.FileName, true),
                 // A profile created or deleted.
                 Watch("*", NotifyFilters.DirectoryName, false),
                 // A profile renamed.
-                Watch(LocalStateFileName, NotifyFilters.LastWrite, false)
+                Watch(EdgePaths.LocalStateFileName, NotifyFilters.LastWrite, false)
             };
 
             foreach (var watcher in watchers)

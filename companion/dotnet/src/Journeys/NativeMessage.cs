@@ -44,7 +44,7 @@ internal static class NativeMessage
         }
 
         var length = header[0] | (header[1] << 8) | (header[2] << 16) | (header[3] << 24);
-        if (length < 0 || length > MaximumMessageBytes)
+        if (length is < 0 or > MaximumMessageBytes)
         {
             return null;
         }

@@ -18,8 +18,6 @@ internal static class Journeys
     const string NewestSnapshotQuery =
         "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
-    const string SnapshotFileName = "EdgeJourneys.db";
-
     /// <summary>A copied database is recovered from its log before it reads, and recovery is a write.</summary>
     const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
 
@@ -154,9 +152,15 @@ internal static class Journeys
         }
     }
 
+    /// <summary>
+    /// The copy keeps the original's file name, which is not a nicety: SQLite finds a database's
+    /// write-ahead log by deriving its name from the database's own, so a copy called anything else
+    /// is a copy that cannot replay the log beside it - and what is read back is then whatever was
+    /// last checkpointed rather than what Edge has written.
+    /// </summary>
     static string CopyDatabase(string databasePath, string temporaryDirectory)
     {
-        var copyPath = Path.Combine(temporaryDirectory, SnapshotFileName);
+        var copyPath = Path.Combine(temporaryDirectory, Path.GetFileName(databasePath));
         foreach (var suffix in DatabaseFileSuffixes)
         {
             if (File.Exists(databasePath + suffix))

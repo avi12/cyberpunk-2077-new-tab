@@ -17,9 +17,6 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class EdgeProfiles
 {
-    /// <summary>Where Edge records what each profile directory is called, among much else.</summary>
-    const string LocalStateFileName = "Local State";
-
     const string ProfileMember = "profile";
 
     const string InfoCacheMember = "info_cache";
@@ -60,13 +57,12 @@ internal static class EdgeProfiles
 
         try
         {
-            var path = Path.Combine(EdgePaths.UserDataDirectory, LocalStateFileName);
-            if (!File.Exists(path))
+            if (!File.Exists(EdgePaths.LocalStatePath))
             {
                 return empty;
             }
 
-            var root = Json.ReadRootObject(File.ReadAllText(path));
+            var root = Json.ReadRootObject(File.ReadAllText(EdgePaths.LocalStatePath));
             var cache = Json.ObjectMember(Json.ObjectMember(root, ProfileMember), InfoCacheMember);
             foreach (var (directory, raw) in cache)
             {
