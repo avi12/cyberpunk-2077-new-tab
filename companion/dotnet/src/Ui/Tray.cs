@@ -261,6 +261,7 @@ internal static class Tray
 
     static void ShowMenu()
     {
+        MenuTheme.Follow();
         var menu = Interop.CreatePopupMenu();
         // Asked for when somebody is about to read the answer, rather than on a clock nobody watches.
         Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.Status, StatusLine());

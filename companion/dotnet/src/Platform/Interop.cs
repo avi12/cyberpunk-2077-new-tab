@@ -46,6 +46,12 @@ internal static class Interop
     public const uint TpmRightButton = 0x0002;
     public const uint TpmReturnCommand = 0x0100;
 
+    /// <summary>
+    /// Dark where Windows is dark, light where it is light. The other modes force one or the other,
+    /// which is a decision an app with no theme of its own has no business making.
+    /// </summary>
+    public const int PreferredAppModeAllowDark = 1;
+
     public const uint MessageBoxOk = 0x00000000;
     public const uint MessageBoxIconInformation = 0x00000040;
     public const uint MessageBoxIconError = 0x00000010;
@@ -190,6 +196,22 @@ internal static class Interop
 
     [DllImport("user32.dll")]
     public static extern nint LoadIconW(nint instance, nint iconName);
+
+    /*
+     * The three uxtheme calls that let a Win32 menu go dark. Windows exports them by ordinal and by
+     * nothing else - no names, no headers, no documentation - so they are imported by number, which
+     * is why they sit together with this note rather than among the named imports above.
+     */
+
+    /// <summary>Hands back the mode it replaced, which nothing here has a use for.</summary>
+    [DllImport("uxtheme.dll", EntryPoint = "#135")]
+    public static extern void SetPreferredAppMode(int mode);
+
+    [DllImport("uxtheme.dll", EntryPoint = "#104")]
+    public static extern void RefreshImmersiveColorPolicyState();
+
+    [DllImport("uxtheme.dll", EntryPoint = "#136")]
+    public static extern void FlushMenuThemes();
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     public static extern bool Shell_NotifyIconW(uint message, ref NotifyIconData data);
