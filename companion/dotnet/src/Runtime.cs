@@ -11,13 +11,16 @@ namespace CyberpunkJourneys;
 /// its own install directory is an app whose updates wait for it to be closed. The way around it is
 /// the one Squirrel uses: keep the install location for handing over, and run the copy.
 ///
-/// So a package entry point is a launcher. It copies itself into the reader's own directory under
-/// its version number, hands the running app over to that copy, and exits - about thirty
-/// milliseconds, after which nothing in `WindowsApps` is held open by anything and the Store may
-/// swap the package whenever it likes.
+/// So a package entry point is a launcher. It copies the build into the reader's own directory under
+/// its version number, hands the running app over to that copy, and exits - after which nothing in
+/// `WindowsApps` is held open by anything and the Store may swap the package whenever it likes.
+///
+/// The copy is the whole build and not just the executable. It was one file when this app was
+/// compiled ahead of time to a native binary; a WinUI app is an executable and the framework beside
+/// it, and an executable copied away from that framework does not start at all.
 ///
 /// The copy is versioned for the same reason the package is: the build that is running holds its own
-/// file too, so the next one arrives beside it rather than on top of it.
+/// files too, so the next one arrives beside it rather than on top of it.
 /// </summary>
 internal static class Runtime
 {
@@ -38,6 +41,14 @@ internal static class Runtime
     static string CopyDirectory => Path.Combine(VersionsDirectory, Identity.Version);
 
     static string CopyPath => Path.Combine(CopyDirectory, Path.GetFileName(Environment.ProcessPath ?? ""));
+
+    /// <summary>
+    /// Written last, once every file is across. The executable arriving is not the copy being
+    /// finished - it is one of hundreds, and a run interrupted halfway leaves a directory that looks
+    /// complete and starts into a missing dependency. This file existing is the only thing that means
+    /// "all of it is here".
+    /// </summary>
+    static string CopyCompletedPath => Path.Combine(CopyDirectory, ".complete");
 
     /// <summary>
     /// Hands the tray over to a copy of this build outside the package and returns immediately.
@@ -77,20 +88,48 @@ internal static class Runtime
 
     /// <summary>
     /// The copy is written once per version and read every time after. A build already there is this
-    /// same build - the directory is its version number - so it is not written again.
+    /// same build - the directory is its version number - so it is not written again, which is what
+    /// keeps the cost of a launch at nothing and pays it only when the Store has handed over a new
+    /// one.
     /// </summary>
     static string EnsureCopy()
     {
-        var copyPath = CopyPath;
-        if (File.Exists(copyPath))
+        if (File.Exists(CopyCompletedPath))
         {
-            return copyPath;
+            return CopyPath;
         }
 
-        Directory.CreateDirectory(CopyDirectory);
-        File.Copy(Environment.ProcessPath ?? "", copyPath, true);
+        // A directory left over from a copy that did not finish is not worth reasoning about file by
+        // file: it goes, and this run writes all of it.
+        if (Directory.Exists(CopyDirectory))
+        {
+            Directory.Delete(CopyDirectory, true);
+        }
 
-        return copyPath;
+        CopyTree(Path.GetDirectoryName(Environment.ProcessPath ?? "") ?? "", CopyDirectory);
+        File.WriteAllText(CopyCompletedPath, Identity.Version);
+
+        return CopyPath;
+    }
+
+    /// <summary>
+    /// One directory onto another, whole. Written out rather than shelled to a copier because this
+    /// runs in the launcher, ahead of the tray, and a second process there is a second thing that can
+    /// fail on a machine nobody is watching.
+    /// </summary>
+    static void CopyTree(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
+        }
+
+        foreach (var directory in Directory.EnumerateDirectories(source))
+        {
+            CopyTree(directory, Path.Combine(destination, Path.GetFileName(directory)));
+        }
     }
 
     /// <summary>
