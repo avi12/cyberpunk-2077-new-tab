@@ -83,91 +83,72 @@ const VISUAL_ELEMENTS = {
 };
 
 /**
- * Two jobs, so neither has to work out what it is. `App` is what a person launches, what the Start
- * menu lists, and what Windows starts at login: it puts the icon in the tray, which is the app
- * running. `Host` is what Edge spawns down a pipe, and it takes no parameter at all - Edge passes
- * the calling extension's origin, which the app reads as "be a host".
+ * One entry point, doing both jobs, because what it was handed already says which one.
  *
- * The startup task sits on `App` rather than on an entry point of its own, because starting the app
- * is the whole of what a login needs to do. An earlier build had a `Reconnect` entry point running
+ * A person launching it, the Start menu and the login task all arrive with nothing to say, which the
+ * app reads as "be the tray". Edge arrives through the host alias and passes the calling extension's
+ * origin, which it reads as "be a host". `Program.CommandFrom` is where that is decided.
+ *
+ * It used to be two `Application` entries, the host one carrying `AppListEntry="none"` so the Start
+ * menu listed the app once rather than twice. That is a headless app, and the Store refuses one
+ * without a `HeadlessAppBypass` waiver - so the host alias moved onto the listed entry point, where
+ * the argument Edge spawns it with was telling the two apart anyway.
+ *
+ * Nothing carries `uap10:Parameters` any more. An alias launch drops it - measured, not assumed - so
+ * the word would reach the tray and never the host, while "nothing at all" already means the tray.
+ *
+ * The startup task sits here rather than on an entry point of its own, because starting the app is
+ * the whole of what a login needs to do. An earlier build had a `Reconnect` entry point running
  * `install` at login: it repointed Edge but left nothing running, so Edge was told no until somebody
  * launched the app by hand - and `install` reports what it did, which with no console at login is a
  * message box waiting on a click at every sign-in. The tray registers itself when it starts, so one
  * entry point does both jobs and neither of those happens.
  */
-const APPLICATIONS = [
-  {
-    id: "App",
-    parameters: "tray",
-    listed: true,
-    alias: TRAY_ALIAS,
-    startupTask: {
-      id: "CyberpunkJourneysApp",
-      displayName: identity.displayName
-    }
-  },
-  {
-    id: "Host",
-    parameters: "",
-    listed: false,
-    alias: HOST_ALIAS
+const APPLICATION = {
+  id: "App",
+  aliases: [TRAY_ALIAS, HOST_ALIAS],
+  startupTask: {
+    id: "CyberpunkJourneysApp",
+    displayName: identity.displayName
   }
-];
+};
 
-function visualElements({ listed }) {
+function visualElements() {
   return [
     `      <uap:VisualElements DisplayName="${VISUAL_ELEMENTS.displayName}"`,
     `        Description="${VISUAL_ELEMENTS.description}"`,
     `        BackgroundColor="${BRAND_YELLOW}"`,
     `        Square150x150Logo="assets\\Square150x150Logo.png"`,
     `        Square44x44Logo="assets\\Square44x44Logo.png"`,
-    `        AppListEntry="${listed ? "default" : "none"}">`,
+    `        AppListEntry="default">`,
     `        <uap:DefaultTile Square71x71Logo="assets\\Square71x71Logo.png"`,
     `          Wide310x150Logo="assets\\Wide310x150Logo.png"/>`,
     "      </uap:VisualElements>"
   ];
 }
 
-function extensions({ alias, startupTask }) {
-  if (!alias && !startupTask) {
-    return [];
-  }
-
+function extensions({ aliases, startupTask }) {
   const entry = `Executable="${EXECUTABLE}" EntryPoint="Windows.FullTrustApplication"`;
-  const aliasLines = alias
-    ? [
-      `        <uap5:Extension Category="windows.appExecutionAlias" ${entry}>`,
-      "          <uap5:AppExecutionAlias>",
-      `            <uap5:ExecutionAlias Alias="${alias}"/>`,
-      "          </uap5:AppExecutionAlias>",
-      "        </uap5:Extension>"
-    ]
-    : [];
-  const startupLines = startupTask
-    ? [
-      `        <desktop:Extension Category="windows.startupTask" ${entry}>`,
-      `          <desktop:StartupTask TaskId="${startupTask.id}" Enabled="true"`,
-      `            DisplayName="${startupTask.displayName}"/>`,
-      "        </desktop:Extension>"
-    ]
-    : [];
-
-  return ["      <Extensions>", ...aliasLines, ...startupLines, "      </Extensions>"];
-}
-
-/**
- * An entry point with nothing to say takes no `Parameters` attribute rather than an empty one.
- *
- * `App` keeps its `tray` anyway and does not depend on it: an alias launch drops `uap10:Parameters`
- * - measured, not assumed - and a startup task is not documented either way. Nothing at all already
- * means the tray, so every one of the three ways `App` can be started arrives at the same job.
- */
-function application(app) {
-  const parameters = app.parameters ? ` uap10:Parameters="${app.parameters}"` : "";
 
   return [
-    `    <Application Id="${app.id}" Executable="${EXECUTABLE}" EntryPoint="Windows.FullTrustApplication"${parameters}>`,
-    ...visualElements(app),
+    "      <Extensions>",
+    `        <uap5:Extension Category="windows.appExecutionAlias" ${entry}>`,
+    "          <uap5:AppExecutionAlias>",
+    ...aliases.map(alias => `            <uap5:ExecutionAlias Alias="${alias}"/>`),
+    "          </uap5:AppExecutionAlias>",
+    "        </uap5:Extension>",
+    `        <desktop:Extension Category="windows.startupTask" ${entry}>`,
+    `          <desktop:StartupTask TaskId="${startupTask.id}" Enabled="true"`,
+    `            DisplayName="${startupTask.displayName}"/>`,
+    "        </desktop:Extension>",
+    "      </Extensions>"
+  ];
+}
+
+function application(app) {
+  return [
+    `    <Application Id="${app.id}" Executable="${EXECUTABLE}" EntryPoint="Windows.FullTrustApplication">`,
+    ...visualElements(),
     ...extensions(app),
     "    </Application>"
   ];
@@ -180,11 +161,10 @@ export function buildManifest() {
     `  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"`,
     `  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"`,
     `  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"`,
-    `  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"`,
     `  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"`,
     `  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"`,
     `  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"`,
-    `  IgnorableNamespaces="uap uap5 uap10 desktop rescap">`,
+    `  IgnorableNamespaces="uap uap5 desktop rescap">`,
     `  <Identity Name="${PACKAGE_NAME}" Publisher="${PUBLISHER}" Version="${PACKAGE_VERSION}"`,
     `    ProcessorArchitecture="x64"/>`,
     `  <Properties>`,
@@ -219,7 +199,7 @@ export function buildManifest() {
     `    <rescap:Capability Name="unvirtualizedResources"/>`,
     `  </Capabilities>`,
     `  <Applications>`,
-    ...APPLICATIONS.flatMap(application),
+    ...application(APPLICATION),
     `  </Applications>`,
     `</Package>`,
     ""
