@@ -86,11 +86,9 @@ function build() {
   if (!existsSync(executablePath)) {
     throw new Error(`the build produced no ${EXECUTABLE} - looked in ${STAGE_DIR}`);
   }
-
-  return executablePath;
 }
 
-function stage(executablePath) {
+function stage() {
   writeFileSync(join(STAGE_DIR, "AppxManifest.xml"), buildManifest(), "utf8");
   const assets = writeAssets(join(STAGE_DIR, "assets"));
 
@@ -119,7 +117,10 @@ function measure(directory) {
     bytes += statSync(path).size;
   }
 
-  return { files, bytes };
+  return {
+    files,
+    bytes
+  };
 }
 
 function pack() {
@@ -183,7 +184,8 @@ function register() {
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
-stage(build());
+build();
+stage();
 
 const flags = new Set(process.argv.slice(2));
 if (flags.has("--register")) {
