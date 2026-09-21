@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Dispatching;

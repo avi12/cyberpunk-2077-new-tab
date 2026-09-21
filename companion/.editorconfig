@@ -1,0 +1,143 @@
+# The conventions this app already follows, written down so the compiler keeps them rather than a
+# reviewer noticing. Nothing here is a new rule: every setting was read off the existing source, and
+# a build that was clean before this file is clean after it.
+#
+# any-stt has no C# linting to copy - its `tools/lint.ps1` is a C++ formatter and analyser, and there
+# is no .editorconfig in that repo at all. So this is the same idea aimed at the language this app is
+# written in: layout and naming settled mechanically, correctness left to the .NET analysers the
+# csproj turns on.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{md,markdown}]
+# Two trailing spaces are a line break in Markdown, so trimming them changes the document.
+trim_trailing_whitespace = false
+
+[*.{json,mjs,js,xml,xaml,csproj}]
+indent_size = 2
+
+[*.{xaml,csproj}]
+indent_size = 4
+
+[*.cs]
+indent_size = 4
+
+# One flat namespace for the whole app, declared file-scoped. It is what makes moving a file between
+# folders a pure move, which is how `src/` came to be grouped by subject at all.
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Accessibility is deliberately not settled by a rule. This app writes `internal` on every type and
+# leaves `private` off every member, and no single setting says that: `omit_if_default` reads the
+# `internal` as redundant, and requiring modifiers would put `private` on a few hundred members that
+# already are private. It stays a thing the code does consistently and the compiler does not police.
+dotnet_diagnostic.IDE0040.severity = none
+
+# Allman: the opening brace gets its own line, and a controlled statement is never on the same line
+# as its `if`. Every guard clause in here is already four lines.
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_prefer_braces = true:warning
+
+# A blank line before what leaves a method, so a `return` never reads as the next step of the
+# paragraph above it. This is the one shape every file here has in common.
+csharp_style_allow_blank_line_after_token_in_conditional_expression_experimental = true:silent
+
+# `var` throughout, which is what this app already does - the type is in the line above or in the
+# name of what is being called, and spelling it twice is the noise `var` exists to remove.
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_for_built_in_types = true:silent
+csharp_style_var_elsewhere = true:silent
+
+# One-liners are expression-bodied; anything with a branch gets a block.
+csharp_style_expression_bodied_properties = true:warning
+csharp_style_expression_bodied_accessors = true:warning
+csharp_style_expression_bodied_indexers = true:warning
+csharp_style_expression_bodied_methods = when_on_single_line:silent
+csharp_style_expression_bodied_constructors = false:warning
+csharp_style_expression_bodied_lambdas = true:silent
+
+# Modern C# the app already uses: pattern matching over null comparison, switch expressions, `using`
+# declarations, collection expressions, raw interpolation.
+csharp_style_prefer_pattern_matching = true:warning
+csharp_style_prefer_not_pattern = true:warning
+csharp_style_prefer_is_null_check_over_reference_equality_method = true:warning
+dotnet_style_null_propagation = true:warning
+dotnet_style_coalesce_expression = true:warning
+csharp_prefer_simple_using_statement = true:warning
+csharp_style_prefer_switch_expression = true:warning
+csharp_style_prefer_index_operator = true:warning
+csharp_style_prefer_range_operator = true:warning
+dotnet_style_prefer_collection_expression = true:warning
+dotnet_style_object_initializer = true:warning
+dotnet_style_prefer_conditional_expression_over_assignment = false:silent
+dotnet_style_prefer_conditional_expression_over_return = false:silent
+
+# Readonly wherever nothing writes it after construction.
+dotnet_style_readonly_field = true:warning
+
+# `System` first, then everything else, and inside the namespace is not how this app is written.
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+csharp_using_directive_placement = outside_namespace:warning
+
+# An unused using is a dependency the file does not have. Kept at warning rather than error so a
+# work-in-progress build still runs.
+dotnet_diagnostic.IDE0005.severity = warning
+
+# Naming, which is any-stt's `CLAUDE.md` table applied to this app - the same author, the same rules,
+# and no reason for two of his repositories to disagree about what a boolean is called.
+#
+# Three of those rules a file like this cannot express, and they stay review concerns:
+#
+#   - A boolean is `is`/`has`/`can` prefixed and phrased positively: `isEnabled`, never `isDisabled`
+#     or `isNotEnabled`. An .editorconfig naming rule selects by symbol kind, never by type, so
+#     there is no way to say "every bool".
+#   - No abbreviations: `capacity` not `cap`, `recognizer` not `rec`. The exceptions are the
+#     platform idioms that read worse spelled out - `hwnd`, `pid`, `rc`, and a bare `i` counter.
+#   - A magic number or string becomes a named constant.
+#
+# What follows is the part a compiler can hold.
+dotnet_naming_style.pascal.capitalization = pascal_case
+dotnet_naming_style.camel.capitalization = camel_case
+dotnet_naming_style.i_prefixed.capitalization = pascal_case
+dotnet_naming_style.i_prefixed.required_prefix = I
+
+dotnet_naming_symbols.types.applicable_kinds = namespace, class, struct, enum, delegate, event, method, property
+dotnet_naming_symbols.types.applicable_accessibilities = *
+dotnet_naming_rule.types_are_pascal.symbols = types
+dotnet_naming_rule.types_are_pascal.style = pascal
+dotnet_naming_rule.types_are_pascal.severity = warning
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_rule.interfaces_are_i_prefixed.symbols = interfaces
+dotnet_naming_rule.interfaces_are_i_prefixed.style = i_prefixed
+dotnet_naming_rule.interfaces_are_i_prefixed.severity = warning
+
+# Constants are PascalCase. SCREAMING_SNAKE is the extension's convention in a language where it is
+# the convention, and `kPascalCase` is any-stt's in C++; in C# both would be the only shouting on the
+# page.
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.constants_are_pascal.symbols = constants
+dotnet_naming_rule.constants_are_pascal.style = pascal
+dotnet_naming_rule.constants_are_pascal.severity = warning
+
+# Fields, locals and parameters are camelCase with no prefix - no `_name`, no `s_name`. A field is
+# told apart from a local by being declared at the top of the type, which is where one looks anyway.
+dotnet_naming_symbols.fields_and_locals.applicable_kinds = field, local, parameter, local_function
+dotnet_naming_rule.fields_are_camel.symbols = fields_and_locals
+dotnet_naming_rule.fields_are_camel.style = camel
+dotnet_naming_rule.fields_are_camel.severity = warning
+
+# Generated code answers to nobody: it is overwritten by the next build.
+[*.g.cs]
+generated_code = true
