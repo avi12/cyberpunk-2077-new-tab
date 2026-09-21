@@ -2,7 +2,8 @@
 
 A small standalone Windows app that hands Edge's **local** Copilot Journeys and Copilot tips to the
 [Cyberpunk 2077 New Tab](../README.md) extension. It ships through the Microsoft Store as a paid
-add-on; see [PACKAGING.md](PACKAGING.md).
+add-on - [the listing](https://apps.microsoft.com/detail/9PL9NRMWFT3R), and
+[PACKAGING.md](PACKAGING.md) for how it gets there.
 
 Edge generates journey cards on the device and caches the tips catalogue it was served, filing both
 under the browser profile as plaintext JSON. An extension cannot read a profile file, so this app
