@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -82,11 +83,7 @@ public sealed partial class ProfileWindow : Window
 
         if (isChoosable)
         {
-            ProfileList.Children.Add(AutomaticCard(chosen.Length == 0));
-            foreach (var profile in profiles)
-            {
-                ProfileList.Children.Add(ProfileCard(profile, chosen == profile.Directory));
-            }
+            FillList(profiles, chosen);
         }
 
         isRebuilding = false;
@@ -103,6 +100,16 @@ public sealed partial class ProfileWindow : Window
         DispatcherQueuePriority.Low,
         () => WindowChrome.FitToContent(this, Root, WindowSize.Width, MaximumHeightPixels)
     );
+
+    /// <summary>The automatic row first, then one per profile in the order Edge files them.</summary>
+    void FillList(IReadOnlyList<EdgeProfile> profiles, string chosen)
+    {
+        ProfileList.Children.Add(AutomaticCard(chosen.Length == 0));
+        foreach (var profile in profiles)
+        {
+            ProfileList.Children.Add(ProfileCard(profile, chosen == profile.Directory));
+        }
+    }
 
     /// <summary>
     /// The default, and the one option that is not a profile: no stored choice at all. Named for what

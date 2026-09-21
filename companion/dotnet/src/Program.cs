@@ -32,6 +32,12 @@ internal static class Program
 {
     const string ExtensionIdFlag = "--extension-id";
 
+    /// <summary>
+    /// Local to the session, so two people signed into the same machine each get their own picker -
+    /// they have their own Edge profiles and their own choice to make.
+    /// </summary>
+    static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
+
     static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
     {
         [Command.Host] = _ => CyberpunkJourneys.Host.Run(),
@@ -114,9 +120,11 @@ internal static class Program
     static void FocusOpenPicker()
     {
         var self = Environment.ProcessId;
-        foreach (var process in Process.GetProcessesByName(Identity.AppName))
+        var running = Process.GetProcessesByName(Identity.AppName);
+
+        try
         {
-            using (process)
+            foreach (var process in running)
             {
                 if (process.Id == self || process.MainWindowHandle == 0)
                 {
@@ -129,13 +137,16 @@ internal static class Program
                 return;
             }
         }
+        finally
+        {
+            // Every one of them, not just the one walked to: `GetProcessesByName` hands back an array
+            // of open handles, and returning out of the middle of it left the rest to a finalizer.
+            foreach (var process in running)
+            {
+                process.Dispose();
+            }
+        }
     }
-
-    /// <summary>
-    /// Local to the session, so two people signed into the same machine each get their own picker -
-    /// they have their own Edge profiles and their own choice to make.
-    /// </summary>
-    static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
 
     /// <summary>
     /// Two ways to be told what to do. Edge names the calling extension's origin, which means "be a

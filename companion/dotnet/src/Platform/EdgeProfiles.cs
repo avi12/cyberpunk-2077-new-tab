@@ -53,13 +53,13 @@ internal static class EdgeProfiles
     /// </summary>
     static Dictionary<string, string> ReadNames()
     {
-        var empty = new Dictionary<string, string>(StringComparer.Ordinal);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
 
         try
         {
             if (!File.Exists(EdgePaths.LocalStatePath))
             {
-                return empty;
+                return names;
             }
 
             var root = Json.ReadRootObject(File.ReadAllText(EdgePaths.LocalStatePath));
@@ -67,19 +67,21 @@ internal static class EdgeProfiles
             foreach (var (directory, raw) in cache)
             {
                 var name = Json.TextMember(Json.ReadRootObject(raw), NameMember);
-                if (!string.IsNullOrWhiteSpace(name))
+                if (string.IsNullOrWhiteSpace(name))
                 {
-                    empty[directory] = name;
+                    continue;
                 }
+
+                names[directory] = name;
             }
 
-            return empty;
+            return names;
         }
         catch (Exception error)
         {
             Log.Write($"profiles: names could not be read - {error.Message}");
 
-            return empty;
+            return names;
         }
     }
 }

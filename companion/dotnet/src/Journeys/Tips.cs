@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 
 namespace CyberpunkJourneys;
@@ -20,11 +21,23 @@ internal static class Tips
             return Payload.Refusal("No Edge profile on this machine has cached any Copilot tips yet");
         }
 
-        var cached = Json.ReadRootObject(File.ReadAllText(candidate.FilePath));
+        try
+        {
+            var cached = Json.ReadRootObject(File.ReadAllText(candidate.FilePath));
 
-        return Payload.Success()
-            .AddText("profile", candidate.Profile)
-            .AddRaw("language", Json.RawTextMember(cached, "language"))
-            .AddRaw("tips", Json.RawArrayMember(cached, "tips"));
+            return Payload.Success()
+                .AddText("profile", candidate.Profile)
+                .AddRaw("language", Json.RawTextMember(cached, "language"))
+                .AddRaw("tips", Json.RawArrayMember(cached, "tips"));
+        }
+        catch (Exception error)
+        {
+            // The same answer `Journeys` gives, and for the same reason: a file that is locked, gone
+            // or half-written is a refusal that says so, never an empty answer that reads to a person
+            // as an app that works and a browser with nothing to show.
+            Log.Write($"tips: could not be read - {error.Message}");
+
+            return Payload.Refusal($"Edge's Copilot tips cache could not be read - {error.Message}");
+        }
     }
 }

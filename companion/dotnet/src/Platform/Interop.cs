@@ -40,6 +40,9 @@ internal static class Interop
     public const uint MfGrayed = 0x00000001;
     public const uint MfChecked = 0x00000008;
 
+    /// <summary>Brings a window back from minimised without moving or resizing it.</summary>
+    public const int ShowRestore = 9;
+
     public const uint TpmRightButton = 0x0002;
     public const uint TpmReturnCommand = 0x0100;
 
@@ -155,9 +158,6 @@ internal static class Interop
 
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(nint window);
-
-    /// <summary>Brings a window back from minimised without moving or resizing it.</summary>
-    public const int ShowRestore = 9;
 
     [DllImport("user32.dll")]
     public static extern bool ShowWindow(nint window, int command);

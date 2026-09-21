@@ -191,7 +191,7 @@ internal static class Tray
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    static nint WindowProcedure(nint window, uint message, nint wParam, nint lParam)
+    static nint WindowProcedure(nint sender, uint message, nint wParam, nint lParam)
     {
         if (message == taskbarCreated)
         {
@@ -237,7 +237,7 @@ internal static class Tray
             return 0;
         }
 
-        return Interop.DefWindowProcW(window, message, wParam, lParam);
+        return Interop.DefWindowProcW(sender, message, wParam, lParam);
     }
 
     /// <summary>

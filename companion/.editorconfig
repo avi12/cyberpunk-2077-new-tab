@@ -93,6 +93,10 @@ csharp_using_directive_placement = outside_namespace:warning
 # work-in-progress build still runs.
 dotnet_diagnostic.IDE0005.severity = warning
 
+# Naming is reported under this one, and without it every rule below is read and then ignored - the
+# section looked enforced for as long as nothing broke it.
+dotnet_diagnostic.IDE1006.severity = warning
+
 # Naming, which is any-stt's `CLAUDE.md` table applied to this app - the same author, the same rules,
 # and no reason for two of his repositories to disagree about what a boolean is called.
 #
@@ -118,6 +122,7 @@ dotnet_naming_rule.types_are_pascal.style = pascal
 dotnet_naming_rule.types_are_pascal.severity = warning
 
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
 dotnet_naming_rule.interfaces_are_i_prefixed.symbols = interfaces
 dotnet_naming_rule.interfaces_are_i_prefixed.style = i_prefixed
 dotnet_naming_rule.interfaces_are_i_prefixed.severity = warning
@@ -126,14 +131,26 @@ dotnet_naming_rule.interfaces_are_i_prefixed.severity = warning
 # the convention, and `kPascalCase` is any-stt's in C++; in C# both would be the only shouting on the
 # page.
 dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = *
 dotnet_naming_symbols.constants.required_modifiers = const
 dotnet_naming_rule.constants_are_pascal.symbols = constants
 dotnet_naming_rule.constants_are_pascal.style = pascal
 dotnet_naming_rule.constants_are_pascal.severity = warning
 
-# Fields, locals and parameters are camelCase with no prefix - no `_name`, no `s_name`. A field is
-# told apart from a local by being declared at the top of the type, which is where one looks anyway.
+# A static readonly field is a constant that needed a constructor to build - `TimeSpan.FromHours(6)`
+# cannot be `const` and is not a different kind of thing for not being one. So it is named like the
+# constant it is.
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.applicable_accessibilities = *
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+dotnet_naming_rule.static_readonly_are_pascal.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_are_pascal.style = pascal
+dotnet_naming_rule.static_readonly_are_pascal.severity = warning
+
+# Everything else that varies is camelCase with no prefix - no `_name`, no `s_name`. A field is told
+# apart from a local by being declared at the top of the type, which is where one looks anyway.
 dotnet_naming_symbols.fields_and_locals.applicable_kinds = field, local, parameter, local_function
+dotnet_naming_symbols.fields_and_locals.applicable_accessibilities = *
 dotnet_naming_rule.fields_are_camel.symbols = fields_and_locals
 dotnet_naming_rule.fields_are_camel.style = camel
 dotnet_naming_rule.fields_are_camel.severity = warning

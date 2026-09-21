@@ -59,14 +59,7 @@ internal sealed class ProfileWatch : IDisposable
 
             foreach (var watcher in watchers)
             {
-                watcher.Created += (_, _) => Restart(settle);
-                watcher.Deleted += (_, _) => Restart(settle);
-                watcher.Renamed += (_, _) => Restart(settle);
-                watcher.Changed += (_, _) => Restart(settle);
-                // A watch that dies takes the live updating with it and nothing else - the menu and
-                // the window still rebuild their list every time they are opened.
-                watcher.Error += (_, e) => Log.Write($"profiles: watch stopped - {e.GetException().Message}");
-                watcher.EnableRaisingEvents = true;
+                Subscribe(watcher, settle);
             }
 
             return new ProfileWatch(watchers, settle);
@@ -77,6 +70,22 @@ internal sealed class ProfileWatch : IDisposable
 
             return null;
         }
+    }
+
+    /// <summary>
+    /// Every kind of change is the same word to whoever asked - something moved, look again - so all
+    /// four events go to one place, and the watch's own failure goes to the log instead.
+    /// </summary>
+    static void Subscribe(FileSystemWatcher watcher, Timer settle)
+    {
+        watcher.Created += (_, _) => Restart(settle);
+        watcher.Deleted += (_, _) => Restart(settle);
+        watcher.Renamed += (_, _) => Restart(settle);
+        watcher.Changed += (_, _) => Restart(settle);
+        // A watch that dies takes the live updating with it and nothing else - the menu and the
+        // window still rebuild their list every time they are opened.
+        watcher.Error += (_, e) => Log.Write($"profiles: watch stopped - {e.GetException().Message}");
+        watcher.EnableRaisingEvents = true;
     }
 
     static FileSystemWatcher Watch(string filter, NotifyFilters notify, bool isRecursive) => new(EdgePaths.UserDataDirectory, filter)
