@@ -160,26 +160,55 @@ about.
 
 ## Layout
 
+Grouped by the question each folder answers, rather than by what kind of thing is in it.
+
 | File | Role |
 | ---- | ---- |
+| `dotnet/App.xaml` | The application definition, which has to sit here and not in `Ui/` - see the csproj |
 | `dotnet/src/Program.cs` | The front door: which of the words it was given, and what that runs |
-| `dotnet/src/Host.cs` | The native messaging endpoint Edge spawns - one request in, one answer out |
-| `dotnet/src/NativeMessage.cs` | The wire: the framing, and the names that may be asked for |
-| `dotnet/src/Journeys.cs` | The journeys database read, the only heavy work here |
-| `dotnet/src/Sqlite.cs` | Windows' own SQLite, reached by P/Invoke, so no library is carried |
-| `dotnet/src/Tips.cs` | The tips cache read |
-| `dotnet/src/Payload.cs` | One answer, built in the order it is written, and whether it worked |
-| `dotnet/src/Json.cs` | Just enough JSON to read and write those, so no library is carried |
-| `dotnet/src/Install.cs` | Registration, unregistration, and reading back what Edge would find |
-| `dotnet/src/HostManifest.cs` | The document Edge reads to find the app - written here, read back here |
-| `dotnet/src/Runtime.cs` | Running from a copy outside the package, so an update never waits |
-| `dotnet/src/Tray.cs` | The resident app and its right-click menu, drawn straight on Win32 |
-| `dotnet/src/Interop.cs` | The Win32 surface the tray and the message boxes are made of |
-| `dotnet/src/Presence.cs` | The pipe that says the app is running, and takes a stop |
-| `dotnet/src/RegisteredHost.cs` | Spawning the registered host the way Edge does, to ask which build it is |
-| `dotnet/src/Startup.cs` | The "Start with Windows" entry, written and read back |
-| `dotnet/src/Report.cs` | Saying something to whoever ran this - their console, or a message box |
-| `dotnet/src/Log.cs` | One line per thing worth knowing later, in the one writable directory |
-| `dotnet/src/EdgePaths.cs` | Where Edge keeps its profiles, and the key it reads host manifests from |
-| `dotnet/src/Identity.cs` | Host name, where the app writes, and the extension it serves |
+
+**`Journeys/` - the feature, and what carries it to the extension**
+
+| File | Role |
+| ---- | ---- |
+| `Host.cs` | The native messaging endpoint Edge spawns - one request in, one answer out |
+| `NativeMessage.cs` | The wire: the framing, and the names that may be asked for |
+| `Journeys.cs` | The journeys database read, the only heavy work here |
+| `Sqlite.cs` | Windows' own SQLite, reached by P/Invoke, so no library is carried |
+| `Tips.cs` | The tips cache read |
+| `Payload.cs` | One answer, built in the order it is written, and whether it worked |
+| `Presence.cs` | The pipe that says the app is running, and takes a stop |
+
+**`Setup/` - how the app gets onto the machine and off it again**
+
+| File | Role |
+| ---- | ---- |
+| `Install.cs` | Registration, unregistration, and reading back what Edge would find |
+| `HostManifest.cs` | The document Edge reads to find the app - written here, read back here |
+| `RegisteredHost.cs` | Spawning the registered host the way Edge does, to ask which build it is |
+| `Startup.cs` | The "Start with Windows" entry, written and read back |
+| `Identity.cs` | Host name, where the app writes, and the extension it serves |
+| `Licence.Free.cs` / `Licence.Store.cs` | The one file the Store build swaps, and nothing else |
+
+**`Platform/` - machine-facing, and not about journeys**
+
+| File | Role |
+| ---- | ---- |
+| `EdgePaths.cs` | Where Edge keeps its profiles, and the key it reads host manifests from |
+| `EdgeProfiles.cs` | Which profiles have Copilot Journeys, and what their owner calls them |
+| `ProfileChoice.cs` | The profile the reader picked, when they picked one |
+| `ProfileWatch.cs` | Telling the app when that set of profiles has moved under it |
+| `Runtime.cs` | Running from a copy outside the package, so an update never waits |
+| `Interop.cs` | The Win32 surface the tray and the message boxes are made of |
+| `Json.cs` | Just enough JSON to read and write those, so no library is carried |
+| `Report.cs` | Saying something to whoever ran this - their console, or a message box |
+| `Log.cs` | One line per thing worth knowing later, in the one writable directory |
+
+**`Ui/` - everything on screen, whether or not it is WinUI**
+
+| File | Role |
+| ---- | ---- |
+| `Tray.cs` | The resident app and its right-click menu, drawn straight on Win32 |
+| `ProfileWindow.xaml` / `.xaml.cs` | The profile picker |
+| `WindowChrome.cs` | The dressing that makes a window look like Windows' own |
 | `packaging/` | The MSIX build - `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |

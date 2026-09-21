@@ -86,8 +86,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="src\Licence.Store.cs" Condition="'$(StoreBuild)' != 'true'" />
-    <Compile Remove="src\Licence.Free.cs" Condition="'$(StoreBuild)' == 'true'" />
+    <Compile Remove="src\Setup\Licence.Store.cs" Condition="'$(StoreBuild)' != 'true'" />
+    <Compile Remove="src\Setup\Licence.Free.cs" Condition="'$(StoreBuild)' == 'true'" />
   </ItemGroup>
 
   <!--
