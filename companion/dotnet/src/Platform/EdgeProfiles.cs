@@ -23,6 +23,10 @@ internal static class EdgeProfiles
 
     const string NameMember = "name";
 
+    const string IsDefaultNameMember = "is_using_default_name";
+
+    const string AccountFirstNameMember = "edge_account_first_name";
+
     /// <summary>
     /// Every profile with journeys, in the order Edge files them, each carrying the name its owner
     /// gave it. The names are a courtesy and nothing depends on them: a profile whose name cannot be
@@ -66,7 +70,7 @@ internal static class EdgeProfiles
             var cache = Json.ObjectMember(Json.ObjectMember(root, ProfileMember), InfoCacheMember);
             foreach (var (directory, raw) in cache)
             {
-                var name = Json.TextMember(Json.ReadRootObject(raw), NameMember);
+                var name = NameOf(Json.ReadRootObject(raw));
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
@@ -83,6 +87,25 @@ internal static class EdgeProfiles
 
             return names;
         }
+    }
+
+    /// <summary>
+    /// What to call a profile, which has to be what the browser calls it. A profile nobody renamed
+    /// keeps Edge's placeholder - `Profile 1` - in the field holding its name, while Edge's own
+    /// switcher shows the signed-in account's first name instead. Reading the field alone would put
+    /// a word in front of somebody that nothing in their browser ever says.
+    /// </summary>
+    static string? NameOf(Dictionary<string, string> profile)
+    {
+        var name = Json.TextMember(profile, NameMember);
+        if (!Json.IsTrueMember(profile, IsDefaultNameMember))
+        {
+            return name;
+        }
+
+        var accountName = Json.TextMember(profile, AccountFirstNameMember);
+
+        return string.IsNullOrWhiteSpace(accountName) ? name : accountName;
     }
 }
 

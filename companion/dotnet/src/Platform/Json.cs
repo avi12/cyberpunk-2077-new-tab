@@ -16,6 +16,7 @@ namespace CyberpunkJourneys;
 internal static class Json
 {
     const string NullLiteral = "null";
+    const string TrueLiteral = "true";
     const string EmptyArrayLiteral = "[]";
     const int IndentWidth = 2;
 
@@ -72,6 +73,10 @@ internal static class Json
 
         return raw.Length > 0 && raw[0] == '{' ? ReadRootObject(raw) : NoMembers;
     }
+
+    /// <summary>A member that is the true literal. Anything else, absent included, is false.</summary>
+    public static bool IsTrueMember(Dictionary<string, string> members, string name)
+        => RawMember(members, name) == TrueLiteral;
 
     /// <summary>A member that is an array, as written; an empty array when it is anything else.</summary>
     public static string RawArrayMember(Dictionary<string, string> members, string name)
