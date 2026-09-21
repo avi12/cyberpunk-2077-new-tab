@@ -103,11 +103,6 @@ internal static class EdgePaths
     /// </summary>
     static ProfileFile? NewestProfileWith(Func<string, string> fileForProfile)
     {
-        if (!Directory.Exists(UserDataDirectory))
-        {
-            return null;
-        }
-
         ProfileFile? newest = null;
         var newestWrittenAt = DateTime.MinValue;
         foreach (var profile in ProfileDirectoriesWith(fileForProfile))

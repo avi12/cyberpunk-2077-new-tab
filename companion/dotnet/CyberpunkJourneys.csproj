@@ -168,7 +168,6 @@
       <BuildConstantsLine Include="    public const string DisplayName = &quot;$(CompanionDisplayName)&quot;%3B" />
       <BuildConstantsLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
       <BuildConstantsLine Include="    public const string ExtensionId = &quot;$(CompanionExtensionId)&quot;%3B" />
-      <BuildConstantsLine Include="    public const bool IsStoreBuild = $(StoreBuild)%3B" />
       <BuildConstantsLine Include="}" />
     </ItemGroup>
     <WriteLinesToFile File="$(BuildConstantsPath)" Lines="@(BuildConstantsLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
