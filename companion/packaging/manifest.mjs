@@ -41,18 +41,23 @@ export const { publisher: PUBLISHER, name: PACKAGE_NAME } = identity;
 export const EXECUTABLE = `${name}.exe`;
 
 /**
- * Windows 11 24H2, and the Store is what actually enforces it.
+ * Windows 10 22H2, and the Store is what actually enforces it.
  *
- * The app has only ever been run on Windows 11, and nothing below it has been verified - so rather
- * than let the Store hand it to a machine it has never been tried on, the floor is the oldest
- * Windows 11 still being serviced when Edge shipped Copilot Journeys. Anything older is a browser
- * with nothing for the app to read anyway.
+ * The floor follows the browser rather than the app: Copilot Journeys is a feature of Microsoft
+ * Edge, and Edge carries it on Windows 10 as well as 11, so a Windows 10 machine has journeys on
+ * disk and every reason to want them read. 22H2 because it is the last Windows 10 there is, and so
+ * the oldest build a reader is actually on.
  *
- * The new tab cannot be this precise: a page can tell Windows 11 from Windows 10 and no more, so it
- * turns away Windows 10 and leaves the build to this line. `uap10:Parameters`, which used to set
- * this floor, needs only 2004.
+ * This used to say 24H2, on the argument that anything older was a browser with nothing to read.
+ * That was simply wrong about Edge. What was true, and still is, is that the app has only been run
+ * on Windows 11 - the Windows App SDK supports back to 1809, so nothing here is expected to break,
+ * but Windows 10 is untested.
+ *
+ * The new tab does not second-guess this line. A page can tell Windows 11 from Windows 10 and no
+ * finer, which is no use for a floor inside Windows 10, so the page asks only whether it is on
+ * Windows at all and leaves the build to the Store.
  */
-const MIN_WINDOWS = "10.0.26100.0";
+const MIN_WINDOWS = "10.0.19045.0";
 const MAX_WINDOWS_TESTED = "10.0.26200.0";
 
 const BRAND_YELLOW = "#FCF500";
