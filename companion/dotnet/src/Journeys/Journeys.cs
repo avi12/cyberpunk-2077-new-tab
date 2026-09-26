@@ -40,7 +40,7 @@ internal static class Journeys
     {
         if (EdgePaths.ResolveProfile(profile, EdgePaths.JourneysDatabasePath) is not { } candidate)
         {
-            return Payload.Refusal("No Edge profile on this machine has generated any journeys yet");
+            return Payload.NothingToRead("No Edge profile on this machine has generated any journeys yet");
         }
 
         var (snapshot, error) = ReadNewestSnapshot(candidate.FilePath);

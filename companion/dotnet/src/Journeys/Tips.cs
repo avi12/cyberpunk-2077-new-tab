@@ -18,7 +18,7 @@ internal static class Tips
     {
         if (EdgePaths.ResolveProfile(profile, EdgePaths.CopilotTipsPath) is not { } candidate)
         {
-            return Payload.Refusal("No Edge profile on this machine has cached any Copilot tips yet");
+            return Payload.NothingToRead("No Edge profile on this machine has cached any Copilot tips yet");
         }
 
         try

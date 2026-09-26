@@ -35,6 +35,19 @@ internal sealed class Payload
 
     public static Payload Refusal(string error) => new Payload(false, error).AddText("error", error);
 
+    /// <summary>
+    /// The answer for a machine whose Edge has written nothing of the kind that was asked for, and
+    /// the other half of that contract. `ok: false` alone reads as "companion offline" to an
+    /// extension older than this - wrong, but the same wrong it always was - while `hasEdgeData`
+    /// lets a newer one say what is actually true: the app is installed, running and reading, and
+    /// the browser has given it nothing. That is what Copilot mode being switched off looks like
+    /// from the disk, and telling somebody to install an app they already own is the one answer
+    /// that cannot help them.
+    /// </summary>
+    public static Payload NothingToRead(string error) => new Payload(false, error)
+        .AddBoolean("hasEdgeData", false)
+        .AddText("error", error);
+
     public static Payload NotRunning() => new Payload(false, NotRunningError)
         .AddBoolean("isRunning", false)
         .AddText("error", NotRunningError);
