@@ -8,10 +8,10 @@
  *
  * ## Why the executable is the entry point
  *
- * MSIX wants a real PE as an entry point, and the app is one: `dotnet/` builds a single `net48`
- * executable, so each entry point is that file with a word after it saying which job it is doing.
- * There is no interpreter to name, no script to find, and no path to derive at run time - which is
- * what the whole `uap10:Parameters` bootstrap here used to be for.
+ * MSIX wants a real PE as an entry point, and the app is one: `dotnet/` publishes a single
+ * self-contained .NET 10 executable, so each entry point is that file with a word after it saying
+ * which job it is doing. There is no interpreter to name, no script to find, and no path to derive
+ * at run time - which is what the whole `uap10:Parameters` bootstrap here used to be for.
  *
  * ## The one folder and the one key the package must not virtualize
  *
