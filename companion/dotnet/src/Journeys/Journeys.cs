@@ -24,17 +24,6 @@ internal static class Journeys
     /// <summary>The write-ahead log and shared-memory sidecars; only the database itself is required.</summary>
     static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
 
-    /// <summary>
-    /// Where a copy is made, under this app's own directory rather than in `%TEMP%`.
-    ///
-    /// One folder then covers everything this app writes - the host manifest, the log, the copy it
-    /// runs from, and this - which is what makes "allow this one path" a complete answer for somebody
-    /// whose security software has taken an interest. Copying a browser's database somewhere is the
-    /// most stealer-shaped thing this app does, and a new random directory under `%TEMP%` every time
-    /// is the least allowable shape it could have had.
-    /// </summary>
-    const string ScratchFolder = "snapshot";
-
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
     {
@@ -119,27 +108,20 @@ internal static class Journeys
         // reason comes with it, because "would not open" is also what a blocked read looks like.
         Log.Write($"journeys: the live database would not open, reading a copy - {liveError}");
 
-        var scratchDirectory = CreateScratchDirectory();
-        try
-        {
-            return ReadCopy(databasePath, scratchDirectory);
-        }
-        finally
-        {
-            DeleteDirectory(scratchDirectory);
-        }
+        return ReadCopy(databasePath);
     }
 
     /// <summary>
-    /// The copy and the read of it. Both are worth catching together: on a machine where something
-    /// is watching, the refusal lands on whichever of them it reaches first, and either way the
-    /// answer a caller needs is the same sentence.
+    /// The directory, the copy and the read of it. All three are worth catching together: on a
+    /// machine where something is watching, the refusal lands on whichever of them it reaches first,
+    /// and either way the answer a caller needs is the same sentence.
     /// </summary>
-    static (Snapshot? Snapshot, string Error) ReadCopy(string databasePath, string scratchDirectory)
+    static (Snapshot? Snapshot, string Error) ReadCopy(string databasePath)
     {
         try
         {
-            var copyPath = CopyDatabase(databasePath, scratchDirectory);
+            using var scratch = new ScratchCopy();
+            var copyPath = CopyDatabase(databasePath, scratch.DirectoryPath);
             if (TryRead(copyPath, OpenCopy, out var copied, out var copyError))
             {
                 return (copied, "");
@@ -206,23 +188,66 @@ internal static class Journeys
         return copyPath;
     }
 
+    /// <summary>The same shape `Date.prototype.toISOString` gives, which is what the extension parses.</summary>
+    static string IsoTime(long milliseconds) => DateTimeOffset
+        .FromUnixTimeMilliseconds(milliseconds)
+        .UtcDateTime
+        .ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+
+    /// <summary>`Journeys` is the array as Edge wrote it, never re-serialized.</summary>
+    readonly record struct Snapshot(string Journeys, string SnapshotTime);
+}
+
+/// <summary>
+/// A leaf of its own under the one scratch folder, so two hosts Edge spawned at once never read each
+/// other's copy - and whatever a killed read left behind goes on the way in, since the disposal that
+/// normally removes it is the one thing a kill skips.
+///
+/// That sweep is why the lease exists. Two hosts at once means one of them can be sweeping while the
+/// other is still copying into a directory it made a moment ago, and a read seconds from an answer
+/// then fails on a path that was there when it started. A lease held open with nothing shared turns
+/// "is this one abandoned" into a question the file system answers.
+/// </summary>
+internal sealed class ScratchCopy : IDisposable
+{
     /// <summary>
-    /// A leaf of its own under the one scratch folder, so two hosts Edge spawned at once never read
-    /// each other's copy - and whatever a killed read left behind goes on the way past, since the
-    /// `finally` that normally removes it is the one thing a kill skips.
+    /// Where a copy is made, under this app's own directory rather than in `%TEMP%`.
+    ///
+    /// One folder then covers everything this app writes - the host manifest, the log, the copy it
+    /// runs from, and this - which is what makes "allow this one path" a complete answer for somebody
+    /// whose security software has taken an interest. Copying a browser's database somewhere is the
+    /// most stealer-shaped thing this app does, and a new random directory under `%TEMP%` every time
+    /// is the least allowable shape it could have had.
     /// </summary>
-    static string CreateScratchDirectory()
+    const string ScratchFolder = "snapshot";
+
+    const string LeaseFileName = "reading";
+
+    readonly FileStream lease;
+
+    public string DirectoryPath { get; }
+
+    public ScratchCopy()
     {
         var root = Path.Combine(Identity.AppDataDirectory, ScratchFolder);
-        RemoveStaleCopies(root);
-        var path = Path.Combine(root, Path.GetRandomFileName());
-        Directory.CreateDirectory(path);
-
-        return path;
+        RemoveAbandonedCopies(root);
+        DirectoryPath = Path.Combine(root, Path.GetRandomFileName());
+        Directory.CreateDirectory(DirectoryPath);
+        lease = new FileStream(
+            Path.Combine(DirectoryPath, LeaseFileName),
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None
+        );
     }
 
-    /// <summary>A copy still being read refuses to be deleted, which is the right answer rather than something to work around.</summary>
-    static void RemoveStaleCopies(string root)
+    public void Dispose()
+    {
+        lease.Dispose();
+        Delete(DirectoryPath);
+    }
+
+    static void RemoveAbandonedCopies(string root)
     {
         if (!Directory.Exists(root))
         {
@@ -231,12 +256,45 @@ internal static class Journeys
 
         foreach (var directory in Directory.EnumerateDirectories(root))
         {
-            DeleteDirectory(directory);
+            if (!IsAbandoned(directory))
+            {
+                continue;
+            }
+
+            Delete(directory);
         }
     }
 
-    /// <summary>A temp directory that outlives its read costs a few kilobytes; a throw here costs the answer.</summary>
-    static void DeleteDirectory(string path)
+    /// <summary>
+    /// A lease that opens is a lease nobody holds, and a directory with no lease in it is one being
+    /// made right now - the only two answers, and the second is the one worth leaving alone.
+    /// </summary>
+    static bool IsAbandoned(string directory)
+    {
+        var leasePath = Path.Combine(directory, LeaseFileName);
+        if (!File.Exists(leasePath))
+        {
+            return false;
+        }
+
+        try
+        {
+            File.Open(leasePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose();
+
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A directory that outlives its read costs a few kilobytes; a throw here costs the answer.</summary>
+    static void Delete(string path)
     {
         try
         {
@@ -249,13 +307,4 @@ internal static class Journeys
         {
         }
     }
-
-    /// <summary>The same shape `Date.prototype.toISOString` gives, which is what the extension parses.</summary>
-    static string IsoTime(long milliseconds) => DateTimeOffset
-        .FromUnixTimeMilliseconds(milliseconds)
-        .UtcDateTime
-        .ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
-
-    /// <summary>`Journeys` is the array as Edge wrote it, never re-serialized.</summary>
-    readonly record struct Snapshot(string Journeys, string SnapshotTime);
 }
