@@ -108,8 +108,8 @@ internal sealed class Watch : IDisposable
     /// worker kept alive to listen to nothing, and one that never opens the watch again when the app
     /// comes back.
     ///
-    /// Stdin is read on a thread of its own, so the wait is not sitting behind a read that may never
-    /// return.
+    /// Each is waited for on a thread of its own, so neither wait is sitting behind the other: a
+    /// read that may never return, and a process that may run all day.
     /// </summary>
     void WaitUntilOver()
     {
@@ -118,7 +118,46 @@ internal sealed class Watch : IDisposable
             IsBackground = true,
             Name = "watch"
         }.Start();
+        new Thread(EndWhenAppStops)
+        {
+            IsBackground = true,
+            Name = "app"
+        }.Start();
         over.Wait();
+    }
+
+    /// <summary>
+    /// The app being quit, arriving when it happens.
+    ///
+    /// `Check` asks about presence as well, but only once something has been written, and journeys
+    /// are written every four hours - so a watch left to that outlives the app it belongs to for
+    /// most of a working day: a port the extension will never hear anything down again, and an
+    /// executable no build can replace while it is held open.
+    ///
+    /// Nothing answering is left to `Check` rather than taken as an answer. The app was running a
+    /// moment ago - `Host` asked before this watch was allowed at all - so an unanswered pipe here
+    /// is far more likely a busy one than an app that has gone.
+    /// </summary>
+    void EndWhenAppStops()
+    {
+        using var app = Presence.RunningProcess();
+        if (app is null)
+        {
+            return;
+        }
+
+        app.WaitForExit();
+
+        lock (gate)
+        {
+            if (isOver)
+            {
+                return;
+            }
+
+            Log.Write("watch: over - the app stopped");
+            End(Payload.NotRunning());
+        }
     }
 
     /// <summary>

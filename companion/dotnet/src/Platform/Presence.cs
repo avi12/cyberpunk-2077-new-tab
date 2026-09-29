@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
@@ -40,6 +42,13 @@ internal static class Presence
     /// start, and the pipe is already the one thing that can answer for a running process.
     /// </summary>
     internal const string VersionRequest = "version";
+
+    /// <summary>
+    /// And the third: which process is holding it. A watch has to end when the app does, and a
+    /// process is the one thing that can be waited on - so the answer arrives the moment the app
+    /// quits rather than whenever something else happens to ask.
+    /// </summary>
+    internal const string ProcessIdRequest = "pid";
 
     /// <summary>A request is one short word; anything longer is not one and is read as a probe.</summary>
     const int RequestBufferBytes = 64;
@@ -119,6 +128,28 @@ internal static class Presence
     /// reads as "no version running" rather than as a failure, because that is what it is.
     /// </summary>
     public static string RunningVersion() => Ask(VersionRequest);
+
+    /// <summary>
+    /// The process holding presence, or nothing at all when nothing answers - which reads as "no app
+    /// to wait on" rather than as a failure. The handle is the caller's to dispose.
+    /// </summary>
+    public static Process? RunningProcess()
+    {
+        if (!int.TryParse(Ask(ProcessIdRequest), NumberStyles.None, CultureInfo.InvariantCulture, out var processId))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Process.GetProcessById(processId);
+        }
+        catch (ArgumentException)
+        {
+            // It answered and then ended, which is the same answer as never having been there.
+            return null;
+        }
+    }
 
     /// <summary>One question, one connection, one answer, and nothing to say for every way of failing.</summary>
     static string Ask(string request)
@@ -219,6 +250,13 @@ internal static class Presence
         if (request == VersionRequest)
         {
             WriteWord(server!, Identity.Version);
+
+            return;
+        }
+
+        if (request == ProcessIdRequest)
+        {
+            WriteWord(server!, Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
 
             return;
         }
