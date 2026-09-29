@@ -1,4 +1,4 @@
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The licence check for a build that has no licence: everything but the Store one.

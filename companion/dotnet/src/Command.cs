@@ -1,4 +1,4 @@
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>The words this app answers to, spelled once so nothing has to spell them again.</summary>
 internal static class Command

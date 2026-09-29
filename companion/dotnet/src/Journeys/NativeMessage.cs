@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The wire this app is spoken to over: each message is a little-endian uint32 byte length followed

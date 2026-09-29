@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The parts of Windows this app talks to directly.

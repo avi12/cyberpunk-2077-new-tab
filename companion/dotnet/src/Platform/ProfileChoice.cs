@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Which Edge profile the reader picked, when they picked one.

@@ -4,7 +4,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Threading;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Whether the app is running, answered by something that cannot go stale.

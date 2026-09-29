@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Graphics;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The one window this app has: which Edge profile's Copilot Journeys the new tab is shown.

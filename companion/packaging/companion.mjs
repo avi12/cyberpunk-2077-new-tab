@@ -28,7 +28,7 @@ const PROJECT_DIR = join(COMPANION_DIR, "dotnet");
 /** Where a checkout keeps the built app, beside the project rather than deep inside its output. */
 const BIN_DIR = join(COMPANION_DIR, "bin");
 
-const EXECUTABLE = "cyberpunk-journeys.exe";
+const EXECUTABLE = "cyber-journeys.exe";
 
 /** Setting it up from nothing, which is what someone with a fresh checkout means by "run it". */
 const SET_UP = ["install", "start"];

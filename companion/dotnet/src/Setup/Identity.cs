@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Who this app is, what Edge knows it by, and the one directory it is allowed to write to.
@@ -11,13 +11,13 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class Identity
 {
-    public const string HostName = "com.avi12.cyberpunk_journeys";
+    public const string HostName = "com.avi12.cyber_journeys";
 
     public const string HostDescription =
         "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab";
 
     /// <summary>The app execution alias the MSIX publishes for the native messaging endpoint.</summary>
-    public const string HostAlias = "cyberpunk-journeys-host.exe";
+    public const string HostAlias = "cyber-journeys-host.exe";
 
     /// <summary>
     /// Everything this app writes goes here rather than next to itself: packaged, its own directory
@@ -25,7 +25,7 @@ internal static class Identity
     /// resolving on the next update. The package manifest names the folder to exempt it from write
     /// virtualization, which is why the leaf is its own constant.
     /// </summary>
-    public const string AppDataFolder = "Cyberpunk Journeys";
+    public const string AppDataFolder = "Cyber Journeys";
 
     /// <summary>
     /// Name, version and the extension it answers, all decided by the build - see the csproj, which
@@ -37,7 +37,7 @@ internal static class Identity
     /// <summary>
     /// What a person calls this app, as opposed to what the machine does.
     ///
-    /// `AppName` is `cyberpunk-journeys`: the executable, the command a terminal takes, the name
+    /// `AppName` is `cyber-journeys`: the executable, the command a terminal takes, the name
     /// Edge registers. Right in every one of those places and wrong on a tray icon, where the reader
     /// has never typed a command and is owed the name they bought the app under. The package
     /// publishes that name, so the build reads it from there rather than spelling it again.

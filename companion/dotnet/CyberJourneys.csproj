@@ -68,7 +68,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- The window procedure is a function pointer, which is the one thing here that needs it. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <RootNamespace>CyberpunkJourneys</RootNamespace>
+    <RootNamespace>CyberJourneys</RootNamespace>
     <Deterministic>true</Deterministic>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -127,7 +127,7 @@
     What a person calls this app, read out of the file the package publishes it under, so the tray
     and the Store listing cannot end up naming two different apps.
 
-    Kept apart from `AssemblyName` on purpose: that one is `cyberpunk-journeys`, which is the
+    Kept apart from `AssemblyName` on purpose: that one is `cyber-journeys`, which is the
     executable, the command a terminal takes and the name Edge registers - correct everywhere it is
     read by something rather than someone, and no way to name an app to a reader who never opens a
     terminal.
@@ -160,7 +160,7 @@
       <BuildConstantsPath>$(IntermediateOutputPath)BuildConstants.g.cs</BuildConstantsPath>
     </PropertyGroup>
     <ItemGroup>
-      <BuildConstantsLine Include="namespace CyberpunkJourneys%3B" />
+      <BuildConstantsLine Include="namespace CyberJourneys%3B" />
       <BuildConstantsLine Include="/// &lt;summary&gt;What the build knew, put where a native binary can still read it.&lt;/summary&gt;" />
       <BuildConstantsLine Include="internal static class BuildConstants" />
       <BuildConstantsLine Include="{" />

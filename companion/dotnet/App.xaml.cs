@@ -1,6 +1,6 @@
 using Microsoft.UI.Xaml;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The WinUI half of the app, which is only ever the profile picker.

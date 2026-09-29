@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Telling the app when the set of profiles it can offer has moved under it.

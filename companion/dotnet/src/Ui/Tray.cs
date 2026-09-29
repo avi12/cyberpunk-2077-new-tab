@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The resident app. Holding presence is the whole of it - the host answers Edge for exactly as long
@@ -21,7 +21,7 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class Tray
 {
-    const string WindowClassName = "CyberpunkJourneysTray";
+    const string WindowClassName = "CyberJourneysTray";
 
     /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
     const string WindowsStartupSettings = "ms-settings:startupapps";

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Reading Edge's Copilot tips cache. Where a journey is generated for one person out of their own

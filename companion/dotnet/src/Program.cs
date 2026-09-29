@@ -4,22 +4,22 @@ using System.Diagnostics;
 using System.Text;
 using System.Threading;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The app's front door.
 ///
-///   cyberpunk-journeys install     connect it to Edge
-///   cyberpunk-journeys uninstall   disconnect it again
-///   cyberpunk-journeys status      whether Edge can currently reach it, and which build it spawns
-///   cyberpunk-journeys start       start the app, so Edge is answered again
-///   cyberpunk-journeys stop        ask it to quit, which switches the feature off
-///   cyberpunk-journeys tray        be the app: hold presence and put an icon in the tray
-///   cyberpunk-journeys run         the same without the icon, for watching it work
-///   cyberpunk-journeys host        answer one native messaging request on stdin, the way Edge asks
-///   cyberpunk-journeys read        print the journeys it would hand over, as JSON
-///   cyberpunk-journeys read-tips   print the Copilot tips it would hand over, as JSON
-///   cyberpunk-journeys profiles    open the window for choosing which Edge profile is read
+///   cyber-journeys install     connect it to Edge
+///   cyber-journeys uninstall   disconnect it again
+///   cyber-journeys status      whether Edge can currently reach it, and which build it spawns
+///   cyber-journeys start       start the app, so Edge is answered again
+///   cyber-journeys stop        ask it to quit, which switches the feature off
+///   cyber-journeys tray        be the app: hold presence and put an icon in the tray
+///   cyber-journeys run         the same without the icon, for watching it work
+///   cyber-journeys host        answer one native messaging request on stdin, the way Edge asks
+///   cyber-journeys read        print the journeys it would hand over, as JSON
+///   cyber-journeys read-tips   print the Copilot tips it would hand over, as JSON
+///   cyber-journeys profiles    open the window for choosing which Edge profile is read
 ///
 /// Being connected to Edge and being running are two different things: `install` puts the app where
 /// Edge can find it, and only a running app answers what Edge asks. `start` and `stop` are that
@@ -40,7 +40,7 @@ internal static class Program
 
     static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
     {
-        [Command.Host] = _ => CyberpunkJourneys.Host.Run(),
+        [Command.Host] = _ => CyberJourneys.Host.Run(),
         [Command.Install] = RunInstall,
         [Command.Uninstall] = _ => RunUninstall(),
         [Command.Status] = _ => RunStatus(),

@@ -1,6 +1,6 @@
 using System;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The tray menu in whatever theme the reader is running.

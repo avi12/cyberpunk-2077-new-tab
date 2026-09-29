@@ -1,4 +1,4 @@
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The licence check for the build that ships through the Store, and the counterpart of

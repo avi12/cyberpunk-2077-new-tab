@@ -1,4 +1,4 @@
-# Cyberpunk Journeys companion
+# Cyber Journeys companion
 
 A small standalone Windows app that hands Edge's **local** Copilot Journeys and Copilot tips to the
 [Cyberpunk 2077 New Tab](../README.md) extension. It ships through the Microsoft Store as a paid
@@ -42,14 +42,14 @@ they exchange one JSON object over stdio and neither is linked into the other.
 ## Use
 
 ```sh
-cyberpunk-journeys             # be the app: hold presence and put an icon in the tray
-cyberpunk-journeys install     # connect it to Edge
-cyberpunk-journeys status      # what Edge would find right now, and which build it would spawn
-cyberpunk-journeys start       # start it, so Edge is answered again
-cyberpunk-journeys stop        # ask it to quit, which switches the feature off
-cyberpunk-journeys read        # print the journeys it would hand over, as JSON
-cyberpunk-journeys read-tips   # print the Copilot tips it would hand over, as JSON
-cyberpunk-journeys uninstall   # disconnect it again
+cyber-journeys             # be the app: hold presence and put an icon in the tray
+cyber-journeys install     # connect it to Edge
+cyber-journeys status      # what Edge would find right now, and which build it would spawn
+cyber-journeys start       # start it, so Edge is answered again
+cyber-journeys stop        # ask it to quit, which switches the feature off
+cyber-journeys read        # print the journeys it would hand over, as JSON
+cyber-journeys read-tips   # print the Copilot tips it would hand over, as JSON
+cyber-journeys uninstall   # disconnect it again
 ```
 
 Installed from the Store none of that is typed. Launching the app is the setup: the tray connects
@@ -60,8 +60,8 @@ From a clone of the extension repo, `pnpm journeys` builds it, connects it and s
 that is the whole setup. `pnpm journeys:status`, `pnpm journeys:stop` and `pnpm journeys:uninstall`
 are the rest, and each of them builds first, so what answers is what you last wrote.
 
-`install` writes a host manifest into `%LOCALAPPDATA%\Cyberpunk Journeys` and points
-`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyberpunk_journeys` at it. It does not go
+`install` writes a host manifest into `%LOCALAPPDATA%\Cyber Journeys` and points
+`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys` at it. It does not go
 next to the app: packaged for the Store the app's own directory is read-only, Edge is not allowed to
 read it, and its name changes with every update.
 
@@ -87,7 +87,7 @@ the most.
 
 Windows cannot replace a file a process has open, so an app that sits in the tray all day from its
 install directory is an app whose updates wait for it to be closed. Packaged, what the Store installs
-is therefore a launcher: it copies itself to `%LOCALAPPDATA%\Cyberpunk Journeys\app\<version>\`,
+is therefore a launcher: it copies itself to `%LOCALAPPDATA%\Cyber Journeys\app\<version>\`,
 starts the copy and exits - about thirty milliseconds, after which nothing in `WindowsApps` is held
 open and the package may be swapped whenever the Store likes.
 
@@ -143,7 +143,7 @@ and one registry key, both named in the package manifest.
 Everything it writes lives in one place, which is what makes an exclusion a single line:
 
 ```
-%LOCALAPPDATA%\Cyberpunk Journeys
+%LOCALAPPDATA%\Cyber Journeys
 ```
 
 That folder holds the host manifest Edge reads, the log, the copy the app runs from when it is

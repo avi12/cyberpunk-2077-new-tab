@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Every way this app starts something else, which was six `ProcessStartInfo` blocks in four files

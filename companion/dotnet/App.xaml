@@ -6,7 +6,7 @@
   it loads the app is running.
 -->
 <Application
-    x:Class="CyberpunkJourneys.App"
+    x:Class="CyberJourneys.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>

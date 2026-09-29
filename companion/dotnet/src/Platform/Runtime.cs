@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Where the resident app actually runs from, which is never inside the package.

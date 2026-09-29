@@ -1,6 +1,6 @@
 # Shipping the companion through the Microsoft Store
 
-The listing is [Cyberpunk Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R). The
+The listing is [Cyber Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R). The
 `9PL9NRMWFT3R` in that address is the product id Partner Center assigned when the submission was
 created; it is permanent, and it answers 404 until a submission passes certification.
 
@@ -34,7 +34,7 @@ rendered from `scripts/cyberpunk-logo.ico`, the same file the extension's icons 
 
 ## The shape of the package
 
-An MSIX built from a Win32 payload (Desktop Bridge). The payload is `cyberpunk-journeys.exe` and the
+An MSIX built from a Win32 payload (Desktop Bridge). The payload is `cyber-journeys.exe` and the
 framework it needs beside it, plus the generated manifest and `assets/`: the app is a WinUI 3 app
 published self-contained, so the .NET runtime and the Windows App SDK are in the package rather than
 being something a reader has to install before the app they bought will start.
@@ -51,7 +51,7 @@ with a word after it saying which job it is doing, carried in `uap10:Parameters`
 | Application | Runs | Why |
 | ----------- | ---- | --- |
 | `App` | `tray` | what a person launches, what the Start menu lists, and what Windows starts at login: the icon in the tray *is* the app running |
-| `Host` | nothing at all | what Edge spawns, reached through the `cyberpunk-journeys-host.exe` alias |
+| `Host` | nothing at all | what Edge spawns, reached through the `cyber-journeys-host.exe` alias |
 
 There used to be a third, `Reconnect`, running `install` as the `windows.startupTask`. It was wrong
 twice over. It repointed Edge and then left nothing running, so every login ended with the app
@@ -110,7 +110,7 @@ Windows cannot replace a file a process has open, and this app sits in the tray 
 that means every Store update stages and then waits for a sign-out.
 
 So a package entry point does not stay running. It is a launcher: it copies itself to
-`%LOCALAPPDATA%\Cyberpunk Journeys\app\<version>\`, starts that copy, and exits - about thirty
+`%LOCALAPPDATA%\Cyber Journeys\app\<version>\`, starts that copy, and exits - about thirty
 milliseconds, after which nothing under `WindowsApps` is held open by anything and the Store may swap
 the package whenever it likes. The copy is what holds the tray. This is the shape Squirrel gives an
 Electron app, arrived at for the same reason.
@@ -140,8 +140,8 @@ process every six hours.
 ## The two writes, and why they are the whole problem
 
 Edge discovers the host through `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\
-com.avi12.cyberpunk_journeys`, which must point at a manifest Edge can read. `install` writes both
-into `%LOCALAPPDATA%\Cyberpunk Journeys`.
+com.avi12.cyber_journeys`, which must point at a manifest Edge can read. `install` writes both
+into `%LOCALAPPDATA%\Cyber Journeys`.
 
 A packaged app's `HKCU` and `%LOCALAPPDATA%` writes are **virtualized** by default: they land in the
 package's private copies - `LocalCache\Local\...` and `SystemAppData\Helium\User.dat` - where Edge,
@@ -154,12 +154,12 @@ must land for real:
 ```xml
 <virtualization:FileSystemWriteVirtualization>
   <virtualization:ExcludedDirectories>
-    <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Cyberpunk Journeys</virtualization:ExcludedDirectory>
+    <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Cyber Journeys</virtualization:ExcludedDirectory>
   </virtualization:ExcludedDirectories>
 </virtualization:FileSystemWriteVirtualization>
 <virtualization:RegistryWriteVirtualization>
   <virtualization:ExcludedKeys>
-    <virtualization:ExcludedKey>HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyberpunk_journeys</virtualization:ExcludedKey>
+    <virtualization:ExcludedKey>HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys</virtualization:ExcludedKey>
   </virtualization:ExcludedKeys>
 </virtualization:RegistryWriteVirtualization>
 ```
@@ -173,16 +173,16 @@ these elements must refuse the package rather than install one that quietly writ
 Verify after any packaging change, on a machine where the app was installed from the package:
 
 ```powershell
-reg query "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyberpunk_journeys" /ve
+reg query "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys" /ve
 ```
 
 The value must be a path that exists and that Edge can read. The private copies must stay empty:
 
 ```powershell
-Get-ChildItem "$env:LOCALAPPDATA\Packages\avi12.CyberpunkJourneys_*\LocalCache\Local"
+Get-ChildItem "$env:LOCALAPPDATA\Packages\avi12.CyberJourneys_*\LocalCache\Local"
 ```
 
-`cyberpunk-journeys status` asks the same question from the other end. It spawns whichever launcher
+`cyber-journeys status` asks the same question from the other end. It spawns whichever launcher
 is registered and prints the version that host reports beside the one in this checkout, so a
 registration left behind by an older build shows up as two different numbers rather than as nothing
 at all.
@@ -209,8 +209,8 @@ first submission.
 
 That one is a GUID, not a name: `CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2`, read off the product's
 **Product identity** page. It is also what decides the package family name - Windows hashes the
-publisher string into the suffix - so `CN=avi12` produced `avi12.CyberpunkJourneys_1ntj27rhr9nj6`
-where the Store wanted `avi12.CyberpunkJourneys_qtd86b9sxbcky`, and refused the upload twice over
+publisher string into the suffix - so `CN=avi12` produced `avi12.CyberJourneys_1ntj27rhr9nj6`
+where the Store wanted `avi12.CyberJourneys_qtd86b9sxbcky`, and refused the upload twice over
 for one wrong value.
 
 ## What does not change

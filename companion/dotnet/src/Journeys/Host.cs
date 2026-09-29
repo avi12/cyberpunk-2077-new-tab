@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// The native messaging endpoint Edge spawns. It reads one request from stdin, answers it, and exits

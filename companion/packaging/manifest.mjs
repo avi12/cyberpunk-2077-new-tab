@@ -63,11 +63,11 @@ const MAX_WINDOWS_TESTED = "10.0.26200.0";
 const BRAND_YELLOW = "#FCF500";
 
 /** Where the app writes, which the package must let out of its private copy - see `Identity.cs`. */
-const APP_DATA_FOLDER = "Cyberpunk Journeys";
+const APP_DATA_FOLDER = "Cyber Journeys";
 
 /** The pointer Edge reads to find the host manifest - see `EdgePaths.cs`. */
 const NATIVE_MESSAGING_KEY =
-  "HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.avi12.cyberpunk_journeys";
+  "HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.avi12.cyber_journeys";
 
 /**
  * Where "Start with Windows" writes - see `Startup.cs`. Virtualized it would land in the package's
@@ -79,8 +79,8 @@ const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
  * The aliases the package publishes. `HOST_ALIAS` is the one the app also names, in `Identity.cs`, because
  * `install` points Edge at it; the tray alias is only ever typed by a person, so it lives here alone.
  */
-const HOST_ALIAS = "cyberpunk-journeys-host.exe";
-const TRAY_ALIAS = "cyberpunk-journeys-tray.exe";
+const HOST_ALIAS = "cyber-journeys-host.exe";
+const TRAY_ALIAS = "cyber-journeys-tray.exe";
 
 const VISUAL_ELEMENTS = {
   displayName: identity.displayName,
@@ -113,7 +113,7 @@ const APPLICATION = {
   id: "App",
   aliases: [TRAY_ALIAS, HOST_ALIAS],
   startupTask: {
-    id: "CyberpunkJourneysApp",
+    id: "CyberJourneysApp",
     displayName: identity.displayName
   }
 };

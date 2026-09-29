@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Win32;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// Whether Windows starts the tray at login.
@@ -21,7 +21,7 @@ internal static class Startup
     const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>What the entry is called in Task Manager's startup list, so it reads as the app.</summary>
-    const string ValueName = "Cyberpunk Journeys";
+    const string ValueName = "Cyber Journeys";
 
     /// <summary>
     /// Whether the login entry is Windows' to keep rather than this app's. Packaged it is, and the

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace CyberpunkJourneys;
+namespace CyberJourneys;
 
 /// <summary>
 /// One answer, built in the order it is written.
