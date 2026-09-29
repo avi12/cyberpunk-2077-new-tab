@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Companion app that hands Edge's local Copilot Journeys and tips to the Cyberpunk 2077 New Tab extension",
+  "description": "Reads the browsing journeys and Copilot tips Microsoft Edge has saved on this PC, and hands them to a browser extension over native messaging",
   "author": "Avi <avi6106@gmail.com> (https://avi12.com)",
   "license": "UNLICENSED",
   "scripts": {
