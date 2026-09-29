@@ -22,10 +22,21 @@ internal static class Identity
     /// <summary>
     /// Everything this app writes goes here rather than next to itself: packaged, its own directory
     /// is read-only and is named after the package version, so a path baked under it would stop
-    /// resolving on the next update. The package manifest names the folder to exempt it from write
-    /// virtualization, which is why the leaf is its own constant.
+    /// resolving on the next update.
     /// </summary>
     public const string AppDataFolder = "Cyber Journeys";
+
+    /// <summary>
+    /// The one leaf the package exempts from write virtualization, holding the one file that has to
+    /// be readable from outside the container - see `manifest.mjs`, which names this same path.
+    ///
+    /// It is a folder of its own rather than the whole of `AppDataFolder` so that everything else -
+    /// the log, the chosen profile, and the temporary copy of Edge's database, which is measured in
+    /// tens of megabytes - stays inside the container and is removed with the package. MSIX has no
+    /// uninstall hook, so what is left outside the container is left on the machine for good, and
+    /// this is how that is kept to one file a few hundred bytes long.
+    /// </summary>
+    public const string HostFolder = "host";
 
     /// <summary>
     /// Name, version and the extension it answers, all decided by the build - see the csproj, which
@@ -69,6 +80,9 @@ internal static class Identity
         ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
     public static string AppDataDirectory => Path.Combine(LocalAppData, AppDataFolder);
+
+    /// <summary>Where the host manifest lives, and the only thing Edge reads off this app's disk.</summary>
+    public static string HostDirectory => Path.Combine(AppDataDirectory, HostFolder);
 
     /// <summary>
     /// Where Windows puts an app execution alias: on `PATH`, readable by Edge and by a login session,

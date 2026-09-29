@@ -140,8 +140,8 @@ process every six hours.
 ## The two writes, and why they are the whole problem
 
 Edge discovers the host through `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\
-com.avi12.cyber_journeys`, which must point at a manifest Edge can read. `install` writes both
-into `%LOCALAPPDATA%\Cyber Journeys`.
+com.avi12.cyber_journeys`, which must point at a manifest Edge can read. `install` writes the
+manifest into `%LOCALAPPDATA%\Cyber Journeys\host`.
 
 A packaged app's `HKCU` and `%LOCALAPPDATA%` writes are **virtualized** by default: they land in the
 package's private copies - `LocalCache\Local\...` and `SystemAppData\Helium\User.dat` - where Edge,
@@ -154,7 +154,7 @@ must land for real:
 ```xml
 <virtualization:FileSystemWriteVirtualization>
   <virtualization:ExcludedDirectories>
-    <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Cyber Journeys</virtualization:ExcludedDirectory>
+    <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Cyber Journeys\host</virtualization:ExcludedDirectory>
   </virtualization:ExcludedDirectories>
 </virtualization:FileSystemWriteVirtualization>
 <virtualization:RegistryWriteVirtualization>
@@ -164,8 +164,15 @@ must land for real:
 </virtualization:RegistryWriteVirtualization>
 ```
 
-Everything else about the app stays virtualized. There is also a `desktop6` form that switches
-virtualization off wholesale; it is not used, and it is a worse thing to ask a Store reviewer for.
+Everything else about the app stays virtualized, and `host\` is a leaf of its own so that
+"everything else" is as much as it can be. MSIX has no uninstall hook, and nothing written outside
+the container is removed with the package - so what is left on a machine after an uninstall is
+exactly what is excluded here: one manifest a few hundred bytes long, and one registry value that
+points at it and no longer resolves. The log, the chosen profile and the database copy, which is
+45 MB, stay inside the container and go when the package does.
+
+There is also a `desktop6` form that switches virtualization off wholesale; it is not used, and it
+is a worse thing to ask a Store reviewer for.
 
 The namespaces are deliberately **not** in `IgnorableNamespaces`: an OS that does not understand
 these elements must refuse the package rather than install one that quietly writes nowhere.

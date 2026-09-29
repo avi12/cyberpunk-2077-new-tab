@@ -13,11 +13,17 @@
  * There is no interpreter to name, no script to find, and no path to derive at run time - which is
  * what the whole `uap10:Parameters` bootstrap here used to be for.
  *
- * ## Two keys the package must not virtualize
+ * ## The one folder and the one key the package must not virtualize
  *
  * Both are spelled out again below, and unavoidably: a manifest is built by Node, and the app that
- * writes these is C#, so this is the copy that has to agree rather than the one that decides. They
- * are `Install.cs` and `Startup.cs` respectively.
+ * writes them is C#, so this is the copy that has to agree rather than the one that decides. They
+ * are `Install.cs`, both of them.
+ *
+ * `Startup.cs` used to add a third, for the `Run` key behind "Start with Windows". A packaged build
+ * never writes it - Windows owns that switch through the `windows.startupTask` below, and
+ * `Startup.Set` returns early when `Install.IsPackaged` - so the exclusion was asking the Store to
+ * let this app out of the container at the one key every scanner watches, for a write that cannot
+ * happen.
  */
 
 import { readFileSync } from "node:fs";
@@ -62,18 +68,20 @@ const MAX_WINDOWS_TESTED = "10.0.26200.0";
 
 const BRAND_YELLOW = "#FCF500";
 
-/** Where the app writes, which the package must let out of its private copy - see `Identity.cs`. */
-const APP_DATA_FOLDER = "Cyber Journeys";
+/**
+ * The one folder the package must let out of its private copy, holding the one file Edge reads from
+ * outside the container - `Identity.AppDataFolder` and `Identity.HostFolder`, spelled again here.
+ *
+ * Deliberately a leaf and not the whole app folder. Nothing outside the container is removed when
+ * the package is - MSIX has no uninstall hook - so everything else the app writes, the log and the
+ * chosen profile and the tens of megabytes a database copy costs, is left virtualized and goes with
+ * the package. What survives an uninstall is one manifest a few hundred bytes long.
+ */
+const HOST_FOLDER = "Cyber Journeys\\host";
 
 /** The pointer Edge reads to find the host manifest - see `EdgePaths.cs`. */
 const NATIVE_MESSAGING_KEY =
   "HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.avi12.cyber_journeys";
-
-/**
- * Where "Start with Windows" writes - see `Startup.cs`. Virtualized it would land in the package's
- * private hive, which the login session never reads, and the switch would silently do nothing.
- */
-const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 /**
  * The aliases the package publishes. `HOST_ALIAS` is the one the app also names, in `Identity.cs`, because
@@ -182,13 +190,12 @@ export function buildManifest() {
     // success either way. The rest of it stays virtualized.
     `    <virtualization:FileSystemWriteVirtualization>`,
     `      <virtualization:ExcludedDirectories>`,
-    `        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\\${APP_DATA_FOLDER}</virtualization:ExcludedDirectory>`,
+    `        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\\${HOST_FOLDER}</virtualization:ExcludedDirectory>`,
     `      </virtualization:ExcludedDirectories>`,
     `    </virtualization:FileSystemWriteVirtualization>`,
     `    <virtualization:RegistryWriteVirtualization>`,
     `      <virtualization:ExcludedKeys>`,
     `        <virtualization:ExcludedKey>${NATIVE_MESSAGING_KEY}</virtualization:ExcludedKey>`,
-    `        <virtualization:ExcludedKey>${RUN_KEY}</virtualization:ExcludedKey>`,
     `      </virtualization:ExcludedKeys>`,
     `    </virtualization:RegistryWriteVirtualization>`,
     `  </Properties>`,

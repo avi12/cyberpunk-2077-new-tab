@@ -60,7 +60,7 @@ From a clone of the extension repo, `pnpm journeys` builds it, connects it and s
 that is the whole setup. `pnpm journeys:status`, `pnpm journeys:stop` and `pnpm journeys:uninstall`
 are the rest, and each of them builds first, so what answers is what you last wrote.
 
-`install` writes a host manifest into `%LOCALAPPDATA%\Cyber Journeys` and points
+`install` writes a host manifest into `%LOCALAPPDATA%\Cyber Journeys\host` and points
 `HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys` at it. It does not go
 next to the app: packaged for the Store the app's own directory is read-only, Edge is not allowed to
 read it, and its name changes with every update.
@@ -140,15 +140,19 @@ is its own: the .NET runtime and the Windows App SDK published beside it, from i
 with no interpreter, no `eval`, no download step and no plugin path. It writes to exactly one folder
 and one registry key, both named in the package manifest.
 
-Everything it writes lives in one place, which is what makes an exclusion a single line:
+Everything it writes lives in one place:
 
 ```
 %LOCALAPPDATA%\Cyber Journeys
 ```
 
-That folder holds the host manifest Edge reads, the log, the copy the app runs from when it is
-installed from the Store, and `snapshot\`, where a database copy goes when the live one will not
-open. Nothing is written anywhere else, and nothing is left in `%TEMP%`.
+That folder holds the log, the copy the app runs from when it is installed from the Store,
+`snapshot\`, where a database copy goes when the live one will not open, and `host\`, which holds
+the one file Edge reads. Nothing is written anywhere else, and nothing is left in `%TEMP%`.
+
+Only `host\` is exempt from the package's write virtualization, because only that one has to be
+readable from outside the container. The rest is written inside it and goes with the package, which
+is the whole of the app's answer to what an uninstall leaves behind.
 
 A read that is blocked now says so rather than answering with an empty list - `read` refuses with the
 reason it was given, the same sentence reaches the new tab, and both are in the log. "No journeys
