@@ -186,7 +186,7 @@ reg query "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_jou
 The value must be a path that exists and that Edge can read. The private copies must stay empty:
 
 ```powershell
-Get-ChildItem "$env:LOCALAPPDATA\Packages\avi12.CyberJourneys_*\LocalCache\Local"
+Get-ChildItem "$env:LOCALAPPDATA\Packages\avi12.CyberpunkJourneys_*\LocalCache\Local"
 ```
 
 `cyber-journeys status` asks the same question from the other end. It spawns whichever launcher
@@ -206,6 +206,24 @@ Both are restricted and are approved as part of Store submission; state the reas
 messaging registration for a browser extension, and that the exemption is scoped to one registry key
 and one folder.
 
+## The identity and the name are not the same string
+
+`store-identity.json` carries both, and they deliberately disagree:
+
+| Field | Value | Who reads it |
+| ----- | ----- | ------------ |
+| `name` | `avi12.CyberpunkJourneys` | Windows, as `Identity Name` - and Partner Center, which refuses an upload whose identity is not a name reserved on the product |
+| `displayName` | `Cyber Journeys` | everybody else: the Store listing, the Start menu, the tray, the tile |
+
+The Store's 10.1.1.1 finding was about the **product name**, which is the display one. `Identity Name`
+is not shown to anybody, it is already reserved on product `9PL9NRMWFT3R`, and changing it would mean
+reserving another name and quite possibly a new product entry. So it stays, and the rename stopped at
+the string a reader actually sees.
+
+Everything else in the app went to the new name - the executable, both aliases, the native messaging
+host id, the folder under `%LOCALAPPDATA%`, the namespace. `Identity Name` is the one exception, and
+this table is the reason it looks like an oversight and is not.
+
 ## Signing
 
 `--sign` mints a self-signed certificate for the `Publisher` in `store-identity.json`, reuses it on
@@ -216,8 +234,8 @@ first submission.
 
 That one is a GUID, not a name: `CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2`, read off the product's
 **Product identity** page. It is also what decides the package family name - Windows hashes the
-publisher string into the suffix - so `CN=avi12` produced `avi12.CyberJourneys_1ntj27rhr9nj6`
-where the Store wanted `avi12.CyberJourneys_qtd86b9sxbcky`, and refused the upload twice over
+publisher string into the suffix - so `CN=avi12` produced `avi12.CyberpunkJourneys_1ntj27rhr9nj6`
+where the Store wanted `avi12.CyberpunkJourneys_qtd86b9sxbcky`, and refused the upload twice over
 for one wrong value.
 
 ## What does not change
