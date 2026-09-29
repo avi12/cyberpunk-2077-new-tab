@@ -96,7 +96,15 @@ internal static class RequestKind
     public const string Tips = "tips";
     public const string Version = "version";
 
-    public static readonly string[] All = [Journeys, Tips, Version];
+    /// <summary>
+    /// The one request that is not a question. It asks the host to stay and say something whenever
+    /// Edge writes, instead of being asked again on a clock - see `Watch`. An app too old to know
+    /// the word refuses it like any other unknown request, which is how the extension finds out it
+    /// has to fall back to asking.
+    /// </summary>
+    public const string Watch = "watch";
+
+    public static readonly string[] All = [Journeys, Tips, Version, Watch];
 
     public static bool IsKnown(string kind) => Array.IndexOf(All, kind) >= 0;
 }

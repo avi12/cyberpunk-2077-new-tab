@@ -18,7 +18,14 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class ProfileChoice
 {
-    static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, "profile");
+    /// <summary>
+    /// The one file the choice lives in, named here because two places need it: the path below, and
+    /// the watch that notices the reader picking a different profile while the extension is
+    /// listening.
+    /// </summary>
+    public const string FileName = "profile";
+
+    static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, FileName);
 
     /// <summary>
     /// The chosen profile directory, or nothing where there is no choice to honour. Unreadable is

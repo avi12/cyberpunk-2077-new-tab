@@ -13,6 +13,28 @@ namespace CyberpunkJourneys;
 /// </summary>
 internal static class Tips
 {
+    /// <summary>
+    /// When Edge last wrote the cache, which is the whole of telling whether the tips moved - the
+    /// file is one catalogue written verbatim, so its own timestamp says everything a parse of it
+    /// would. Zero where there is no file to ask about.
+    /// </summary>
+    public static long CachedAt(string profile)
+    {
+        if (EdgePaths.ResolveProfile(profile, EdgePaths.CopilotTipsPath) is not { } candidate)
+        {
+            return 0;
+        }
+
+        try
+        {
+            return File.GetLastWriteTimeUtc(candidate.FilePath).Ticks;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
     {

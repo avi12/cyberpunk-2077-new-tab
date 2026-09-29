@@ -61,6 +61,40 @@ internal static class Journeys
     }
 
     /// <summary>
+    /// The time on the newest snapshot, and nothing else. This is the watch's question - has Edge
+    /// written a journey since I last looked - and it has to be answerable for pennies, because
+    /// Edge's own page-content rows land in the same write-ahead log on every page a reader visits
+    /// and this is asked on each of them.
+    ///
+    /// It is the same query the read runs, with only its first column looked at: the snapshot itself
+    /// lives in overflow pages SQLite never walks unless the column is asked for, so this costs a
+    /// read-only open and one row of an index.
+    ///
+    /// Zero for every way of not being able to tell - no profile, a lock, a half-written file - which
+    /// is the answer a watch acts on by leaving things exactly as they were. Never a copy: a value
+    /// that costs tens of megabytes to learn is not a value worth learning on every page visit.
+    /// </summary>
+    public static long NewestSnapshotTime(string profile)
+    {
+        if (EdgePaths.ResolveProfile(profile, EdgePaths.JourneysDatabasePath) is not { } candidate)
+        {
+            return 0;
+        }
+
+        try
+        {
+            using var database = new SqliteDatabase(candidate.FilePath, SqliteInterop.OpenReadOnly);
+            using var statement = database.Prepare(NewestSnapshotQuery);
+
+            return statement.Step() ? statement.ReadInteger(0) : 0;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
     /// The live database first, and a copy of it only when that will not do.
     ///
     /// A write-ahead log exists so that readers and the writer can work at the same time, so opening

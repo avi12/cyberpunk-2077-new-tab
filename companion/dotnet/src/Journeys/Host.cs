@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace CyberpunkJourneys;
 
 /// <summary>
-/// The native messaging endpoint Edge spawns. It reads one request from stdin, answers it, and exits.
+/// The native messaging endpoint Edge spawns. It reads one request from stdin, answers it, and exits
+/// - unless what it was asked for was a watch, which is answered and then held. See `Watch`.
 ///
 /// The framing it reads and writes is `NativeMessage`; what is true only here is that nothing other
 /// than an answer may ever reach stdout.
@@ -24,7 +25,8 @@ internal static class Host
     {
         var request = ReadRequest();
         var kind = Json.TextMember(request, "kind") ?? DefaultKind;
-        var answer = AnswerFor(kind, Json.TextMember(request, "profile") ?? "");
+        var profile = Json.TextMember(request, "profile") ?? "";
+        var answer = AnswerFor(kind, profile);
 
         // Logged before the answer goes out, not after: whoever asked is free to kill this process
         // the instant it has read the answer, and a line written after that is a line that never
@@ -35,7 +37,12 @@ internal static class Host
             Licence.Mark(answer).PrependText("version", Identity.Version).ToJson()
         );
 
-        return 0;
+        // Every other request is over once it has been answered. A watch is answered first and then
+        // kept: that answer only says the watch is up, and what the extension opened the port for is
+        // everything said after it.
+        var isWatchHeld = kind == RequestKind.Watch && answer.IsOk;
+
+        return isWatchHeld ? Watch.Hold(profile) : 0;
     }
 
     static Dictionary<string, string> ReadRequest()
@@ -78,6 +85,14 @@ internal static class Host
         if (!Presence.IsRunning())
         {
             return Payload.NotRunning();
+        }
+
+        // Whether there is anything to watch is the same question as whether there is anything to
+        // read, so it is answered in the same shapes - and a refusal here is a port the extension
+        // lets go of rather than a process that sits watching a machine with nothing on it.
+        if (kind == RequestKind.Watch)
+        {
+            return Watch.Ready(profile);
         }
 
         return ReadOrRefuse(kind, profile);
