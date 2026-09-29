@@ -23,10 +23,16 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <!--
-      Windows 11. Copilot Journeys is a Windows 11 feature and the extension checks for it before it
-      offers the app at all, so nothing here has ever had a reason to run on Windows 10.
+      Windows 10 22H2, and the floor every other copy of it reads. Copilot Journeys is a feature of
+      Microsoft Edge rather than of Windows 11, and Edge carries it on Windows 10 too, so a Windows
+      10 machine has journeys on disk and every reason to want them read. 22H2 because it is the
+      last Windows 10 there is, and so the oldest build a reader is actually on.
+
+      `packaging/manifest.mjs` reads this line out of this file for the package's own MinVersion,
+      which is what the Store enforces - so a reader is never offered something the build says will
+      not run.
     -->
-    <TargetPlatformMinVersion>10.0.22000.0</TargetPlatformMinVersion>
+    <TargetPlatformMinVersion>10.0.19045.0</TargetPlatformMinVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <Platforms>x64</Platforms>
     <UseWinUI>true</UseWinUI>
