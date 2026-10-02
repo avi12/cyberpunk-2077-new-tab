@@ -21,7 +21,7 @@ internal static class Startup
     const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>What the entry is called in Task Manager's startup list, so it reads as the app.</summary>
-    const string ValueName = "Cyber Journeys";
+    static string ValueName => Identity.DisplayName;
 
     /// <summary>
     /// Whether the login entry is Windows' to keep rather than this app's. Packaged it is, and the

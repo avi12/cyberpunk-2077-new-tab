@@ -42,7 +42,7 @@ const identity = JSON.parse(readFileSync(join(PACKAGING_DIR, "store-identity.jso
 /** MSIX versions are four-part and the last one is reserved for the Store, so it stays 0. */
 export const PACKAGE_VERSION = `${version}.0`;
 
-export const { publisher: PUBLISHER, name: PACKAGE_NAME } = identity;
+export const { publisher: PUBLISHER, name: PACKAGE_NAME, displayName: DISPLAY_NAME } = identity;
 
 /** The one file in the payload, named after the same field the build names the assembly from. */
 export const EXECUTABLE = `${name}.exe`;

@@ -17,6 +17,7 @@
 import { writeAssets } from "./assets.mjs";
 import {
   buildManifest,
+  DISPLAY_NAME,
   EXECUTABLE,
   PACKAGE_NAME,
   PACKAGE_VERSION,
@@ -180,7 +181,7 @@ function register() {
   `
   );
   console.log(`registered ${PACKAGE_NAME} ${PACKAGE_VERSION} from ${STAGE_DIR}`);
-  console.log("launch it from the Start menu, or run \"Cyber Journeys\" from the app list");
+  console.log(`launch it from the Start menu, or run "${DISPLAY_NAME}" from the app list`);
 }
 
 mkdirSync(OUT_DIR, { recursive: true });
