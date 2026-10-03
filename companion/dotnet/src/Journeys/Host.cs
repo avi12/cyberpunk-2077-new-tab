@@ -38,11 +38,19 @@ internal static class Host
         );
 
         // Every other request is over once it has been answered. A watch is answered first and then
-        // kept: that answer only says the watch is up, and what the extension opened the port for is
-        // everything said after it.
-        var isWatchHeld = kind == RequestKind.Watch && answer.IsOk;
+        // kept: that answer only says the watch is up, or that the app is off and will be waited
+        // for, and what the extension opened the port for is everything said after it.
+        if (kind != RequestKind.Watch)
+        {
+            return 0;
+        }
 
-        return isWatchHeld ? Watch.Hold(profile) : 0;
+        if (answer.IsOk)
+        {
+            return Watch.Hold(profile);
+        }
+
+        return answer.IsAppStopped ? Watch.AwaitApp() : 0;
     }
 
     static Dictionary<string, string> ReadRequest()

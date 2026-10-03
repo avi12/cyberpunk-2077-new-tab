@@ -50,6 +50,14 @@ internal static class Presence
     /// </summary>
     internal const string ProcessIdRequest = "pid";
 
+    /// <summary>
+    /// The app arriving, as something a host can sleep on. A pipe that does not exist yet can only be
+    /// polled for, never waited on, so the app also sets this the moment it holds presence - and a
+    /// host left listening for it hears the start as it happens. Local to the session, like the pipe's
+    /// owner is.
+    /// </summary>
+    static readonly string StartedEventName = $@"Local\{Identity.HostName}.started";
+
     /// <summary>A request is one short word; anything longer is not one and is read as a probe.</summary>
     const int RequestBufferBytes = 64;
 
@@ -114,6 +122,9 @@ internal static class Presence
     }
 
     static NamedPipeServerStream? server;
+
+    /// <summary>Held for as long as presence is, so the signal it carries lives exactly as long as the app.</summary>
+    static EventWaitHandle? started;
 
     static Action? stopRequested;
 
@@ -204,6 +215,41 @@ internal static class Presence
             Name = "presence"
         }.Start();
 
+        // Set only once the pipe exists, so whoever it wakes finds the app already answering.
+        started = new EventWaitHandle(false, EventResetMode.ManualReset, StartedEventName);
+        started.Set();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Sleeps until an app holds presence, which is true at once when one already does. False when
+    /// `isOver` is set first - the port this was waiting on behalf of has gone.
+    ///
+    /// The event is asked about and then presence is, because only presence cannot lie: an app that
+    /// was killed never resets the event, and a set event with nothing answering is that app's
+    /// leftover. It is cleared and waited on again, with presence asked once more in between, since
+    /// an app that set it after the first ask has already claimed the pipe the second one finds.
+    /// </summary>
+    public static bool WaitUntilStarted(WaitHandle isOver)
+    {
+        using var appStarted = new EventWaitHandle(false, EventResetMode.ManualReset, StartedEventName);
+        while (!IsRunning())
+        {
+            var isPortGone = WaitHandle.WaitAny([appStarted, isOver]) == 1;
+            if (isPortGone)
+            {
+                return false;
+            }
+
+            if (IsRunning())
+            {
+                return true;
+            }
+
+            appStarted.Reset();
+        }
+
         return true;
     }
 
@@ -216,6 +262,9 @@ internal static class Presence
         }
 
         isReleased = true;
+        started?.Reset();
+        started?.Dispose();
+        started = null;
 
         // Disposing is also how the wait for a connection is ended: it throws there, and the loop
         // reads that as the release it is.

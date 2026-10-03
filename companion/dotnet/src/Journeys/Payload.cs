@@ -31,6 +31,8 @@ internal sealed class Payload
 
     public string Error { get; }
 
+    public bool IsAppStopped => Error == NotRunningError;
+
     public static Payload Success() => new(true, "");
 
     public static Payload Refusal(string error) => new Payload(false, error).AddText("error", error);

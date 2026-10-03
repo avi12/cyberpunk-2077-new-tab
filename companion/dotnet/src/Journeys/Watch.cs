@@ -25,6 +25,10 @@ namespace CyberJourneys;
 /// Its life is the port's. The extension opens one, which is what keeps that worker alive to hear
 /// this, and stdin ending is the browser closing it - so there is exactly one of these per running
 /// browser with the section switched on, and none at all otherwise.
+///
+/// That includes the app being off. A watch asked for then, or one whose app is quit under it, sleeps
+/// until the app is back and says so in one word - then exits, so the watch the extension opens in
+/// its place is the build that was just started rather than whichever one was running before it.
 /// </summary>
 internal sealed class Watch : IDisposable
 {
@@ -36,6 +40,9 @@ internal sealed class Watch : IDisposable
 
     const string ChangedMember = "changed";
 
+    /// <summary>The word for the app coming back, which the extension answers by opening a fresh watch.</summary>
+    const string StartedMember = "started";
+
     /// <summary>Edge replaces a file rather than editing it, so one write arrives as two or three events.</summary>
     static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(700);
 
@@ -45,7 +52,15 @@ internal sealed class Watch : IDisposable
     /// </summary>
     readonly record struct Source(string Kind, string Directory, string Filter, Func<long> Fingerprint);
 
-    readonly Stream output = Console.OpenStandardOutput();
+    static readonly Stream Output = Console.OpenStandardOutput();
+
+    /// <summary>
+    /// The port closing, which outlasts any one watch: the same process can watch, lose its app and
+    /// wait for it, and stdin has exactly one reader across all of that.
+    /// </summary>
+    static readonly ManualResetEventSlim PortClosed = new(false);
+
+    static int isListeningForClose;
 
     readonly List<FileSystemWatcher> watchers = [];
 
@@ -62,8 +77,8 @@ internal sealed class Watch : IDisposable
     /// </summary>
     readonly object gate = new();
 
-    /// <summary>What the process waits on, so that both ways of being over end it - see `WaitUntilOver`.</summary>
-    readonly ManualResetEventSlim over = new(false);
+    /// <summary>The app being quit, which is the one way a watch ends while the port stays - see `WaitUntilOver`.</summary>
+    readonly ManualResetEventSlim appStopped = new(false);
 
     bool isOver;
 
@@ -94,36 +109,74 @@ internal sealed class Watch : IDisposable
     /// </summary>
     public static int Hold(string profile)
     {
-        using var watch = new Watch(Sources(profile));
-        watch.Arm();
-        watch.WaitUntilOver();
+        ListenForClose();
+        using (var watch = new Watch(Sources(profile)))
+        {
+            watch.Arm();
+            watch.WaitUntilOver();
+            if (!watch.appStopped.IsSet)
+            {
+                return 0;
+            }
+        }
+
+        return AwaitApp();
+    }
+
+    /// <summary>
+    /// The app being off, held the same way a watch is: asleep until it starts or the port goes.
+    ///
+    /// This is what lets a new tab fill in the moment the app is started rather than the next time
+    /// something happens to ask. Native messaging has no way for an app to reach a browser on its
+    /// own, so the one thing that can carry the news is a host the browser is already holding - and
+    /// a process asleep on an event costs nothing anyone would notice.
+    /// </summary>
+    public static int AwaitApp()
+    {
+        ListenForClose();
+        if (!Presence.WaitUntilStarted(PortClosed.WaitHandle))
+        {
+            return 0;
+        }
+
+        Log.Write("watch: the app started");
+        Send(Payload.Success().AddBoolean(StartedMember, true));
 
         return 0;
     }
 
     /// <summary>
-    /// Two things end a watch, and the process with it. The port closing is one, and stdin ending is
-    /// how it arrives. The app being quit is the other, and it has to end the process rather than
-    /// only stop the watchers: a host still holding a port it will never speak down again is a
-    /// worker kept alive to listen to nothing, and one that never opens the watch again when the app
-    /// comes back.
+    /// Two things end a watch. The port closing is one, and stdin ending is how it arrives - that
+    /// ends the process too. The app being quit is the other, and it has to stop the watchers rather
+    /// than leave them running: a watch outliving its app would go on pushing for a feature that has
+    /// been switched off. The process stays, waiting for the app to come back - see `AwaitApp`.
     ///
     /// Each is waited for on a thread of its own, so neither wait is sitting behind the other: a
     /// read that may never return, and a process that may run all day.
     /// </summary>
     void WaitUntilOver()
     {
-        new Thread(DrainUntilClosed)
-        {
-            IsBackground = true,
-            Name = "watch"
-        }.Start();
         new Thread(EndWhenAppStops)
         {
             IsBackground = true,
             Name = "app"
         }.Start();
-        over.Wait();
+        WaitHandle.WaitAny([appStopped.WaitHandle, PortClosed.WaitHandle]);
+    }
+
+    /// <summary>Started once per process, whichever wait gets there first.</summary>
+    static void ListenForClose()
+    {
+        if (Interlocked.Exchange(ref isListeningForClose, 1) == 1)
+        {
+            return;
+        }
+
+        new Thread(DrainUntilClosed)
+        {
+            IsBackground = true,
+            Name = "port"
+        }.Start();
     }
 
     /// <summary>
@@ -131,8 +184,7 @@ internal sealed class Watch : IDisposable
     ///
     /// `Check` asks about presence as well, but only once something has been written, and journeys
     /// are written every four hours - so a watch left to that outlives the app it belongs to for
-    /// most of a working day: a port the extension will never hear anything down again, and an
-    /// executable no build can replace while it is held open.
+    /// most of a working day, and misses the app coming back for as long.
     ///
     /// Nothing answering is left to `Check` rather than taken as an answer. The app was running a
     /// moment ago - `Host` asked before this watch was allowed at all - so an unanswered pipe here
@@ -164,14 +216,14 @@ internal sealed class Watch : IDisposable
     /// A message on the wire is a message to read, not to act on: the watch takes no requests, and
     /// the only thing worth knowing about stdin is that it ended.
     /// </summary>
-    void DrainUntilClosed()
+    static void DrainUntilClosed()
     {
         var input = Console.OpenStandardInput();
         while (NativeMessage.ReadFirst(input) is not null)
         {
         }
 
-        over.Set();
+        PortClosed.Set();
     }
 
     /// <summary>
@@ -325,26 +377,26 @@ internal sealed class Watch : IDisposable
     }
 
     /// <summary>
-    /// A push, framed and marked exactly like an answer - it goes down the same pipe to the same
-    /// reader, and a version on one message and not the next is a shape nobody can parse twice.
-    /// </summary>
-    /// <summary>
     /// The watch over, and the extension told why in the same words a read would have given it. The
-    /// port going is what it acts on; the reason is what the reader is shown when they next open a
-    /// tab, and it agrees with this.
+    /// port stays open to say when the app is back; the reason is what the reader is shown when they
+    /// next open a tab, and it agrees with this.
     /// </summary>
     void End(Payload reason)
     {
         isOver = true;
         Send(reason);
-        over.Set();
+        appStopped.Set();
     }
 
-    void Send(Payload payload)
+    /// <summary>
+    /// A push, framed and marked exactly like an answer - it goes down the same pipe to the same
+    /// reader, and a version on one message and not the next is a shape nobody can parse twice.
+    /// </summary>
+    static void Send(Payload payload)
     {
         try
         {
-            NativeMessage.Write(output, Licence.Mark(payload).PrependText("version", Identity.Version).ToJson());
+            NativeMessage.Write(Output, Licence.Mark(payload).PrependText("version", Identity.Version).ToJson());
         }
         catch (IOException)
         {
@@ -366,7 +418,7 @@ internal sealed class Watch : IDisposable
             }
 
             watchers.Clear();
-            over.Dispose();
+            appStopped.Dispose();
         }
     }
 }
