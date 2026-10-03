@@ -16,7 +16,15 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  renameSync,
+  rmSync
+} from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -27,6 +35,9 @@ const PROJECT_DIR = join(COMPANION_DIR, "dotnet");
 
 /** Where a checkout keeps the built app, beside the project rather than deep inside its output. */
 const BIN_DIR = join(COMPANION_DIR, "bin");
+
+/** Where files a running host still has open are moved, so a build can take their place. */
+const HELD_DIR = join(COMPANION_DIR, ".held");
 
 const EXECUTABLE = "cyber-journeys.exe";
 
@@ -46,6 +57,11 @@ const EXECUTABLE_PATH = join(BIN_DIR, EXECUTABLE);
  */
 function publish({ isReplacing }) {
   mkdirSync(BIN_DIR, { recursive: true });
+
+  if (isReplacing) {
+    moveHeldFilesAside();
+  }
+
   try {
     execFileSync("dotnet", ["publish", PROJECT_DIR, "-c", "Release", "-o", BIN_DIR, "--nologo"], {
       stdio: "inherit"
@@ -63,6 +79,50 @@ function publish({ isReplacing }) {
   }
 
   return EXECUTABLE_PATH;
+}
+
+/**
+ * Stopping the app is not the end of everything running out of `bin`: a browser holding a watch keeps
+ * a host waiting there for the app to come back, and that host is what tells an open new tab the
+ * moment it does. Killing it would cost exactly that, so its files are moved instead - Windows lets a
+ * running executable be renamed, just not overwritten - and the build lands in the space they left.
+ *
+ * The host wakes when the new build starts, says so, and exits, and the watch the browser opens in
+ * its place is spawned from the new build. What it left behind is cleared on the next run, once
+ * nothing has it open.
+ */
+function moveHeldFilesAside() {
+  mkdirSync(HELD_DIR, { recursive: true });
+  for (const name of readdirSync(HELD_DIR)) {
+    removeUnlessHeld(join(HELD_DIR, name));
+  }
+
+  const stamp = Date.now();
+  for (const entry of readdirSync(BIN_DIR, { withFileTypes: true })) {
+    const path = join(BIN_DIR, entry.name);
+    const isHeld = entry.isFile() && !isWritable(path);
+    if (isHeld) {
+      renameSync(path, join(HELD_DIR, `${stamp}-${entry.name}`));
+    }
+  }
+}
+
+function removeUnlessHeld(path) {
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    // Still open in a host that has not woken yet - the next run gets it.
+  }
+}
+
+function isWritable(path) {
+  try {
+    closeSync(openSync(path, "r+"));
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

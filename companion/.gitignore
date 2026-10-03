@@ -8,3 +8,7 @@ bin/
 
 # Where both configurations are put side by side when you want to compare them.
 dist/
+
+# Files a running host still had open when the app was rebuilt over it -
+# moved aside by `pnpm journeys`, and cleared on the next run.
+.held/
