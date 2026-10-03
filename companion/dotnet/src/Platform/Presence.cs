@@ -240,9 +240,19 @@ internal static class Presence
                 {
                     return;
                 }
+
+                Reset();
             }
         }
     }
+
+    /// <summary>
+    /// The pipe made ready for the next client after one that left too early. A probe that connects
+    /// and closes before the wait has even begun - a host woken by the start, asking at once - leaves
+    /// the one instance closing, and every wait on it fails straight away until it is disconnected:
+    /// a loop at a full core, and an app nobody can reach.
+    /// </summary>
+    static void Reset() => Interop.DisconnectNamedPipe(server!.SafePipeHandle);
 
     static void Serve()
     {

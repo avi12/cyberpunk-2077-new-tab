@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace CyberJourneys;
 
@@ -224,4 +225,11 @@ internal static class Interop
 
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern bool AttachConsole(int processId);
+
+    /// <summary>
+    /// Called directly because .NET refuses to: its own `Disconnect` will not run on an instance it
+    /// still thinks is waiting, which is exactly the instance a client that left too early leaves.
+    /// </summary>
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool DisconnectNamedPipe(SafePipeHandle pipe);
 }
