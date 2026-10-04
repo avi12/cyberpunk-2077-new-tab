@@ -1,4 +1,4 @@
-# Cyber Trails companion
+# Cyber Journeys companion
 
 A small standalone Windows app that hands Edge's **local** Copilot Journeys and Copilot tips to the
 [Cyberpunk 2077 New Tab](../README.md) extension. It ships through the Microsoft Store as a paid

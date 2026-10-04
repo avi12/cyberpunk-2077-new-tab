@@ -1,6 +1,6 @@
 # Shipping the companion through the Microsoft Store
 
-The listing is [Cyber Trails](https://apps.microsoft.com/detail/9PL9NRMWFT3R). The
+The listing is [Cyber Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R). The
 `9PL9NRMWFT3R` in that address is the product id Partner Center assigned when the submission was
 created; it is permanent, and it answers 404 until a submission passes certification.
 
@@ -213,7 +213,7 @@ and one folder.
 | Field | Value | Who reads it |
 | ----- | ----- | ------------ |
 | `name` | `avi12.CyberpunkJourneys` | Windows, as `Identity Name` - and Partner Center, which refuses an upload whose identity is not a name reserved on the product |
-| `displayName` | `Cyber Trails` | everybody else: the Store listing, the Start menu, the tray, the tile |
+| `displayName` | `Cyber Journeys` | everybody else: the Store listing, the Start menu, the tray, the tile |
 
 The Store's 10.1.1.1 finding was about the **product name**, which is the display one. `Identity Name`
 is not shown to anybody, it is already reserved on product `9PL9NRMWFT3R`, and changing it would mean
@@ -224,8 +224,9 @@ The first rename, to Cyber Journeys, took everything else with it - the executab
 native messaging host id, the folder under `%LOCALAPPDATA%`, the namespace. Certification then raised
 10.1.1.1 again, on "Journeys", which is Edge's own feature name. The second rename, to Cyber Trails,
 changed only `displayName`: nobody reads `cyber-journeys` but the machine, so the executable and
-everything after it kept that name. `Identity Name` is the oldest of the three, and this table is the
-reason it looks like an oversight and is not.
+everything after it kept that name. That submission was then withdrawn and `displayName` put back to
+Cyber Journeys, to try the name once more. `Identity Name` is the oldest of them all, and this table
+is the reason it looks like an oversight and is not.
 
 ## Signing
 
