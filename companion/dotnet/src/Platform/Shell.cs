@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 
 namespace CyberJourneys;
 
@@ -43,20 +45,104 @@ internal static class Shell
     /// <summary>
     /// This app again, with a word, detached from whoever asked.
     ///
-    /// `UseShellExecute` is the load-bearing part: started as a child it would inherit the calling
-    /// console's pipes and hold them open for as long as it ran, which reads to whoever typed the
-    /// command as a `start` that never finishes. The point of the thing being started is to still be
-    /// there tomorrow, so it is handed to the shell rather than parented here.
+    /// Detached means two things, and `UseShellExecute` only gives the first: started as a plain
+    /// child it would inherit the calling console's pipes and hold them open for as long as it ran,
+    /// which reads to whoever typed the command as a `start` that never finishes. The second is the
+    /// caller's job object. A terminal, an IDE or an agent that runs commands in a kill-on-close job
+    /// takes every descendant down when it exits, and shell execution does not leave the job - so the
+    /// app is made Explorer's child instead, exactly as if it had been started from the Start menu,
+    /// and only falls back to shell execution when there is no Explorer to ask.
     /// </summary>
-    public static void Start(string executable, string argument) => Start(
-        new ProcessStartInfo
+    public static void Start(string executable, string argument)
+    {
+        if (StartUnderExplorer(executable, argument))
         {
-            FileName = executable,
-            Arguments = argument,
-            UseShellExecute = true
-        },
-        $"{executable} {argument}"
-    );
+            return;
+        }
+
+        Start(
+            new ProcessStartInfo
+            {
+                FileName = executable,
+                Arguments = argument,
+                UseShellExecute = true
+            },
+            $"{executable} {argument}"
+        );
+    }
+
+    static unsafe bool StartUnderExplorer(string executable, string argument)
+    {
+        var isExplorerFound = Interop.GetWindowThreadProcessId(Interop.GetShellWindow(), out var explorerId) != 0;
+        var explorer = isExplorerFound ? Interop.OpenProcess(Interop.ProcessCreateProcess, false, explorerId) : 0;
+        if (explorer == 0)
+        {
+            return false;
+        }
+
+        nint attributeListSize = 0;
+        Interop.InitializeProcThreadAttributeList(0, 1, 0, ref attributeListSize);
+        var attributeList = Marshal.AllocHGlobal(attributeListSize);
+        var commandLine = Marshal.StringToHGlobalUni($"\"{executable}\" {argument}");
+        var isListReady = false;
+        try
+        {
+            isListReady = Interop.InitializeProcThreadAttributeList(attributeList, 1, 0, ref attributeListSize);
+            var isParentSet = isListReady && Interop.UpdateProcThreadAttribute(
+                attributeList,
+                0,
+                Interop.ProcThreadAttributeParentProcess,
+                (nint)(&explorer),
+                sizeof(nint),
+                0,
+                0
+            );
+            if (!isParentSet)
+            {
+                return false;
+            }
+
+            var startupInfo = new Interop.StartupInfoEx
+            {
+                cb = sizeof(Interop.StartupInfoEx),
+                lpAttributeList = attributeList
+            };
+            var isStarted = Interop.CreateProcessW(
+                null,
+                commandLine,
+                0,
+                0,
+                false,
+                Interop.ExtendedStartupInfoPresent,
+                0,
+                Path.GetDirectoryName(executable),
+                ref startupInfo,
+                out var process
+            );
+            if (!isStarted)
+            {
+                Log.Write($"could not start {executable} {argument} under Explorer - error {Marshal.GetLastWin32Error()}");
+
+                return false;
+            }
+
+            Interop.CloseHandle(process.hThread);
+            Interop.CloseHandle(process.hProcess);
+
+            return true;
+        }
+        finally
+        {
+            if (isListReady)
+            {
+                Interop.DeleteProcThreadAttributeList(attributeList);
+            }
+
+            Marshal.FreeHGlobal(commandLine);
+            Marshal.FreeHGlobal(attributeList);
+            Interop.CloseHandle(explorer);
+        }
+    }
 
     static void Start(ProcessStartInfo start, string described)
     {

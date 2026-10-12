@@ -226,6 +226,89 @@ internal static class Interop
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern bool AttachConsole(int processId);
 
+    /// <summary>The access `ProcThreadAttributeParentProcess` needs on the process it names.</summary>
+    public const uint ProcessCreateProcess = 0x0080;
+
+    public const uint ExtendedStartupInfoPresent = 0x00080000;
+    public const nint ProcThreadAttributeParentProcess = 0x00020000;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct StartupInfoEx
+    {
+        public int cb;
+        public nint lpReserved;
+        public nint lpDesktop;
+        public nint lpTitle;
+        public int dwX;
+        public int dwY;
+        public int dwXSize;
+        public int dwYSize;
+        public int dwXCountChars;
+        public int dwYCountChars;
+        public int dwFillAttribute;
+        public int dwFlags;
+        public short wShowWindow;
+        public short cbReserved2;
+        public nint lpReserved2;
+        public nint hStdInput;
+        public nint hStdOutput;
+        public nint hStdError;
+        public nint lpAttributeList;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ProcessInformation
+    {
+        public nint hProcess;
+        public nint hThread;
+        public int dwProcessId;
+        public int dwThreadId;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern nint GetShellWindow();
+
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(nint window, out int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern nint OpenProcess(uint access, bool isInheritable, int processId);
+
+    [DllImport("kernel32.dll")]
+    public static extern bool CloseHandle(nint handle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool InitializeProcThreadAttributeList(nint list, int count, int flags, ref nint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool UpdateProcThreadAttribute(
+        nint list,
+        uint flags,
+        nint attribute,
+        nint value,
+        nint size,
+        nint previousValue,
+        nint returnSize
+    );
+
+    [DllImport("kernel32.dll")]
+    public static extern void DeleteProcThreadAttributeList(nint list);
+
+    /// <summary>The command line is a pointer because Windows writes into it, which a .NET string must never see.</summary>
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool CreateProcessW(
+        string? applicationName,
+        nint commandLine,
+        nint processAttributes,
+        nint threadAttributes,
+        bool isInheritingHandles,
+        uint creationFlags,
+        nint environment,
+        string? currentDirectory,
+        ref StartupInfoEx startupInfo,
+        out ProcessInformation processInformation
+    );
+
     /// <summary>
     /// Called directly because .NET refuses to: its own `Disconnect` will not run on an instance it
     /// still thinks is waiting, which is exactly the instance a client that left too early leaves.
