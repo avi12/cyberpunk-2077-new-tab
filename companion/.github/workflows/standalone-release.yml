@@ -1,7 +1,7 @@
 name: Standalone release
 
 # Builds the standalone release with createRelease (winui-svelte/updater) and
-# publishes it to the unlisted update feed on Firebase Hosting. Setup and rollback: winui/docs/standalone-updates.md
+# publishes it to the unlisted update feed: a Cloud Storage bucket that a Cloud Run service serves. Setup and rollback: winui/docs/standalone-updates.md
 on:
   push:
     tags:
@@ -23,10 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP: journeys
-  UPDATE_SITE: ${{ vars.UPDATE_SITE }}
+  UPDATE_BUCKET: ${{ vars.UPDATE_BUCKET }}
   UPDATE_TOKEN: ${{ vars.UPDATE_TOKEN }}
-  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  # The feed address, from one place: the build embeds it and deploy.ps1 checks against it
+  UPDATE_BASE_URL: ${{ vars.UPDATE_SERVICE_URL }}/${{ vars.UPDATE_TOKEN }}/journeys
 
 jobs:
   release:
@@ -38,7 +38,7 @@ jobs:
     steps:
       - name: Mask the feed token and require a tag
         run: |
-          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_SITE) { throw 'Set the UPDATE_SITE and UPDATE_TOKEN repository variables' }
+          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_BUCKET -or -not $env:UPDATE_BASE_URL.StartsWith("https://")) { throw 'Set the UPDATE_BUCKET, UPDATE_SERVICE_URL and UPDATE_TOKEN repository variables' }
           Write-Host "::add-mask::$env:UPDATE_TOKEN"
           if ($env:GITHUB_REF -notmatch '^refs/tags/v') { throw "Run from a v* tag, not $env:GITHUB_REF" }
 
@@ -67,7 +67,7 @@ jobs:
 
       - name: Build the standalone release
         working-directory: winui
-        run: pnpm package:standalone "--base-url=https://$env:UPDATE_SITE.web.app/$env:UPDATE_TOKEN/$env:APP"
+        run: pnpm package:standalone "--base-url=$env:UPDATE_BASE_URL"
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
@@ -75,15 +75,14 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
-      - name: Check, deploy and verify the feed
+      - name: Check, upload and verify the feed
         env:
           ALLOW_OLDER: ${{ inputs.allow_older }}
         run: |
           $arguments = @{
-            App = $env:APP
-            Site = $env:UPDATE_SITE
+            Bucket = $env:UPDATE_BUCKET
             Token = $env:UPDATE_TOKEN
-            ProjectId = $env:GCP_PROJECT_ID
+            BaseUrl = $env:UPDATE_BASE_URL
             # The release script writes beside the repository, in <parent>/.output/companion-winui/standalone
             SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '../.output/companion-winui/standalone')).Path
           }
