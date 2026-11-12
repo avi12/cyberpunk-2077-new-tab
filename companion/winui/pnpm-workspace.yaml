@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+  simple-git-hooks: false
+minimumReleaseAgeExclude:
+  - winui-svelte@0.0.9

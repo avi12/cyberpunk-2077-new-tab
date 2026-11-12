@@ -1,0 +1,56 @@
+{
+  "name": "cyber-journeys-winui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Cyber Journeys, the Edge companion of the Cyberpunk 2077 new tab, as a Node app on winui-svelte",
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node --disable-warning=ExperimentalWarning scripts/build-app.ts",
+    "start": "pnpm build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
+    "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "oxlint --type-aware --fix -c .oxlintrc.fix.json && eslint --fix && oxlint --type-aware && stylelint \"src/**/*.{svelte,css}\" --fix && pnpm check && pnpm fallow",
+    "fallow": "fallow audit --base HEAD",
+    "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
+    "hooks:install": "simple-git-hooks",
+    "lint:staged": "lint-staged"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged"
+  },
+  "dependencies": {
+    "winui-svelte": "^0.0.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "^26.0.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-import-newlines": "^2.0.0",
+    "eslint-plugin-perfectionist": "^5.12.1",
+    "eslint-plugin-svelte": "^3.23.1",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "fallow": "2.103.0",
+    "globals": "^17.13.0",
+    "lint-staged": "^17.6.0",
+    "oxlint": "1.88.0",
+    "oxlint-tsgolint": "^7.0.2004",
+    "postcss": "^8.5.31",
+    "postcss-html": "^1.8.1",
+    "simple-git-hooks": "^2.14.0",
+    "stylelint": "^17.16.0",
+    "stylelint-config-ccb": "^3.32.0",
+    "svelte": "5.56.7",
+    "svelte-check": "^4.7.7",
+    "svelte-eslint-parser": "^1.10.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.2",
+    "vite": "8.3.4"
+  }
+}

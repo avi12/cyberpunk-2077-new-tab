@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "src/main.ts",
+    "src/app/picker-worker.ts",
+    "scripts/build-app.ts",
+    "scripts/package-msix.ts",
+    "test/**/*.test.ts",
+    "eslint.config.js",
+    "svelte.config.js",
+    "test/windows/support/fixture-*.ts"
+  ],
+  "ignoreDependencies": [
+    "oxlint-tsgolint",
+    "postcss-html",
+    "vite",
+    "simple-git-hooks",
+    "lint-staged"
+  ],
+  "ignoreExports": [],
+  "duplicates": {
+    "ignore": []
+  },
+  "health": {
+    "maxCognitive": 30,
+    "maxCrap": 1000
+  }
+}
