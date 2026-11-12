@@ -102,15 +102,19 @@ export class Answer {
     return this;
   }
 
-  /** The framed text: `version` first, then the members, then `isLicensed` in a Store build */
+  /**
+   * The framed text: `version` first (left out for `version: null`, as `read` prints it), then the members,
+   * then `isLicensed` in a Store build
+   */
   toJson({ version = IDENTITY.version, isStoreBuild = IDENTITY.isStoreBuild }: {
-    version?: string;
+    version?: string | null;
     isStoreBuild?: boolean;
   } = {}) {
-    const members = [member({
+    const versionMembers = version === null ? [] : [member({
       name: "version",
       rawJson: JSON.stringify(version)
-    }), ...this.members];
+    })];
+    const members = [...versionMembers, ...this.members];
     if (isStoreBuild) {
       members.push(
         member({
