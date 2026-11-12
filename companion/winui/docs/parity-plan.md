@@ -143,5 +143,5 @@ export function createTrayMenu(context): MenuItem[];                     // defi
 ## Deliberate differences from the C# app
 
 - `uninstall` also removes the `Run` value of an unpackaged build (the C# app left it); a packaged build never wrote one
-- a payload carries `identity.json` and `variant.json` beside the launcher, because a package has no repository around it to read `package.json` from; the standalone variant uses its own two execution aliases
+- a payload carries `identity.json` and `variant.json` beside the launcher, because a package has no repository around it to read `package.json` from; the standalone variant is not an MSIX but a per-user install of `app-x.y.z` folders that updates itself (`docs/standalone.md`)
 - the console check counts a pipe as reachable, so `status | more` prints instead of opening a message box (`fstat` reports a Windows pipe as neither file nor FIFO)
