@@ -1,3 +1,8 @@
+import { fstatSync } from "node:fs";
+
+const STDOUT_DESCRIPTOR = 1;
+const STDERR_DESCRIPTOR = 2;
+
 const MessageKind = {
   INFORMATION: "information",
   ERROR: "error"
@@ -15,8 +20,45 @@ export interface ReportOptions {
   }) => void;
 }
 
+/**
+ * Whether an output descriptor goes somewhere a reader can see: a terminal, a file or a pipe (a redirect). With
+ * nothing handed to the process, as when a window launches it, it is neither, and the words go in a message box
+ */
+export function isDescriptorReachable({ isTerminal, kindOf }: {
+  isTerminal: boolean;
+  kindOf(): {
+    isFile: boolean;
+    isPipe: boolean;
+  } | undefined;
+}) {
+  if (isTerminal) {
+    return true;
+  }
+
+  const kind = kindOf();
+  return kind !== undefined && (kind.isFile || kind.isPipe);
+}
+
+function kindOfDescriptor(descriptor: number) {
+  try {
+    const stats = fstatSync(descriptor);
+    return {
+      isFile: stats.isFile(),
+      isPipe: stats.isFIFO()
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 function hasConsole() {
-  return process.stdout.isTTY === true || process.stderr.isTTY === true;
+  return isDescriptorReachable({
+    isTerminal: process.stdout.isTTY === true,
+    kindOf: () => kindOfDescriptor(STDOUT_DESCRIPTOR)
+  }) || isDescriptorReachable({
+    isTerminal: process.stderr.isTTY === true,
+    kindOf: () => kindOfDescriptor(STDERR_DESCRIPTOR)
+  });
 }
 
 function writeOutReal(text: string) {

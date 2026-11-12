@@ -1,4 +1,4 @@
-import { createReport } from "../../src/setup/report.ts";
+import { createReport, isDescriptorReachable } from "../../src/setup/report.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -82,4 +82,59 @@ test("report does nothing visible by default with no console", () => {
       message: "m"
     });
   });
+});
+
+function reach({ isTerminal, kind }: {
+  isTerminal: boolean;
+  kind: {
+    isFile: boolean;
+    isPipe: boolean;
+  } | undefined;
+}) {
+  return isDescriptorReachable({
+    isTerminal,
+    kindOf: () => kind
+  });
+}
+
+test("an output is reachable when it is a terminal, a file or a pipe, and not when nothing was handed over", () => {
+  assert.equal(
+    reach({
+      isTerminal: true,
+      kind: undefined
+    }), true
+  );
+  assert.equal(
+    reach({
+      isTerminal: false,
+      kind: {
+        isFile: true,
+        isPipe: false
+      }
+    }), true
+  );
+  assert.equal(
+    reach({
+      isTerminal: false,
+      kind: {
+        isFile: false,
+        isPipe: true
+      }
+    }), true
+  );
+  assert.equal(
+    reach({
+      isTerminal: false,
+      kind: {
+        isFile: false,
+        isPipe: false
+      }
+    }), false
+  );
+  assert.equal(
+    reach({
+      isTerminal: false,
+      kind: undefined
+    }), false
+  );
 });
