@@ -263,7 +263,7 @@ export async function startTray(options: TrayOptions) {
 
   if (runtime.canUpdateItself) {
     stopUpdateListening = runtime.onUpdateAvailable(({ version }) => {
-      log.write(`version ${version} is unpacked - restarting into it`);
+      log.write(`version ${version ?? "(unknown)"} is unpacked - restarting into it`);
       runtime.reload();
       quit();
     });
