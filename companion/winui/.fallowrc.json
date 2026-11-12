@@ -8,7 +8,12 @@
     "test/**/*.test.ts",
     "eslint.config.js",
     "svelte.config.js",
-    "test/windows/support/fixture-*.ts"
+    "test/windows/support/fixture-*.ts",
+    "scripts/test-integration.ts",
+    "scripts/parity/run.ts",
+    "scripts/parity/tty-shim.ts",
+    "test/integration/marker-script.ts",
+    "test/integration/tray-child.ts"
   ],
   "ignoreDependencies": [
     "oxlint-tsgolint",

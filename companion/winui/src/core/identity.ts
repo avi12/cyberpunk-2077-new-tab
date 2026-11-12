@@ -24,7 +24,10 @@ const extensionIdentitySchema = z.object({ extensionId: z.string() });
 
 export type IdentityOverride = z.infer<typeof overrideSchema>;
 
-const companionRoot = new URL("../../../", import.meta.url);
+const SOURCE_TO_COMPANION_ROOT = "../../../";
+const BUNDLE_TO_COMPANION_ROOT = "../../";
+const IS_BUNDLED = !import.meta.url.endsWith(".ts");
+const companionRoot = new URL(IS_BUNDLED ? BUNDLE_TO_COMPANION_ROOT : SOURCE_TO_COMPANION_ROOT, import.meta.url);
 
 function readJson({ root, relativePath }: {
   root: URL;
