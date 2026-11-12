@@ -1,0 +1,15 @@
+[package]
+name = "cyber-journeys-launcher"
+version = "0.0.1"
+edition = "2021"
+description = "The executable of the Cyber Journeys MSIX: starts the bundled Node on the app with the same arguments"
+
+[[bin]]
+name = "cyber-journeys"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

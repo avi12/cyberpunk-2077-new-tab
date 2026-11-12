@@ -1,0 +1,4 @@
+# The launcher is the package's executable and must start on a PC without the
+# Visual C++ redistributable, so the C runtime is linked in, not loaded.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
