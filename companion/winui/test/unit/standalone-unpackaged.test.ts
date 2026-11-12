@@ -109,6 +109,11 @@ function trayOptionsFor({ options, events }: {
       reveal: () => undefined
     },
     runtime: {
+      canUpdateItself: false,
+      requestUpdateCheck: () => Promise.resolve(),
+      onUpdateAvailable: () => () => undefined,
+      reload: () => undefined,
+      prune: () => Promise.resolve(),
       installedVersion: () => Promise.resolve(""),
       takeOverFromPackage: () => events.push("takeover"),
       fileExists: () => true,

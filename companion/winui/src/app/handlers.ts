@@ -9,10 +9,12 @@ import { runStatus } from "../cli/status.ts";
 import { runHost } from "../core/host.ts";
 import { IDENTITY } from "../core/identity.ts";
 import { readJourneys } from "../core/journeys.ts";
+import { writeLog } from "../core/log.ts";
 import { createPresence } from "../core/presence.ts";
 import { readTips } from "../core/tips.ts";
 import { launcherPath } from "../setup/context.ts";
 import { perform, readInstall, remove } from "../setup/install.ts";
+import { registerProgram, unregisterProgram } from "../setup/program-entry.ts";
 import { askRegisteredHostVersion } from "../setup/registered-host.ts";
 import { handOver, isInsidePackage } from "../setup/runtime.ts";
 import { launchPickerWindow } from "../window/picker-launch.ts";
@@ -27,6 +29,37 @@ import {
   createStartupPort
 } from "./ports.ts";
 import { runTray } from "./tray-session.ts";
+import { launchState } from "winui-svelte/updater";
+import type { LifecycleHandlers } from "winui-svelte/updater";
+
+const installCommands = {
+  perform(extraExtensionIds: string[]) {
+    const state = perform({ extraExtensionIds });
+    registerProgram();
+    return state;
+  },
+  remove() {
+    remove();
+    unregisterProgram();
+  }
+};
+
+/**
+ * What the launcher asks of the app at an install, an update and an uninstall (`--install`, `--updated`,
+ * `--uninstall`): the same work as the `install` and `uninstall` words, and a refreshed program entry after an update
+ */
+export function createLifecycleHandlers() {
+  const handlers: LifecycleHandlers = {
+    install() {
+      installCommands.perform([]);
+    },
+    updated() {
+      registerProgram();
+    },
+    uninstall: () => installCommands.remove()
+  };
+  return handlers;
+}
 
 /** The real command table: what `Program.cs` mapped each word to */
 export function createHandlers({ output, iconPath, workerPath }: {
@@ -43,10 +76,6 @@ export function createHandlers({ output, iconPath, workerPath }: {
     return "version" in answer ? { version: answer.version } : { error: "error" in answer ? answer.error : "" };
   }
 
-  const installCommands = {
-    perform: (extraExtensionIds: string[]) => perform({ extraExtensionIds }),
-    remove: () => remove()
-  };
   const readPort = {
     journeys: () => readJourneys(""),
     tips: () => readTips("")
@@ -104,6 +133,10 @@ export function createHandlers({ output, iconPath, workerPath }: {
     [COMMAND.tray]() {
       if (isInsidePackage()) {
         return handOver({ presence });
+      }
+
+      if (launchState().isRestarted) {
+        writeLog("started again after an update");
       }
 
       return runTray({

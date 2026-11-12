@@ -23,13 +23,15 @@ function setUp({
   profileCount = 2,
   hasLogFile = true,
   hasFolder = true,
-  installedVersion = "1.0.0"
+  installedVersion = "1.0.0",
+  isSelfUpdating = false
 } = {}) {
   const events: string[] = [];
   const balloons: Balloon[] = [];
   let menu: Parameters<TrayFactory>[0]["menu"] = [];
   let onclick = ignore;
   let onStop = ignore;
+  let notifyUpdate: (details: { version: string }) => void = ignore;
   const profiles: ProfileEntry[] = Array.from({ length: profileCount }, (_, index) => ({
     directory: `P${index}`,
     name: `N${index}`
@@ -77,6 +79,20 @@ function setUp({
       reveal: target => events.push(`reveal:${target}`)
     },
     runtime: {
+      canUpdateItself: isSelfUpdating,
+      requestUpdateCheck() {
+        events.push("check");
+        return Promise.resolve();
+      },
+      onUpdateAvailable(listener) {
+        notifyUpdate = listener;
+        return () => events.push("unlisten");
+      },
+      reload: () => events.push("reload"),
+      prune() {
+        events.push("prune");
+        return Promise.resolve();
+      },
       installedVersion: () => Promise.resolve(installedVersion),
       takeOverFromPackage: () => events.push("takeover"),
       fileExists: () => hasLogFile,
@@ -123,6 +139,7 @@ function setUp({
     pick,
     lines,
     profiles,
+    announceUpdate: (version: string) => notifyUpdate({ version }),
     click: () => onclick(),
     stop: () => onStop()
   };
@@ -287,5 +304,29 @@ describe("the tray", () => {
     const unpackaged = setUp();
     await startTray(unpackaged.options);
     assert.ok(!unpackaged.events.some(event => event.startsWith("schedule")));
+  });
+
+  test("a self-updating app asks the feed on the same schedule and never asks the package", async () => {
+    const setup = setUp({
+      isSelfUpdating: true,
+      installedVersion: "9.9.9"
+    });
+    await startTray(setup.options);
+    assert.ok(setup.events.includes("prune"));
+    assert.ok(setup.events.includes("schedule:120000:21600000"));
+    assert.ok(setup.events.includes("check"));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(!setup.events.includes("takeover"));
+  });
+
+  test("an unpacked update reloads into it and ends this tray", async () => {
+    const setup = setUp({ isSelfUpdating: true });
+    await startTray(setup.options);
+    setup.announceUpdate("2.0.0");
+    const afterStart = setup.events.slice(setup.events.indexOf("log:version 2.0.0 is unpacked - restarting into it"));
+    assert.equal(afterStart[1], "reload");
+    assert.ok(afterStart.includes("remove"));
+    assert.ok(afterStart.includes("quit"));
+    assert.ok(afterStart.includes("unlisten"));
   });
 });

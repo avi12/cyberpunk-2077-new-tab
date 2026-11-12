@@ -1,4 +1,10 @@
-import { IDENTITY_FILE_NAME, VARIANT, VARIANT_FILE_NAME, VARIANTS } from "./variants.ts";
+import {
+  APP_DIRECTORY_ENV,
+  IDENTITY_FILE_NAME,
+  STORE_PACKAGE,
+  VARIANT,
+  VARIANT_FILE_NAME
+} from "./variants.ts";
 import type { Variant } from "./variants.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -12,7 +18,8 @@ const overrideSchema = z.object({
   displayName: z.string().optional(),
   version: z.string().optional(),
   extensionId: z.string().optional(),
-  isStoreBuild: z.boolean().optional()
+  isStoreBuild: z.boolean().optional(),
+  updateFeedUrl: z.string().optional()
 });
 
 const packageSchema = z.object({
@@ -77,7 +84,9 @@ export function loadIdentity({ root = companionRoot, override = {}, variant = VA
     appName: override.appName ?? app?.name ?? "",
     displayName: override.displayName ?? store?.displayName ?? "",
     hostName: "com.avi12.cyber_journeys",
-    hostAlias: VARIANTS[variant].hostAlias,
+    hostAlias: STORE_PACKAGE.hostAlias,
+    variant,
+    updateFeedUrl: override.updateFeedUrl ?? "",
     appDataFolder: "Cyber Journeys",
     hostFolder: "host",
     authorUrl: "https://avi12.com",
@@ -88,7 +97,7 @@ export function loadIdentity({ root = companionRoot, override = {}, variant = VA
 }
 
 function readPayloadIdentity(env: NodeJS.ProcessEnv) {
-  const appDirectory = env["CYBER_JOURNEYS_APP_DIR"];
+  const appDirectory = env[APP_DIRECTORY_ENV];
   const identityFile = appDirectory === undefined ? "" : path.join(appDirectory, IDENTITY_FILE_NAME);
   const isUnpackaged = identityFile.length === 0 || !existsSync(identityFile);
   if (isUnpackaged) {
@@ -113,7 +122,7 @@ function readOverride(env: NodeJS.ProcessEnv) {
 
 /** The variant the build wrote beside the launcher; a run without that file (a dev run) is the store variant */
 export function readVariant(env: NodeJS.ProcessEnv = process.env) {
-  const appDirectory = env["CYBER_JOURNEYS_APP_DIR"];
+  const appDirectory = env[APP_DIRECTORY_ENV];
   const isUnpackaged = appDirectory === undefined || !existsSync(path.join(appDirectory, VARIANT_FILE_NAME));
   if (isUnpackaged) {
     return VARIANT.store;

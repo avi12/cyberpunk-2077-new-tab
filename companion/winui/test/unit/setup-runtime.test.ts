@@ -235,7 +235,7 @@ test("the launcher and the install tree the package set are the executable and t
     env: {
       LOCALAPPDATA: String.raw`C:\Users\x\AppData\Local`,
       CYBER_JOURNEYS_LAUNCHER: launcher,
-      CYBER_JOURNEYS_APP_DIR: tree
+      WINUI_SVELTE_APP_DIR: tree
     }
   });
   assert.equal(context.executablePath, launcher);

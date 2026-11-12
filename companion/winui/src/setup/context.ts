@@ -1,12 +1,12 @@
 import { aliasPath, appDataDirectory, IDENTITY } from "../core/identity.ts";
+import { APP_DIRECTORY_ENV, INSTALL_ROOT_ENV, LAUNCHER_FILE_NAME } from "../core/variants.ts";
 import { createRegistry } from "./registry.ts";
 import type { Registry } from "./registry.ts";
 import * as nodeFs from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 
 const APP_FOLDER = "app";
 const LAUNCHER_ENV = "CYBER_JOURNEYS_LAUNCHER";
-const APP_DIRECTORY_ENV = "CYBER_JOURNEYS_APP_DIR";
 const PACKAGED_APPS_SEGMENT = String.raw`\WindowsApps`;
 
 export type FileSystem = Pick<
@@ -24,10 +24,15 @@ export interface SetupOptions {
 
 /**
  * The executable that is the app: the launcher the package runs (it tells the app where it is through
- * the environment), else the process itself, which is Node in a dev run
+ * the environment), else the process itself, which is Node in a dev run; in a per-user install the launcher
+ * crate names the install root, and the answer is the launcher there, which never moves and starts the newest
  */
 export function launcherPath(env: NodeJS.ProcessEnv = process.env) {
-  return env[LAUNCHER_ENV] ?? process.execPath;
+  const own = env[LAUNCHER_ENV] ?? process.execPath;
+  const installRoot = env[INSTALL_ROOT_ENV];
+  const rootLauncher = installRoot === undefined ? "" : join(installRoot, LAUNCHER_FILE_NAME);
+  const isRootLauncherPresent = rootLauncher.length > 0 && nodeFs.existsSync(rootLauncher);
+  return isRootLauncherPresent ? rootLauncher : own;
 }
 
 export function resolveContext(options: SetupOptions = {}) {
@@ -38,7 +43,7 @@ export function resolveContext(options: SetupOptions = {}) {
   const versionsDirectory = join(appDataDirectory(env), APP_FOLDER);
   const hostDirectory = join(appDataDirectory(env), identity.hostFolder);
   const isInsidePackage = lowerExecutable.includes(PACKAGED_APPS_SEGMENT.toLowerCase());
-  const isInsideCopy = lowerExecutable.startsWith(versionsDirectory.toLowerCase());
+  const isInsideCopy = lowerExecutable.startsWith(`${versionsDirectory.toLowerCase()}${sep}`);
   return {
     env,
     identity,

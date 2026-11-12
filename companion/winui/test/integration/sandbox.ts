@@ -236,6 +236,11 @@ export function createSandbox({ isPackaged = false, existing }: {
   }
 
   const runtimePort: RuntimePort = {
+    canUpdateItself: false,
+    requestUpdateCheck: () => Promise.resolve(),
+    onUpdateAvailable: () => () => undefined,
+    reload: () => undefined,
+    prune: () => Promise.resolve(),
     installedVersion: () => installedVersion(setupOptions),
     takeOverFromPackage: () => takeOverFromPackage(setupOptions),
     fileExists: file => existsSync(file),

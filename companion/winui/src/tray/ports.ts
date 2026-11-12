@@ -59,6 +59,11 @@ export interface ShellPort {
 }
 
 export interface RuntimePort {
+  readonly canUpdateItself: boolean;
+  requestUpdateCheck(): Promise<unknown>;
+  onUpdateAvailable(listener: (details: { version: string }) => void): () => void;
+  reload(): void;
+  prune(): Promise<void>;
   installedVersion(): Promise<string>;
   takeOverFromPackage(): void;
   fileExists(path: string): boolean;

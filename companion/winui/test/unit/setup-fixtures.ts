@@ -14,7 +14,9 @@ export const TEST_IDENTITY: typeof IDENTITY = {
   authorUrl: "https://avi12.com",
   version: "1.2.3",
   extensionId: "abcdefghijklmnopabcdefghijklmnop",
-  isStoreBuild: false
+  isStoreBuild: false,
+  variant: "store",
+  updateFeedUrl: ""
 };
 
 export function createMemoryRegistry() {

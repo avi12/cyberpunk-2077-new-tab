@@ -5,6 +5,7 @@
     "src/app/picker-worker.ts",
     "scripts/build-app.ts",
     "scripts/package-msix.ts",
+    "scripts/release-standalone.ts",
     "test/**/*.test.ts",
     "eslint.config.js",
     "svelte.config.js",

@@ -102,6 +102,7 @@ export async function startTray(options: TrayOptions) {
 
   let tray: TrayHandle | undefined = undefined;
   let updateTimer: Scheduled | undefined = undefined;
+  let stopUpdateListening: (() => void) | undefined = undefined;
   let profileWatch: { close(): void } | undefined = undefined;
   let isStopRequested = false;
   let isQuit = false;
@@ -125,6 +126,7 @@ export async function startTray(options: TrayOptions) {
 
     isQuit = true;
     updateTimer?.stop();
+    stopUpdateListening?.();
     profileWatch?.close();
     presence.release();
     tray?.remove();
@@ -203,6 +205,13 @@ export async function startTray(options: TrayOptions) {
   }
 
   function checkForUpdate() {
+    if (runtime.canUpdateItself) {
+      void runtime.requestUpdateCheck().catch((error: unknown) => {
+        log.write(`update check failed - ${error instanceof Error ? error.message : String(error)}`);
+      });
+      return;
+    }
+
     void runtime.installedVersion().then(installed => {
       const isUpdated = installed.length > 0 && installed !== identity.version;
       if (isUpdated) {
@@ -252,7 +261,17 @@ export async function startTray(options: TrayOptions) {
     });
   }
 
-  if (install.read().isPackaged) {
+  if (runtime.canUpdateItself) {
+    stopUpdateListening = runtime.onUpdateAvailable(({ version }) => {
+      log.write(`version ${version} is unpacked - restarting into it`);
+      runtime.reload();
+      quit();
+    });
+    void runtime.prune();
+  }
+
+  const isUpdateCheckWanted = install.read().isPackaged || runtime.canUpdateItself;
+  if (isUpdateCheckWanted) {
     updateTimer = scheduler.repeat({
       firstMilliseconds: FIRST_UPDATE_CHECK_MILLISECONDS,
       everyMilliseconds: UPDATE_CHECK_MILLISECONDS,

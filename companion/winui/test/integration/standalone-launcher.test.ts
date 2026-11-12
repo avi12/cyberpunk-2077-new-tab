@@ -1,11 +1,17 @@
 import { IDENTITY } from "../../src/core/identity.ts";
 import { frame } from "../../src/core/native-message.ts";
-import { VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
+import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
 import { EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -20,8 +26,10 @@ const COMMAND_TIMEOUT_MILLISECONDS = 60_000;
 const STAGE_TIMEOUT_MILLISECONDS = 300_000;
 const FRAME_HEADER_BYTES = 4;
 
-const LAUNCHER = path.join(STAGE, "cyber-journeys.exe");
 let root = "";
+let installRoot = "";
+let versionFolder = "";
+let launcher = "";
 let environment: NodeJS.ProcessEnv = {};
 
 function deleteSubtree() {
@@ -33,12 +41,13 @@ function deleteSubtree() {
 }
 
 function launch(args: string[]) {
-  return spawnSync(path.join(STAGE, "runtime", "node.exe"), [...NODE_FLAGS, path.join(STAGE, "dist-app", "main.js"), ...args], {
+  return spawnSync(path.join(versionFolder, "runtime", "node.exe"), [...NODE_FLAGS, path.join(versionFolder, "dist-app", "main.js"), ...args], {
     env: {
       ...environment,
 
-      CYBER_JOURNEYS_APP_DIR: STAGE,
-      CYBER_JOURNEYS_LAUNCHER: LAUNCHER
+      WINUI_SVELTE_APP_DIR: versionFolder,
+      WINUI_SVELTE_INSTALL_ROOT: installRoot,
+      CYBER_JOURNEYS_LAUNCHER: path.join(versionFolder, LAUNCHER_FILE_NAME)
     },
     encoding: "utf8",
     timeout: COMMAND_TIMEOUT_MILLISECONDS,
@@ -51,7 +60,7 @@ function askHost(request: string) {
     stdout: Buffer;
     code: number | null;
   }>((resolve, reject) => {
-    const child = spawn(LAUNCHER, [`chrome-extension://${IDENTITY.extensionId}/`], {
+    const child = spawn(launcher, [`chrome-extension://${IDENTITY.extensionId}/`], {
       env: environment,
       windowsHide: true
     });
@@ -67,12 +76,11 @@ function askHost(request: string) {
   });
 }
 
-describe("the standalone variant through the built launcher, in a sandbox", () => {
+describe("the standalone variant installed per user, through the root launcher, in a sandbox", () => {
   before(() => {
     execFileSync(process.execPath, [
       ...NODE_FLAGS,
-      "scripts/package-msix.ts",
-      "--variant=standalone",
+      "scripts/release-standalone.ts",
       "--skip-build",
       "--stage-only"
     ], {
@@ -81,6 +89,11 @@ describe("the standalone variant through the built launcher, in a sandbox", () =
       timeout: STAGE_TIMEOUT_MILLISECONDS
     });
     root = mkdtempSync(path.join(tmpdir(), "cyber-standalone-it-"));
+    installRoot = path.join(root, "local", IDENTITY.appDataFolder);
+    versionFolder = path.join(installRoot, `app-${IDENTITY.version}`);
+    launcher = path.join(installRoot, LAUNCHER_FILE_NAME);
+    cpSync(STAGE, versionFolder, { recursive: true });
+    cpSync(path.join(STAGE, LAUNCHER_FILE_NAME), launcher);
     environment = {
       ...process.env,
       LOCALAPPDATA: path.join(root, "local"),
@@ -101,7 +114,7 @@ describe("the standalone variant through the built launcher, in a sandbox", () =
     assert.deepEqual(JSON.parse(readFileSync(path.join(STAGE, VARIANT_FILE_NAME), "utf8")), { variant: VARIANT.standalone });
     assert.ok(existsSync(path.join(STAGE, "runtime", "node.exe")));
     assert.ok(existsSync(path.join(STAGE, "dist-app", "main.js")));
-    assert.equal(existsSync(path.join(STAGE, "AppxManifest.xml")), true);
+    assert.equal(existsSync(path.join(STAGE, "AppxManifest.xml")), false, "a standalone payload is not a package");
   });
 
   test("install, the host and uninstall work from the staged folder", async () => {
@@ -110,7 +123,7 @@ describe("the standalone variant through the built launcher, in a sandbox", () =
 
     const manifestPath = path.join(root, "local", IDENTITY.appDataFolder, IDENTITY.hostFolder, `${IDENTITY.hostName}.json`);
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    assert.equal(manifest.path, LAUNCHER, "Edge would spawn the launcher, not node.exe");
+    assert.equal(manifest.path, launcher, "Edge would spawn the root launcher, which never moves, not the one in a version folder");
     assert.match(
       queryRegistry({
         keyPrefix: KEY_PREFIX,
@@ -125,6 +138,7 @@ describe("the standalone variant through the built launcher, in a sandbox", () =
     const length = answer.stdout.readUInt32LE(0);
     assert.equal(answer.stdout.length, FRAME_HEADER_BYTES + length, "stdout holds one frame and nothing else");
     const body = JSON.parse(answer.stdout.subarray(FRAME_HEADER_BYTES).toString("utf8"));
+    assert.equal(answer.stdout.length > 0, true, "the root launcher forwarded to the newest version folder");
     assert.equal(body.ok, true);
     assert.equal(body.version, IDENTITY.version);
 
