@@ -1,4 +1,5 @@
 import { fstatSync } from "node:fs";
+import { Socket } from "node:net";
 
 const STDOUT_DESCRIPTOR = 1;
 const STDERR_DESCRIPTOR = 2;
@@ -39,12 +40,18 @@ export function isDescriptorReachable({ isTerminal, kindOf }: {
   return kind !== undefined && (kind.isFile || kind.isPipe);
 }
 
+/** On Windows `fstat` reports a pipe as neither a file nor a FIFO, but Node gives a pipe a `Socket` for its stream */
+function isPipeStream(descriptor: number) {
+  const stream = descriptor === STDOUT_DESCRIPTOR ? process.stdout : process.stderr;
+  return stream instanceof Socket;
+}
+
 function kindOfDescriptor(descriptor: number) {
   try {
     const stats = fstatSync(descriptor);
     return {
       isFile: stats.isFile(),
-      isPipe: stats.isFIFO()
+      isPipe: stats.isFIFO() || isPipeStream(descriptor)
     };
   } catch {
     return undefined;

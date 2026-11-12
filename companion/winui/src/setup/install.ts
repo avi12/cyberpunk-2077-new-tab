@@ -1,6 +1,7 @@
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { hostEntryIn, writeHostManifest } from "./host-manifest.ts";
+import { setStartWithWindows } from "./startup.ts";
 
 export interface InstallState {
   readonly isInstalled: boolean;
@@ -93,7 +94,10 @@ export function tryPerform(options: InstallOptions = {}) {
   }
 }
 
-/** Removes Edge's key and the manifest, and nothing else; both already gone is fine */
+/**
+ * Removes Edge's key and the manifest, and an unpackaged build's login entry (a deliberate difference from the C# app,
+ * which left it); both already gone is fine
+ */
 export function remove(options: SetupOptions = {}) {
   const context = resolveContext(options);
   context.registry.deleteKey(context.nativeMessagingKey);
@@ -101,4 +105,6 @@ export function remove(options: SetupOptions = {}) {
   if (context.fs.existsSync(context.manifestPath)) {
     context.fs.rmSync(context.manifestPath);
   }
+
+  setStartWithWindows(false, options);
 }

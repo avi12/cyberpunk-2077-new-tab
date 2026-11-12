@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { IDENTITY_FILE_NAME, VARIANT, VARIANT_FILE_NAME, VARIANTS } from "./variants.ts";
+import type { Variant } from "./variants.ts";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
@@ -17,6 +19,8 @@ const packageSchema = z.object({
   name: z.string(),
   version: z.string()
 });
+
+const variantSchema = z.object({ variant: z.enum([VARIANT.store, VARIANT.standalone]) });
 
 const storeIdentitySchema = z.object({ displayName: z.string() });
 
@@ -40,9 +44,10 @@ function readJson({ root, relativePath }: {
  * Builds the identity from the repository files; `override` supplies any member a packaged build
  * embeds instead, and a member that is overridden is not read from disk
  */
-export function loadIdentity({ root = companionRoot, override = {} }: {
+export function loadIdentity({ root = companionRoot, override = {}, variant = VARIANT.store }: {
   root?: URL;
   override?: IdentityOverride;
+  variant?: Variant;
 } = {}) {
   const hasAppIdentity = override.appName !== undefined && override.version !== undefined;
   const app = hasAppIdentity ? undefined : packageSchema.parse(
@@ -72,7 +77,7 @@ export function loadIdentity({ root = companionRoot, override = {} }: {
     appName: override.appName ?? app?.name ?? "",
     displayName: override.displayName ?? store?.displayName ?? "",
     hostName: "com.avi12.cyber_journeys",
-    hostAlias: "cyber-journeys-host.exe",
+    hostAlias: VARIANTS[variant].hostAlias,
     appDataFolder: "Cyber Journeys",
     hostFolder: "host",
     authorUrl: "https://avi12.com",
@@ -82,17 +87,45 @@ export function loadIdentity({ root = companionRoot, override = {} }: {
   };
 }
 
+function readPayloadIdentity(env: NodeJS.ProcessEnv) {
+  const appDirectory = env["CYBER_JOURNEYS_APP_DIR"];
+  const identityFile = appDirectory === undefined ? "" : path.join(appDirectory, IDENTITY_FILE_NAME);
+  const isUnpackaged = identityFile.length === 0 || !existsSync(identityFile);
+  if (isUnpackaged) {
+    return {};
+  }
+
+  return overrideSchema.parse(JSON.parse(readFileSync(identityFile, "utf8")));
+}
+
 function readOverride(env: NodeJS.ProcessEnv) {
   const text = env[IDENTITY_OVERRIDE_VARIABLE];
   const isTextIsMissing = text === undefined;
   if (isTextIsMissing) {
-    return {};
+    return readPayloadIdentity(env);
   }
 
-  return overrideSchema.parse(JSON.parse(text));
+  return {
+    ...readPayloadIdentity(env),
+    ...overrideSchema.parse(JSON.parse(text))
+  };
 }
 
-export const IDENTITY = loadIdentity({ override: readOverride(process.env) });
+/** The variant the build wrote beside the launcher; a run without that file (a dev run) is the store variant */
+export function readVariant(env: NodeJS.ProcessEnv = process.env) {
+  const appDirectory = env["CYBER_JOURNEYS_APP_DIR"];
+  const isUnpackaged = appDirectory === undefined || !existsSync(path.join(appDirectory, VARIANT_FILE_NAME));
+  if (isUnpackaged) {
+    return VARIANT.store;
+  }
+
+  return variantSchema.parse(JSON.parse(readFileSync(path.join(appDirectory, VARIANT_FILE_NAME), "utf8"))).variant;
+}
+
+export const IDENTITY = loadIdentity({
+  override: readOverride(process.env),
+  variant: readVariant()
+});
 
 export function localAppData(env: NodeJS.ProcessEnv = process.env) {
   return env["LOCALAPPDATA"] ?? path.join(homedir(), "AppData", "Local");
