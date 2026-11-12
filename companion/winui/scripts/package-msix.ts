@@ -1,62 +1,64 @@
 /**
- * Builds the MSIX of Cyber Journeys on winui-svelte
+ * Builds the MSIX of Cyber Journeys on winui-svelte, in one of its two variants
  *
  *   node scripts/package-msix.ts               build, stage, pack unsigned (what the Store wants)
  *   node scripts/package-msix.ts --sign        ...and sign with a self-signed certificate
  *   node scripts/package-msix.ts --register    ...or register the staged files in place (Developer Mode)
  *   node scripts/package-msix.ts --skip-build  reuse the launcher and dist-app already built
+ *   node scripts/package-msix.ts --stage-only  stage and stop (no pack, sign or register)
+ *
+ *   node scripts/package-msix.ts --variant=standalone [--base-url=<where the files are hosted>]
+ *     the sideloadable build: its own identity and aliases, always signed with the CN=avi12 certificate this script
+ *     mints in Cert:\CurrentUser\My, written to `.output/companion-winui/standalone` with the `.cer`, the install
+ *     script and the `.appinstaller`; it is never registered, installed or trusted on this machine
  *
  * The stage is the install tree the hand-over copies to `%LOCALAPPDATA%\Cyber Journeys\app\<version>`:
- * the launcher, `runtime\node.exe`, `dist-app\`, `assets\`; everything lands in `.output/companion-winui`
+ * the launcher, `runtime\node.exe`, `dist-app\`, `assets\` and `variant.json`; the Store build lands in
+ * `.output/companion-winui`
  * Nothing is signed, registered or installed unless the flag says so
  */
 import { buildManifest, packageVersion, readManifestValues } from "../package/manifest.ts";
+import { VARIANT, VARIANTS } from "../src/core/variants.ts";
+import type { Variant } from "../src/core/variants.ts";
+import { build, run, stagePayload, OUTPUT_DIRECTORY as STORE_OUTPUT_DIRECTORY } from "./payload.ts";
+import {
+  APP_INSTALLER_NAME,
+  buildAppInstaller,
+  buildInstallScript,
+  DEFAULT_BASE_URL,
+  INSTALL_SCRIPT_NAME
+} from "./standalone-files.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
-  rmSync,
   statSync,
   writeFileSync
 } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
-const WINUI_DIRECTORY = fileURLToPath(new URL("../", import.meta.url));
-const COMPANION_DIRECTORY = join(WINUI_DIRECTORY, "..");
-const OUTPUT_DIRECTORY = join(COMPANION_DIRECTORY, "..", ".output", "companion-winui");
-const STAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "stage");
-const LAUNCHER_DIRECTORY = join(WINUI_DIRECTORY, "src-tauri", "launcher");
-const LAUNCHER_BUILT = join(LAUNCHER_DIRECTORY, "target", "release", "cyber-journeys.exe");
-const BUNDLE_DIRECTORY = join(WINUI_DIRECTORY, "dist-app");
 const SDK_BIN = String.raw`C:\Program Files (x86)\Windows Kits\10\bin`;
 const DEPENDENCY_NAME = "Microsoft.WindowsAppRuntime.2";
 
-/** Raise both together: the hash is node-v<version>-win-x64.zip's line in https://nodejs.org/dist/v<version>/SHASUMS256.txt */
-const NODE_VERSION = "26.13.0";
-const NODE_ZIP_SHA256 = "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a";
-const NODE_CACHE = join(process.env["LOCALAPPDATA"] ?? "", "cyber-journeys", "node-cache", `v${NODE_VERSION}`);
-
 const flags = new Set(process.argv.slice(2));
-const values = readManifestValues();
-const PACKAGE_VERSION = packageVersion(values.version);
-const MSIX_PATH = join(OUTPUT_DIRECTORY, `${values.name}_${PACKAGE_VERSION}_x64.msix`);
 
-function run({ file, args, cwd }: {
-  file: string;
-  args: string[];
-  cwd?: string;
-}) {
-  return execFileSync(file, args, {
-    stdio: "inherit",
-    ...(cwd === undefined ? {} : { cwd })
-  });
+function optionOf(name: string) {
+  return process.argv.slice(2).find(argument => argument.startsWith(`--${name}=`))?.slice(`--${name}=`.length);
 }
+
+const VARIANT_BUILT: Variant = optionOf("variant") === VARIANT.standalone ? VARIANT.standalone : VARIANT.store;
+const IS_STANDALONE = VARIANT_BUILT === VARIANT.standalone;
+const OUTPUT_DIRECTORY = IS_STANDALONE ? join(STORE_OUTPUT_DIRECTORY, "standalone") : STORE_OUTPUT_DIRECTORY;
+const STAGE_DIRECTORY = join(STORE_OUTPUT_DIRECTORY, IS_STANDALONE ? "stage-standalone" : "stage");
+const values = readManifestValues(VARIANT_BUILT);
+const PACKAGE_VERSION = packageVersion(values.version);
+const MSIX_NAME = `${values.name}_${PACKAGE_VERSION}_x64.msix`;
+const MSIX_PATH = join(OUTPUT_DIRECTORY, MSIX_NAME);
+const CERTIFICATE_NAME = `${values.name}.cer`;
 
 function powershell(script: string) {
   return execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8" }).trim();
@@ -76,84 +78,11 @@ function sdkTool(tool: string) {
   return newest;
 }
 
-async function pinnedNode() {
-  const nodePath = join(NODE_CACHE, "node.exe");
-  if (existsSync(nodePath)) {
-    return nodePath;
-  }
-
-  mkdirSync(NODE_CACHE, { recursive: true });
-  const zipName = `node-v${NODE_VERSION}-win-x64.zip`;
-  const response = await fetch(`https://nodejs.org/dist/v${NODE_VERSION}/${zipName}`);
-  if (!response.ok) {
-    throw new Error(`${zipName}: HTTP ${response.status}`);
-  }
-
-  const zip = Buffer.from(await response.arrayBuffer());
-  const actual = createHash("sha256").update(zip).digest("hex");
-  const isHashWrong = actual !== NODE_ZIP_SHA256;
-  if (isHashWrong) {
-    throw new Error(`${zipName} hashes to ${actual}, expected ${NODE_ZIP_SHA256}`);
-  }
-
-  const zipPath = join(NODE_CACHE, zipName);
-  const extractDirectory = join(NODE_CACHE, "extract");
-  writeFileSync(zipPath, zip);
-  mkdirSync(extractDirectory, { recursive: true });
-  run({
-    file: join(process.env["SystemRoot"] ?? String.raw`C:\Windows`, "System32", "tar.exe"),
-    args: ["-xf", zipPath, "-C", extractDirectory]
-  });
-  cpSync(join(extractDirectory, `node-v${NODE_VERSION}-win-x64`, "node.exe"), nodePath);
-  rmSync(zipPath, { force: true });
-  rmSync(extractDirectory, {
-    recursive: true,
-    force: true
-  });
-  return nodePath;
-}
-
-function build() {
-  run({
-    file: "cargo",
-    args: ["build", "--release"],
-    cwd: LAUNCHER_DIRECTORY
-  });
-  run({
-    file: process.execPath,
-    args: ["scripts/build-app.ts"],
-    cwd: WINUI_DIRECTORY
-  });
-}
-
-/** The tile and Store images come from the C# build's own renderer, the one source of the logo files */
-function writeStoreImages(directory: string) {
-  const assetsModule = pathToFileURL(join(COMPANION_DIRECTORY, "packaging", "assets.mjs")).href;
-  run({
-    file: process.execPath,
-    args: ["-e", `import(${JSON.stringify(assetsModule)}).then(module => module.writeAssets(${JSON.stringify(directory)}))`]
-  });
-}
-
 async function stage() {
-  const isBundleBuilt = existsSync(join(BUNDLE_DIRECTORY, "main.js"));
-  const isLauncherBuilt = existsSync(LAUNCHER_BUILT);
-  const isIncomplete = !isLauncherBuilt || !isBundleBuilt;
-  if (isIncomplete) {
-    throw new Error("the launcher or dist-app\\main.js is missing: run without --skip-build");
-  }
-
-  const node = await pinnedNode();
-  rmSync(STAGE_DIRECTORY, {
-    recursive: true,
-    force: true
+  await stagePayload({
+    directory: STAGE_DIRECTORY,
+    variant: VARIANT_BUILT
   });
-  mkdirSync(join(STAGE_DIRECTORY, "runtime"), { recursive: true });
-  cpSync(LAUNCHER_BUILT, join(STAGE_DIRECTORY, "cyber-journeys.exe"));
-  cpSync(node, join(STAGE_DIRECTORY, "runtime", "node.exe"));
-  cpSync(BUNDLE_DIRECTORY, join(STAGE_DIRECTORY, "dist-app"), { recursive: true });
-  cpSync(join(WINUI_DIRECTORY, "assets"), join(STAGE_DIRECTORY, "assets"), { recursive: true });
-  writeStoreImages(join(STAGE_DIRECTORY, "assets"));
   const manifest = buildManifest(values);
   if (!manifest.includes(`<PackageDependency Name="${DEPENDENCY_NAME}"`)) {
     throw new Error(`AppxManifest.xml must declare the ${DEPENDENCY_NAME} PackageDependency: the runtime is not bundled`);
@@ -172,7 +101,7 @@ function pack() {
   console.log(`packed ${MSIX_PATH} (${statSync(MSIX_PATH).size} bytes, sha256 ${hash})`);
 }
 
-/** Only on --sign: a self-signed certificate for a sideload; Partner Center re-signs the upload */
+/** On --sign and always for the standalone variant: a self-signed sideload certificate */
 function sign() {
   const thumbprint = powershell(
     `
@@ -190,10 +119,37 @@ function sign() {
     file: sdkTool("signtool"),
     args: ["sign", "/fd", "SHA256", "/sha1", thumbprint, MSIX_PATH]
   });
-  const certificatePath = join(OUTPUT_DIRECTORY, `${values.name}.cer`);
+  const certificatePath = join(OUTPUT_DIRECTORY, CERTIFICATE_NAME);
   powershell(`Export-Certificate -Cert 'Cert:\\CurrentUser\\My\\${thumbprint}' -FilePath '${certificatePath}' | Out-Null`);
-  console.log(`signed with ${thumbprint}; trust it once from an elevated prompt:`);
-  console.log(`  certutil -addstore -f TrustedPeople "${certificatePath}"`);
+  console.log(`signed with ${thumbprint}; the certificate is ${certificatePath}`);
+}
+
+/** The standalone variant's siblings of the `.msix`; nothing here touches this machine's trust or packages */
+function writeStandaloneFiles() {
+  const baseUrl = optionOf("base-url") ?? DEFAULT_BASE_URL;
+  writeFileSync(
+    join(OUTPUT_DIRECTORY, APP_INSTALLER_NAME),
+    buildAppInstaller({
+      baseUrl,
+      name: values.name,
+      publisher: values.publisher,
+      version: PACKAGE_VERSION,
+      msixName: MSIX_NAME
+    }),
+    "utf8"
+  );
+  writeFileSync(
+    join(OUTPUT_DIRECTORY, INSTALL_SCRIPT_NAME),
+    buildInstallScript({
+      certificateName: CERTIFICATE_NAME,
+      msixName: MSIX_NAME,
+      alias: VARIANTS.standalone.trayAlias
+    }),
+    "utf8"
+  );
+  for (const file of [MSIX_NAME, CERTIFICATE_NAME, INSTALL_SCRIPT_NAME, APP_INSTALLER_NAME]) {
+    console.log(`${file}: ${statSync(join(OUTPUT_DIRECTORY, file)).size} bytes`);
+  }
 }
 
 /** Only on --register: Developer Mode's way of running the staged layout unsigned */
@@ -209,18 +165,33 @@ function register() {
 
 mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
 
+const IS_REGISTER_WANTED = flags.has("--register");
+const IS_REFUSED = IS_REGISTER_WANTED && IS_STANDALONE;
+if (IS_REFUSED) {
+  throw new Error("the standalone variant is never registered by the build: install the files on the target machine");
+}
+
 if (!flags.has("--skip-build")) {
   build();
 }
 
 await stage();
 
-if (flags.has("--register")) {
+if (flags.has("--stage-only")) {
+  process.exit(0);
+}
+
+if (IS_REGISTER_WANTED) {
   register();
 } else {
   pack();
 
-  if (flags.has("--sign")) {
+  const isSignWanted = flags.has("--sign") || IS_STANDALONE;
+  if (isSignWanted) {
     sign();
+  }
+
+  if (IS_STANDALONE) {
+    writeStandaloneFiles();
   }
 }

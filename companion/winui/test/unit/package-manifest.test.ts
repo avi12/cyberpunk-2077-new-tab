@@ -1,9 +1,12 @@
 import { buildManifest, packageVersion } from "../../package/manifest.ts";
+import { readManifestValues, STANDALONE_PUBLISHER } from "../../package/manifest.ts";
 import type { ManifestValues } from "../../package/manifest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const VALUES: ManifestValues = {
+  trayAlias: "cyber-journeys-tray.exe",
+  hostAlias: "cyber-journeys-host.exe",
   name: "avi12.CyberpunkJourneys",
   publisher: "CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2",
   publisherDisplayName: "avi12",
@@ -169,4 +172,51 @@ test("a missing value is refused", () => {
 
 test("the real values fill every placeholder", () => {
   assert.doesNotMatch(buildManifest(), /\{\{/);
+});
+
+test("the store values are the Store listing's own", () => {
+  const values = readManifestValues();
+  assert.equal(values.name, "avi12.CyberpunkJourneys");
+  assert.equal(values.publisher, "CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2");
+  assert.deepEqual([values.trayAlias, values.hostAlias], ["cyber-journeys-tray.exe", "cyber-journeys-host.exe"]);
+});
+
+const STANDALONE = readManifestValues("standalone");
+const STANDALONE_XML = buildManifest(STANDALONE);
+const standalone = parse(STANDALONE_XML);
+
+function standaloneOnly(tag: string) {
+  const [first, ...others] = descendants(standalone).filter(node => node.tag === tag);
+  assert.ok(first, `${tag} exists`);
+  assert.equal(others.length, 0);
+  return first;
+}
+
+test("the standalone identity is distinct, signed as CN=avi12 and never the Store's publisher", () => {
+  const identity = standaloneOnly("Identity");
+  assert.equal(identity.attributes.get("Name"), "avi12.CyberpunkJourneys.Standalone");
+  assert.equal(identity.attributes.get("Publisher"), STANDALONE_PUBLISHER);
+  assert.equal(STANDALONE_PUBLISHER, "CN=avi12");
+  assert.equal(standaloneOnly("DisplayName").text, "Cyber Journeys (standalone)");
+  assert.doesNotMatch(STANDALONE_XML, /D2BFC8D1/u);
+});
+
+test("the standalone aliases differ from the Store's", () => {
+  assert.deepEqual(
+    descendants(standalone).filter(node => node.tag === "uap5:ExecutionAlias").map(node => node.attributes.get("Alias")),
+    ["cyber-journeys-standalone-tray.exe", "cyber-journeys-standalone-host.exe"]
+  );
+});
+
+test("everything else is the Store manifest: startup task, virtualization, capabilities, dependency", () => {
+  const storeValues = readManifestValues();
+  const storeXml = buildManifest(storeValues);
+  const swapped = storeXml
+    .replaceAll(storeValues.name, STANDALONE.name)
+    .replaceAll(storeValues.publisher, STANDALONE.publisher)
+    .replaceAll(`>${storeValues.displayName}<`, `>${STANDALONE.displayName}<`)
+    .replaceAll(`DisplayName="${storeValues.displayName}"`, `DisplayName="${STANDALONE.displayName}"`)
+    .replaceAll(storeValues.trayAlias, STANDALONE.trayAlias)
+    .replaceAll(storeValues.hostAlias, STANDALONE.hostAlias);
+  assert.equal(swapped, STANDALONE_XML);
 });

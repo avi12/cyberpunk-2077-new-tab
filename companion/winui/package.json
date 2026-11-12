@@ -18,6 +18,7 @@
     "lint": "oxlint --type-aware --fix -c .oxlintrc.fix.json && eslint --fix && oxlint --type-aware && stylelint \"src/**/*.{svelte,css}\" --fix && pnpm check && pnpm fallow",
     "fallow": "fallow audit --base HEAD",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
+    "package:standalone": "node --disable-warning=ExperimentalWarning scripts/package-msix.ts --variant=standalone",
     "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
     "hooks:install": "simple-git-hooks",
     "lint:staged": "lint-staged"
