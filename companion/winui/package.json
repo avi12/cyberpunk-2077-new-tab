@@ -27,7 +27,7 @@
     "pre-commit": "pnpm exec lint-staged"
   },
   "dependencies": {
-    "winui-svelte": "^0.0.13",
+    "winui-svelte": "^0.0.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
