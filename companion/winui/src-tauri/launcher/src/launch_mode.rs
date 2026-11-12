@@ -33,7 +33,10 @@ mod tests {
 
     #[test]
     fn an_extension_origin_is_a_host_launch() {
-        assert!(is_host_launch(&strings(&["chrome-extension://abc/", "--parent-window=0"])));
+        assert!(is_host_launch(&strings(&[
+            "chrome-extension://abc/",
+            "--parent-window=0"
+        ])));
     }
 
     #[test]
