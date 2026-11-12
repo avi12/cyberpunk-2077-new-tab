@@ -139,3 +139,9 @@ export function createTrayMenu(context): MenuItem[];                     // defi
 ## Order
 
 1. Audits (done). 2. Wave 1: core, setup, tray and picker in parallel. 3. Wave 2: `main.ts`, CLI texts and integration; packaging (launcher, manifest, Node pin, hand-over); a parity check that runs both builds on the same inputs and diffs `read`, `read-tips`, `status` and the host answers. 4. Real-machine checklist for what only Avi's desktop can confirm (registry virtualization from a packaged `node.exe`, the Store, the startup task, Edge spawning the host through the alias)
+
+## Deliberate differences from the C# app
+
+- `uninstall` also removes the `Run` value of an unpackaged build (the C# app left it); a packaged build never wrote one
+- a payload carries `identity.json` and `variant.json` beside the launcher, because a package has no repository around it to read `package.json` from; the standalone variant uses its own two execution aliases
+- the console check counts a pipe as reachable, so `status | more` prints instead of opening a message box (`fstat` reports a Windows pipe as neither file nor FIFO)

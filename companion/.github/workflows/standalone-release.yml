@@ -1,0 +1,110 @@
+name: Standalone release
+
+# Builds the standalone MSIX, signs it, and publishes it to the unlisted update
+# feed on Firebase Hosting. Setup and rollback: winui/docs/standalone-updates.md
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      allow_older:
+        description: "Re-deploy a version that is not newer than the live one (rollback of the feed)"
+        type: boolean
+        default: false
+
+# Run it from a tag ("Use workflow from: Tag vX.Y.Z"): Google refuses any other ref
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: standalone-release
+  cancel-in-progress: false
+
+env:
+  APP: journeys
+  UPDATE_SITE: ${{ vars.UPDATE_SITE }}
+  UPDATE_TOKEN: ${{ vars.UPDATE_TOKEN }}
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Mask the feed token and require a tag
+        run: |
+          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_SITE) { throw 'Set the UPDATE_SITE and UPDATE_TOKEN repository variables' }
+          Write-Host "::add-mask::$env:UPDATE_TOKEN"
+          if ($env:GITHUB_REF -notmatch '^refs/tags/v') { throw "Run from a v* tag, not $env:GITHUB_REF" }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: winui/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: winui/pnpm-lock.yaml
+
+      - name: The tag matches the package version
+        run: |
+          $version = (Get-Content winui/package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match package.json version $version" }
+
+      - name: Import the signing certificate
+        env:
+          PFX_BASE64: ${{ secrets.STANDALONE_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.STANDALONE_PFX_PASSWORD }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'standalone.pfx'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
+          try {
+            $imported = Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force)
+          } finally {
+            Remove-Item $path -Force
+          }
+          $certificate = $imported | Select-Object -First 1
+          # The publisher is baked into every installed copy: it must never change
+          if ($certificate.Subject -ne 'CN=avi12') { throw "Certificate subject is '$($certificate.Subject)', expected CN=avi12" }
+          if (-not $certificate.HasPrivateKey) { throw 'The PFX has no private key' }
+          if ($certificate.NotAfter -lt (Get-Date).AddDays(30)) { throw "The certificate expires $($certificate.NotAfter): mint a new one deliberately (winui/docs/standalone-updates.md)" }
+          Write-Host "certificate $($certificate.Thumbprint), valid to $($certificate.NotAfter.ToString('yyyy-MM-dd'))"
+
+      - name: Install
+        working-directory: winui
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and sign the standalone MSIX
+        working-directory: winui
+        run: pnpm package:standalone "--base-url=https://$env:UPDATE_SITE.web.app/$env:UPDATE_TOKEN/$env:APP"
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Check, deploy and verify the feed
+        env:
+          ALLOW_OLDER: ${{ inputs.allow_older }}
+        run: |
+          $arguments = @{
+            App = $env:APP
+            Site = $env:UPDATE_SITE
+            Token = $env:UPDATE_TOKEN
+            ProjectId = $env:GCP_PROJECT_ID
+            # The package script writes beside the repository, in <parent>/.output/companion-winui/standalone
+            SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '../.output/companion-winui/standalone')).Path
+          }
+          if ($env:ALLOW_OLDER -eq 'true') { $arguments.AllowDowngrade = $true }
+          ./winui/infra/gcp/deploy.ps1 @arguments
