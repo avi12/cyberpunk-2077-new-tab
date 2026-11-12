@@ -93,7 +93,9 @@ build with a feed, `Runtime.requestUpdateCheck()` of
 - `Install-CyberJourneys.ps1`, which names `<base-url>/releases.json`
 
 The version is the one in `companion/package.json`; the app reads the feed
-address from `identity.json`, which the build writes into every payload
+address from `identity.json`, which the build writes into every payload; the
+feed is a Cloud Storage bucket served by a Cloud Run service, one region and
+no CDN (`standalone-updates.md`)
 
 # Real-machine checklist
 
