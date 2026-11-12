@@ -1,5 +1,4 @@
-import { VARIANT, VARIANTS } from "../src/core/variants.ts";
-import type { Variant } from "../src/core/variants.ts";
+import { STORE_PACKAGE } from "../src/core/variants.ts";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
@@ -26,10 +25,6 @@ const identitySchema = z.object({
   displayName: z.string()
 });
 
-/** What the standalone variant is signed as: the subject of the self-signed certificate the build mints */
-export const STANDALONE_PUBLISHER = "CN=avi12";
-const STANDALONE_DISPLAY_NAME_SUFFIX = " (standalone)";
-
 export interface ManifestValues {
   name: string;
   trayAlias: string;
@@ -41,7 +36,7 @@ export interface ManifestValues {
   description: string;
 }
 
-export function escapeXml(text: string) {
+function escapeXml(text: string) {
   return text.replaceAll(/[&<>"]/g, character => XML_ESCAPES.get(character) ?? character);
 }
 
@@ -50,21 +45,16 @@ function readJson(relativePath: string) {
 }
 
 /**
- * The values the manifest is built from, read from the files that own them (the C# build reads the same ones);
- * the standalone variant swaps the identity and the aliases and keeps everything else
+ * The values the manifest is built from, read from the files that own them (the C# build reads the same ones)
  */
-export function readManifestValues(variant: Variant = VARIANT.store) {
+export function readManifestValues() {
   const { version, description } = packageSchema.parse(readJson("package.json"));
   const identity = identitySchema.parse(readJson("packaging/store-identity.json"));
-  const aliases = VARIANTS[variant];
-  const isStandalone = variant === VARIANT.standalone;
   const values: ManifestValues = {
     ...identity,
-    name: aliases.packageName,
-    trayAlias: aliases.trayAlias,
-    hostAlias: aliases.hostAlias,
-    publisher: isStandalone ? STANDALONE_PUBLISHER : identity.publisher,
-    displayName: isStandalone ? `${identity.displayName}${STANDALONE_DISPLAY_NAME_SUFFIX}` : identity.displayName,
+    name: STORE_PACKAGE.packageName,
+    trayAlias: STORE_PACKAGE.trayAlias,
+    hostAlias: STORE_PACKAGE.hostAlias,
     version,
     description
   };

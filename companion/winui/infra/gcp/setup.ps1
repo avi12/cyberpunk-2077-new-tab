@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  One-time Google Cloud and Firebase setup for one app's standalone MSIX feed
+  One-time Google Cloud and Firebase setup for one app's standalone update feed
 
 .DESCRIPTION
   Per run: one Google Cloud project, one Hosting site, one service account, one
@@ -130,7 +130,7 @@ if ($accountExists) {
 } else {
   Invoke-Change gcloud @(
     'iam', 'service-accounts', 'create', $serviceAccountName,
-    '--project', $ProjectId, '--display-name', 'Publishes standalone MSIX releases to Hosting'
+    '--project', $ProjectId, '--display-name', 'Publishes standalone releases to Hosting'
   )
 }
 foreach ($role in $roles) {
@@ -199,8 +199,6 @@ Write-Host "    GCP_WORKLOAD_IDENTITY_PROVIDER $poolName/providers/$providerId"
 Write-Host "    GCP_SERVICE_ACCOUNT            $serviceAccount"
 Write-Host "    UPDATE_SITE                    $Site"
 Write-Host "    UPDATE_TOKEN                   $Token"
-Write-Host '  Secrets'
-Write-Host '    STANDALONE_PFX_BASE64          base64 of the signing .pfx (see the docs)'
-Write-Host '    STANDALONE_PFX_PASSWORD        its password'
+Write-Host '  Secrets: none, the release is not signed'
 Write-Host "  Feed URL: https://$Site.web.app/$Token/$app/"
 Write-Host "`nUPDATE_TOKEN is a variable, not a secret, so the workflow masks it by hand" -ForegroundColor Yellow

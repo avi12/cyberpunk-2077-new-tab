@@ -3,7 +3,7 @@ import type { Variant } from "../src/core/variants.ts";
 /**
  * The payload both variants ship: the launcher, the pinned `runtime
 ode.exe`, `dist-app\` and `assets\`
- * (the MSIX adds its manifest, the standalone zip a README)
+ * (the MSIX adds its manifest, the standalone build its update feed address)
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -105,10 +105,16 @@ function readCompanionJson(relativePath: string) {
   return JSON.parse(readFileSync(join(COMPANION_DIRECTORY, relativePath), "utf8"));
 }
 
+/** The version of the app, which is the one the release and the identity share */
+export function companionVersion() {
+  return readCompanionJson("package.json").version;
+}
+
 /** What the app reads from the repository when run from source, written down: a package has no repository around it */
-function payloadIdentity() {
+function payloadIdentity(updateFeedUrl: string) {
   const app = readCompanionJson("package.json");
   return {
+    updateFeedUrl,
     appName: app.name,
     version: app.version,
     displayName: readCompanionJson("packaging/store-identity.json").displayName,
@@ -117,9 +123,10 @@ function payloadIdentity() {
 }
 
 /** Copies the payload into `directory`, which is emptied first, and names the variant beside the launcher */
-export async function stagePayload({ directory, variant }: {
+export async function stagePayload({ directory, variant, updateFeedUrl = "" }: {
   directory: string;
   variant: Variant;
+  updateFeedUrl?: string;
 }) {
   const isBundleBuilt = existsSync(join(BUNDLE_DIRECTORY, "main.js"));
   const isLauncherBuilt = existsSync(LAUNCHER_BUILT);
@@ -139,6 +146,6 @@ export async function stagePayload({ directory, variant }: {
   cpSync(BUNDLE_DIRECTORY, join(directory, "dist-app"), { recursive: true });
   cpSync(join(WINUI_DIRECTORY, "assets"), join(directory, "assets"), { recursive: true });
   writeStoreImages(join(directory, "assets"));
-  writeFileSync(join(directory, IDENTITY_FILE_NAME), `${JSON.stringify(payloadIdentity())}\n`, "utf8");
+  writeFileSync(join(directory, IDENTITY_FILE_NAME), `${JSON.stringify(payloadIdentity(updateFeedUrl))}\n`, "utf8");
   writeFileSync(join(directory, VARIANT_FILE_NAME), `${JSON.stringify({ variant })}\n`, "utf8");
 }

@@ -1,7 +1,7 @@
 name: Standalone release
 
-# Builds the standalone MSIX, signs it, and publishes it to the unlisted update
-# feed on Firebase Hosting. Setup and rollback: winui/docs/standalone-updates.md
+# Builds the standalone release with createRelease (winui-svelte/updater) and
+# publishes it to the unlisted update feed on Firebase Hosting. Setup and rollback: winui/docs/standalone-updates.md
 on:
   push:
     tags:
@@ -58,33 +58,14 @@ jobs:
 
       - name: The tag matches the package version
         run: |
-          $version = (Get-Content winui/package.json -Raw | ConvertFrom-Json).version
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match package.json version $version" }
-
-      - name: Import the signing certificate
-        env:
-          PFX_BASE64: ${{ secrets.STANDALONE_PFX_BASE64 }}
-          PFX_PASSWORD: ${{ secrets.STANDALONE_PFX_PASSWORD }}
-        run: |
-          $path = Join-Path $env:RUNNER_TEMP 'standalone.pfx'
-          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
-          try {
-            $imported = Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force)
-          } finally {
-            Remove-Item $path -Force
-          }
-          $certificate = $imported | Select-Object -First 1
-          # The publisher is baked into every installed copy: it must never change
-          if ($certificate.Subject -ne 'CN=avi12') { throw "Certificate subject is '$($certificate.Subject)', expected CN=avi12" }
-          if (-not $certificate.HasPrivateKey) { throw 'The PFX has no private key' }
-          if ($certificate.NotAfter -lt (Get-Date).AddDays(30)) { throw "The certificate expires $($certificate.NotAfter): mint a new one deliberately (winui/docs/standalone-updates.md)" }
-          Write-Host "certificate $($certificate.Thumbprint), valid to $($certificate.NotAfter.ToString('yyyy-MM-dd'))"
 
       - name: Install
         working-directory: winui
         run: pnpm install --frozen-lockfile
 
-      - name: Build and sign the standalone MSIX
+      - name: Build the standalone release
         working-directory: winui
         run: pnpm package:standalone "--base-url=https://$env:UPDATE_SITE.web.app/$env:UPDATE_TOKEN/$env:APP"
 
@@ -103,7 +84,7 @@ jobs:
             Site = $env:UPDATE_SITE
             Token = $env:UPDATE_TOKEN
             ProjectId = $env:GCP_PROJECT_ID
-            # The package script writes beside the repository, in <parent>/.output/companion-winui/standalone
+            # The release script writes beside the repository, in <parent>/.output/companion-winui/standalone
             SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '../.output/companion-winui/standalone')).Path
           }
           if ($env:ALLOW_OLDER -eq 'true') { $arguments.AllowDowngrade = $true }

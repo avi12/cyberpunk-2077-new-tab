@@ -15,30 +15,16 @@
         ]
       },
       {
-        "source": "**/*.msix",
+        "source": "**/*.zip",
         "headers": [
-          { "key": "Content-Type", "value": "application/msix" },
+          { "key": "Content-Type", "value": "application/zip" },
           { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
         ]
       },
       {
-        "source": "**/*.msixbundle",
+        "source": "**/releases.json",
         "headers": [
-          { "key": "Content-Type", "value": "application/msixbundle" },
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-        ]
-      },
-      {
-        "source": "**/*.appinstaller",
-        "headers": [
-          { "key": "Content-Type", "value": "application/appinstaller" },
-          { "key": "Cache-Control", "value": "no-cache, no-store" }
-        ]
-      },
-      {
-        "source": "**/*.cer",
-        "headers": [
-          { "key": "Content-Type", "value": "application/x-x509-ca-cert" },
+          { "key": "Content-Type", "value": "application/json" },
           { "key": "Cache-Control", "value": "no-cache, no-store" }
         ]
       },
@@ -46,13 +32,6 @@
         "source": "**/*.ps1",
         "headers": [
           { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
-          { "key": "Cache-Control", "value": "no-cache, no-store" }
-        ]
-      },
-      {
-        "source": "**/latest.json",
-        "headers": [
-          { "key": "Content-Type", "value": "application/json" },
           { "key": "Cache-Control", "value": "no-cache, no-store" }
         ]
       }
