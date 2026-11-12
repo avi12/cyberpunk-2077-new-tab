@@ -3,13 +3,12 @@
   import type { PickerPorts } from "./picker-ports.ts";
   import { untrack } from "svelte";
   import {
-    AddDeleteThemeTransition,
+    Border,
     Grid,
     HyperlinkButton,
     Image,
     InfoBar,
     RadioButton,
-    RepositionThemeTransition,
     ScrollViewer,
     StackPanel,
     TextBlock,
@@ -171,10 +170,6 @@
         title="Nothing to choose"
       />
       <StackPanel class="list" automationId={AUTOMATION_IDS.list}>
-        {#snippet childrenTransitions()}
-          <AddDeleteThemeTransition />
-          <RepositionThemeTransition />
-        {/snippet}
         {#if isChoosable}
           {@render row({
             id: AUTOMATION_IDS.automatic,
@@ -194,7 +189,7 @@
           {/each}
         {/if}
       </StackPanel>
-      <TextBlock class="note caption secondary-text" textWrapping="Wrap">
+      <TextBlock class="note caption secondary-text">
         Only profiles with Copilot Journeys turned on are listed - the others have nothing for the new tab to show.
       </TextBlock>
       <Grid class="footer">
@@ -221,22 +216,23 @@
   glyph: string;
   directory: string;
 })}
-  <SettingsCard
-    automationId={id}
-    {description}
-    {header}
-    headerIcon={glyph}
-    isClickEnabled
-    onclick={() => choose({ directory })}
-  >
-    <RadioButton
-      groupName={RADIO_GROUP}
-      isChecked={chosen === directory}
-      isHitTestVisible={false}
-      isTabStop={false}
-      minWidth={0}
-    />
-  </SettingsCard>
+  <Border class="row">
+    <SettingsCard
+      automationId={id}
+      {description}
+      {header}
+      headerIcon={glyph}
+      isClickEnabled
+      onclick={() => choose({ directory })}
+    >
+      <RadioButton
+        class="radio"
+        groupName={RADIO_GROUP}
+        isChecked={chosen === directory}
+        isTabStop={false}
+      />
+    </SettingsCard>
+  </Border>
 {/snippet}
 
 <style>
@@ -275,6 +271,28 @@
   .note {
     margin: 10px 4px;
     margin-bottom: 0;
+    text-wrap: wrap;
+  }
+
+  .row {
+    animation: row-in 280ms ease-out both;
+  }
+
+  .radio {
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 
   .footer {
