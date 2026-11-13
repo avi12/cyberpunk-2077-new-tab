@@ -3,56 +3,62 @@
   "version": "0.0.1",
   "private": true,
   "description": "Cyber Journeys, the Edge companion of the Cyberpunk 2077 new tab, as a Node app on winui-svelte",
-  "type": "module",
-  "packageManager": "pnpm@11.13.1",
   "os": [
     "win32"
   ],
-  "engines": {
-    "node": ">=24"
+  "type": "module",
+  "imports": {
+    "#src/*.ts": "./src/*.ts",
+    "#src/*.svelte": "./src/*.svelte",
+    "#test/*.ts": "./test/*.ts"
   },
   "scripts": {
     "build": "node --disable-warning=ExperimentalWarning scripts/build-app.ts",
     "start": "pnpm build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
     "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "oxlint --type-aware --fix -c .oxlintrc.fix.json && eslint --fix && oxlint --type-aware && stylelint \"src/**/*.{svelte,css}\" --fix && pnpm check && pnpm fallow",
+    "lint": "avi12-lint --fix && pnpm check && pnpm fallow",
     "fallow": "fallow audit --base HEAD",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
     "package:standalone": "node --disable-warning=ExperimentalWarning scripts/release-standalone.ts",
     "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
     "hooks:install": "simple-git-hooks",
-    "lint:staged": "lint-staged"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+    "lint:staged": "lint-staged",
+    "lint:verify": "avi12-lint && pnpm check && pnpm fallow"
   },
   "dependencies": {
     "winui-svelte": "^0.0.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.0.0",
+    "avi12-lint": "github:avi12/lint-config#v0.4.11&path:/packages/avi12-lint",
     "eslint": "^10.12.0",
-    "eslint-plugin-import-newlines": "^2.0.0",
-    "eslint-plugin-perfectionist": "^5.12.1",
+    "eslint-config-avi12": "github:avi12/lint-config#v0.4.11&path:/packages/eslint-config",
     "eslint-plugin-svelte": "^3.23.1",
-    "eslint-plugin-unused-imports": "^4.4.1",
     "fallow": "2.103.0",
-    "globals": "^17.13.0",
+    "fallow-config-avi12": "github:avi12/lint-config#v0.4.11&path:/packages/fallow-config",
     "lint-staged": "^17.6.0",
-    "oxlint": "1.88.0",
-    "oxlint-tsgolint": "^7.0.2004",
+    "oxfmt": "^0.78.0",
+    "oxfmt-config-avi12": "github:avi12/lint-config#v0.4.11&path:/packages/oxfmt-config",
+    "oxlint": "1.90.0",
+    "oxlint-config-avi12": "github:avi12/lint-config#v0.4.11&path:/packages/oxlint-config",
+    "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.11&path:/packages/oxlint-plugin-naming",
     "postcss": "^8.5.31",
     "postcss-html": "^1.8.1",
     "simple-git-hooks": "^2.14.0",
     "stylelint": "^17.16.0",
-    "stylelint-config-ccb": "^3.32.0",
+    "stylelint-config-avi12": "github:avi12/lint-config#v0.4.11&path:/packages/stylelint-config",
     "svelte": "5.56.7",
     "svelte-check": "^4.7.7",
     "svelte-eslint-parser": "^1.10.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.2",
     "vite": "8.3.4"
-  }
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.13.1"
 }

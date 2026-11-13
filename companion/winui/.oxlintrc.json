@@ -1,121 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "unicorn",
-    "oxc",
-    "import"
-  ],
-  "categories": {
-    "correctness": "error"
-  },
-  "env": {
-    "node": true,
-    "builtin": true
-  },
+  "extends": ["./node_modules/oxlint-config-avi12/oxlint.json", "./node_modules/oxlint-plugin-naming/preset.json"],
   "rules": {
-    "no-void": [
+    "naming/convention": [
       "error",
       {
-        "allowAsStatement": true
+        "fileOverrides": [{ "reason": "lint-staged keys are file globs", "files": ["lint-staged.config.js"] }]
       }
-    ],
-    "prefer-const": "error",
-    "no-nested-ternary": "error",
-    "curly": [
-      "error",
-      "all"
-    ],
-    "object-shorthand": [
-      "error",
-      "always",
-      {
-        "avoidExplicitReturnArrows": true
-      }
-    ],
-    "id-length": [
-      "error",
-      {
-        "min": 3,
-        "exceptions": [
-          "_",
-          "i",
-          "j",
-          "x",
-          "y",
-          "id",
-          "to",
-          "on",
-          "ok",
-          "T"
-        ],
-        "properties": "never"
-      }
-    ],
-    "func-style": [
-      "error",
-      "declaration",
-      {
-        "allowArrowFunctions": false
-      }
-    ],
-    "arrow-body-style": [
-      "error",
-      "as-needed"
-    ],
-    "no-control-regex": "off",
-    "typescript/no-explicit-any": "error",
-    "typescript/ban-ts-comment": "error",
-    "typescript/no-floating-promises": "error",
-    "typescript/unbound-method": "off",
-    "typescript/await-thenable": "off",
-    "typescript/no-base-to-string": "off",
-    "typescript/restrict-template-expressions": "off",
-    "typescript/no-useless-default-assignment": "off",
-    "typescript/no-unused-vars": [
-      "error",
-      {
-        "varsIgnorePattern": "^_",
-        "argsIgnorePattern": "^_",
-        "caughtErrorsIgnorePattern": "^_",
-        "ignoreRestSiblings": true
-      }
-    ],
-    "typescript/consistent-type-assertions": [
-      "error",
-      {
-        "assertionStyle": "never"
-      }
-    ],
-    "import/first": "error",
-    "import/no-cycle": [
-      "error",
-      {
-        "ignoreTypes": true
-      }
-    ],
-    "import/default": "off"
+    ]
   },
-  "overrides": [
-    {
-      "files": [
-        "**/*.test.ts",
-        "test/**/*.ts"
-      ],
-      "rules": {
-        "typescript/no-floating-promises": "off"
-      }
-    }
-  ],
-  "ignorePatterns": [
-    ".verify/**",
-    "src-tauri/**",
-    "node_modules/**",
-    "eslint-rules/**",
-    "eslint-config/**",
-    "scripts/uia.ps1",
-    "src/protocol/*.g.ts",
-    "dist-app/**",
-    "dist/**"
-  ]
+  "ignorePatterns": ["node_modules/**", "src-tauri/**", "dist/**", "dist-app/**"]
 }

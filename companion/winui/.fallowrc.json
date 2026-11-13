@@ -19,7 +19,13 @@
     "test/integration/standalone-registry-preload.ts"
   ],
   "ignoreDependencies": [
-    "oxlint-tsgolint",
+    "avi12-lint",
+    "eslint-config-avi12",
+    "fallow-config-avi12",
+    "oxlint-config-avi12",
+    "oxlint-plugin-naming",
+    "oxfmt-config-avi12",
+    "stylelint-config-avi12",
     "postcss-html",
     "vite",
     "simple-git-hooks",
