@@ -4,8 +4,9 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
 
-import { createPresence } from "../../src/core/presence.ts";
-import { runWatch, watchReady, watchSources } from "../../src/core/watch.ts";
+import { createPresence } from "#src/core/presence.ts";
+import { runWatch, watchReady, watchSources } from "#src/core/watch.ts";
+
 import {
   createSandbox,
   decodeFrames,

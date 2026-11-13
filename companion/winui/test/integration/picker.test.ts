@@ -7,9 +7,10 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
 
-import { PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
-import { IDENTITY } from "../../src/core/identity.ts";
-import { PROFILE_CHOICE_FILE_NAME } from "../../src/core/profile-choice.ts";
+import { PICKER_PIPE_NAME } from "#src/app/picker-guard.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { PROFILE_CHOICE_FILE_NAME } from "#src/core/profile-choice.ts";
+
 import { localState } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");

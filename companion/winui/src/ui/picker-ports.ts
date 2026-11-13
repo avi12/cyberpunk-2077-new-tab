@@ -1,4 +1,4 @@
-import type { LogPort, ProfilesPort, ShellPort, TrayIdentity } from "../tray/ports.ts";
+import type { LogPort, ProfilesPort, ShellPort, TrayIdentity } from "#src/tray/ports.ts";
 
 export interface PickerPorts {
   profiles: ProfilesPort;

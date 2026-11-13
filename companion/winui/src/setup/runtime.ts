@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 
-import { writeLog } from "../core/log.ts";
+import { writeLog } from "#src/core/log.ts";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { readInstall } from "./install.ts";

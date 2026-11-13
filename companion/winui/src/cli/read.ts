@@ -1,4 +1,5 @@
-import { indentJson } from "../core/payload.ts";
+import { indentJson } from "#src/core/payload.ts";
+
 import type { CliOutput } from "./environment.ts";
 
 export interface ReadPort {

@@ -6,11 +6,12 @@ import { after, afterEach, describe, test } from "node:test";
 
 import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
 
-import { IDENTITY } from "../../src/core/identity.ts";
-import { createPresence } from "../../src/core/presence.ts";
-import type { Balloon } from "../../src/tray/ports.ts";
-import { startTray } from "../../src/tray/tray.ts";
-import type { TrayFactory } from "../../src/tray/tray.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { createPresence } from "#src/core/presence.ts";
+import type { Balloon } from "#src/tray/ports.ts";
+import { startTray } from "#src/tray/tray.ts";
+import type { TrayFactory } from "#src/tray/tray.ts";
+
 import { createSandbox, EDGE_KEY, isSandboxKeyGone, queryRegistry, RUN_KEY } from "./sandbox.ts";
 
 const MARKER_SCRIPT = path.join(import.meta.dirname, "marker-script.ts");

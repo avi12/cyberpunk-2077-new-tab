@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, test } from "node:test";
 
-import { createPresence, PRESENCE_PIPE_NAME } from "../../src/core/presence.ts";
+import { createPresence, PRESENCE_PIPE_NAME } from "#src/core/presence.ts";
+
 import { sleep, uniquePipeName, waitFor } from "./core-fixtures.ts";
 
 function sendRaw({ pipeName, text }: { pipeName: string; text: string }) {

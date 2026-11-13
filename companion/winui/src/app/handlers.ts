@@ -1,26 +1,27 @@
 import { launchState } from "winui-svelte/updater";
 import type { LifecycleHandlers } from "winui-svelte/updater";
 
-import { COMMAND } from "../cli/command.ts";
-import type { Command } from "../cli/command.ts";
-import type { CommandHandler } from "../cli/dispatch.ts";
-import type { CliOutput } from "../cli/environment.ts";
-import { runInstall, runUninstall } from "../cli/install.ts";
-import { runInConsole, runStart, runStop } from "../cli/lifecycle.ts";
-import { printJourneys, printTips } from "../cli/read.ts";
-import { runStatus } from "../cli/status.ts";
-import { runHost } from "../core/host.ts";
-import { IDENTITY } from "../core/identity.ts";
-import { readJourneys } from "../core/journeys.ts";
-import { writeLog } from "../core/log.ts";
-import { createPresence } from "../core/presence.ts";
-import { readTips } from "../core/tips.ts";
-import { launcherPath } from "../setup/context.ts";
-import { perform, readInstall, remove } from "../setup/install.ts";
-import { registerProgram, unregisterProgram } from "../setup/program-entry.ts";
-import { askRegisteredHostVersion } from "../setup/registered-host.ts";
-import { handOver, isInsidePackage } from "../setup/runtime.ts";
-import { launchPickerWindow } from "../window/picker-launch.ts";
+import { COMMAND } from "#src/cli/command.ts";
+import type { Command } from "#src/cli/command.ts";
+import type { CommandHandler } from "#src/cli/dispatch.ts";
+import type { CliOutput } from "#src/cli/environment.ts";
+import { runInstall, runUninstall } from "#src/cli/install.ts";
+import { runInConsole, runStart, runStop } from "#src/cli/lifecycle.ts";
+import { printJourneys, printTips } from "#src/cli/read.ts";
+import { runStatus } from "#src/cli/status.ts";
+import { runHost } from "#src/core/host.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { readJourneys } from "#src/core/journeys.ts";
+import { writeLog } from "#src/core/log.ts";
+import { createPresence } from "#src/core/presence.ts";
+import { readTips } from "#src/core/tips.ts";
+import { launcherPath } from "#src/setup/context.ts";
+import { perform, readInstall, remove } from "#src/setup/install.ts";
+import { registerProgram, unregisterProgram } from "#src/setup/program-entry.ts";
+import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
+import { handOver, isInsidePackage } from "#src/setup/runtime.ts";
+import { launchPickerWindow } from "#src/window/picker-launch.ts";
+
 import { createPickerGuard } from "./picker-guard.ts";
 import { runPicker } from "./picker-session.ts";
 import {

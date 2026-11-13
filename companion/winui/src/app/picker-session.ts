@@ -1,4 +1,5 @@
-import type { ProfilesPort } from "../tray/ports.ts";
+import type { ProfilesPort } from "#src/tray/ports.ts";
+
 import type { PickerGuard } from "./picker-guard.ts";
 
 export interface PickerWindowHandle {

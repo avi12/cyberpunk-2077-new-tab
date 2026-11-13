@@ -1,5 +1,6 @@
-import type { InstallState } from "../setup/install.ts";
-import type { VersionAnswer } from "../setup/registered-host.ts";
+import type { InstallState } from "#src/setup/install.ts";
+import type { VersionAnswer } from "#src/setup/registered-host.ts";
+
 import { COMMAND } from "./command.ts";
 import type { CliIdentity, CliOutput } from "./environment.ts";
 

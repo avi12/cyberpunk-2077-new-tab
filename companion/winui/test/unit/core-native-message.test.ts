@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
 
-import { frame, MAXIMUM_MESSAGE_BYTES, readFirstMessage } from "../../src/core/native-message.ts";
+import { frame, MAXIMUM_MESSAGE_BYTES, readFirstMessage } from "#src/core/native-message.ts";
 
 function streamOf(...chunks: Buffer[]) {
   const stream = new PassThrough();

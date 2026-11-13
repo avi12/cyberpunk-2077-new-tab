@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, test } from "node:test";
 
-import { loadIdentity, readVariant } from "../../src/core/identity.ts";
-import { LAUNCHER_FILE_NAME, STORE_PACKAGE, VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
-import { launcherPath, resolveContext } from "../../src/setup/context.ts";
-import { perform } from "../../src/setup/install.ts";
-import { selfUpdateSource } from "../../src/setup/self-update.ts";
+import { loadIdentity, readVariant } from "#src/core/identity.ts";
+import { LAUNCHER_FILE_NAME, STORE_PACKAGE, VARIANT, VARIANT_FILE_NAME } from "#src/core/variants.ts";
+import { launcherPath, resolveContext } from "#src/setup/context.ts";
+import { perform } from "#src/setup/install.ts";
+import { selfUpdateSource } from "#src/setup/self-update.ts";
+
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const FEED_URL = "https://updates.example/token/journeys/releases.json";

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { createUpdateServer } from "../../infra/gcp/server/static-server.ts";
+import { createUpdateServer } from "#infra/gcp/server/static-server.ts";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const FEED_PATH = `/${TOKEN}/journeys`;

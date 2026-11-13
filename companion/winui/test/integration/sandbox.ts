@@ -4,20 +4,20 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { createShell } from "../../src/app/shell.ts";
-import type { SpawnProcess } from "../../src/app/shell.ts";
-import { profilesWithJourneys } from "../../src/core/edge-profiles.ts";
-import { isChoosable } from "../../src/core/edge-profiles.ts";
-import { IDENTITY } from "../../src/core/identity.ts";
-import { logFilePath, writeLog } from "../../src/core/log.ts";
-import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "../../src/core/profile-choice.ts";
-import { watchProfiles } from "../../src/core/profile-watch.ts";
-import { readInstall, tryPerform } from "../../src/setup/install.ts";
-import { createRegistry } from "../../src/setup/registry.ts";
-import type { Registry } from "../../src/setup/registry.ts";
-import { installedVersion, takeOverFromPackage } from "../../src/setup/runtime.ts";
-import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "../../src/setup/startup.ts";
-import type { InstallPort, LogPort, ProfilesPort, RuntimePort, StartupPort } from "../../src/tray/ports.ts";
+import { createShell } from "#src/app/shell.ts";
+import type { SpawnProcess } from "#src/app/shell.ts";
+import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
+import { isChoosable } from "#src/core/edge-profiles.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { logFilePath, writeLog } from "#src/core/log.ts";
+import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
+import { watchProfiles } from "#src/core/profile-watch.ts";
+import { readInstall, tryPerform } from "#src/setup/install.ts";
+import { createRegistry } from "#src/setup/registry.ts";
+import type { Registry } from "#src/setup/registry.ts";
+import { installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
+import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "#src/setup/startup.ts";
+import type { InstallPort, LogPort, ProfilesPort, RuntimePort, StartupPort } from "#src/tray/ports.ts";
 
 const REG_TIMEOUT_MILLISECONDS = 10_000;
 const KEY_PREFIX_ROOT = "Software\\CyberJourneysIntegrationTest-";

@@ -5,9 +5,10 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, test } from "node:test";
 
-import { newestSnapshotTime, readJourneys } from "../../src/core/journeys.ts";
-import { logFilePath } from "../../src/core/log.ts";
-import { readTips, tipsCachedAt } from "../../src/core/tips.ts";
+import { newestSnapshotTime, readJourneys } from "#src/core/journeys.ts";
+import { logFilePath } from "#src/core/log.ts";
+import { readTips, tipsCachedAt } from "#src/core/tips.ts";
+
 import {
   createSandbox,
   setModifiedTime,

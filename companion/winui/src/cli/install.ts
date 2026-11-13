@@ -1,4 +1,5 @@
-import type { InstallState } from "../setup/install.ts";
+import type { InstallState } from "#src/setup/install.ts";
+
 import type { CliIdentity, CliOutput } from "./environment.ts";
 
 const EXTENSION_ID_FLAG = "--extension-id";

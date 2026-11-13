@@ -4,11 +4,12 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, test } from "node:test";
 
-import { frame } from "../../src/core/native-message.ts";
-import { resolveContext } from "../../src/setup/context.ts";
-import { perform } from "../../src/setup/install.ts";
-import { handOver, installedVersion, takeOverFromPackage } from "../../src/setup/runtime.ts";
-import type { RuntimePresence } from "../../src/setup/runtime.ts";
+import { frame } from "#src/core/native-message.ts";
+import { resolveContext } from "#src/setup/context.ts";
+import { perform } from "#src/setup/install.ts";
+import { handOver, installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
+import type { RuntimePresence } from "#src/setup/runtime.ts";
+
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const sandboxes: ReturnType<typeof createSandbox>[] = [];

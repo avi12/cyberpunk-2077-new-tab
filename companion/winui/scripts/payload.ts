@@ -10,8 +10,8 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "../src/core/variants.ts";
-import type { Variant } from "../src/core/variants.ts";
+import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
+import type { Variant } from "#src/core/variants.ts";
 
 const WINUI_DIRECTORY = fileURLToPath(new URL("../", import.meta.url));
 const COMPANION_DIRECTORY = join(WINUI_DIRECTORY, "..");

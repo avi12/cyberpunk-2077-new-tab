@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { workerData } from "node:worker_threads";
 
-import { runPickerWindow } from "../../../src/window/picker-window.ts";
+import { runPickerWindow } from "#src/window/picker-window.ts";
 
 const POLL_MILLISECONDS = 100;
 const FIXTURE_DIRECTORY = process.env["PICKER_FIXTURE_DIR"] ?? "";

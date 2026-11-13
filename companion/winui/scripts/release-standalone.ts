@@ -15,7 +15,8 @@ import { createRelease } from "winui-svelte/updater";
  * `--stage-only` writes just the payload, with no feed, for the sandbox tests: an app with no feed is never
  * registered as an installed program and never updates itself
  */
-import { LAUNCHER_FILE_NAME, VARIANT } from "../src/core/variants.ts";
+import { LAUNCHER_FILE_NAME, VARIANT } from "#src/core/variants.ts";
+
 import { build, companionVersion, OUTPUT_DIRECTORY, stagePayload } from "./payload.ts";
 import { buildInstallScript, INSTALL_SCRIPT_NAME } from "./standalone-files.ts";
 

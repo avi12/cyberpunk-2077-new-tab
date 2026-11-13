@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import net from "node:net";
 import { describe, test } from "node:test";
 
-import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
-import { isPickerOffered, runPicker } from "../../src/app/picker-session.ts";
-import { createShell, entryArguments } from "../../src/app/shell.ts";
-import type { ProfilesPort } from "../../src/tray/ports.ts";
+import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "#src/app/picker-guard.ts";
+import { isPickerOffered, runPicker } from "#src/app/picker-session.ts";
+import { createShell, entryArguments } from "#src/app/shell.ts";
+import type { ProfilesPort } from "#src/tray/ports.ts";
 
 function doNothing() {}
 

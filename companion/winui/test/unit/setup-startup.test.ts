@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "../../src/setup/startup.ts";
+import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "#src/setup/startup.ts";
+
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const RUN_KEY = String.raw`Software\Microsoft\Windows\CurrentVersion\Run`;

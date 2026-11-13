@@ -18,8 +18,9 @@ import process from "node:process";
  * `.output/companion-winui`
  * Nothing is signed, registered or installed unless the flag says so
  */
-import { buildManifest, packageVersion, readManifestValues } from "../package/manifest.ts";
-import { VARIANT } from "../src/core/variants.ts";
+import { buildManifest, packageVersion, readManifestValues } from "#package/manifest.ts";
+import { VARIANT } from "#src/core/variants.ts";
+
 import { build, OUTPUT_DIRECTORY, run, stagePayload } from "./payload.ts";
 
 const SDK_BIN = String.raw`C:\Program Files (x86)\Windows Kits\10\bin`;

@@ -1,8 +1,8 @@
 import { join } from "node:path";
 
-import { appDataDirectory } from "../core/identity.ts";
-import type { IDENTITY } from "../core/identity.ts";
-import { LAUNCHER_FILE_NAME, VARIANT } from "../core/variants.ts";
+import { appDataDirectory } from "#src/core/identity.ts";
+import type { IDENTITY } from "#src/core/identity.ts";
+import { LAUNCHER_FILE_NAME, VARIANT } from "#src/core/variants.ts";
 
 /**
  * Where a per-user standalone install looks for a newer version: the install root, the feed, the executable a

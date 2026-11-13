@@ -3,9 +3,10 @@ import { createInterface } from "node:readline";
 
 import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
 
-import { runTray } from "../../src/app/tray-session.ts";
-import { createPresence } from "../../src/core/presence.ts";
-import type { TrayFactory } from "../../src/tray/tray.ts";
+import { runTray } from "#src/app/tray-session.ts";
+import { createPresence } from "#src/core/presence.ts";
+import type { TrayFactory } from "#src/tray/tray.ts";
+
 import { createSandbox } from "./sandbox.ts";
 
 const EVENTS_FILE = String(process.env["CJ_IT_EVENTS"]);

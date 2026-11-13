@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, test } from "node:test";
 
-import { frame } from "../../src/core/native-message.ts";
-import { askRegisteredHostVersion } from "../../src/setup/registered-host.ts";
-import type { HostCommand, HostProcess } from "../../src/setup/registered-host.ts";
+import { frame } from "#src/core/native-message.ts";
+import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
+import type { HostCommand, HostProcess } from "#src/setup/registered-host.ts";
+
 import { createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const sandboxes: ReturnType<typeof createSandbox>[] = [];

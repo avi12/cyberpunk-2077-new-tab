@@ -3,7 +3,8 @@ import type { Readable, Writable } from "node:stream";
 
 import { z } from "zod";
 
-import { frame, readFirstMessage } from "../core/native-message.ts";
+import { frame, readFirstMessage } from "#src/core/native-message.ts";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { hostEntryIn } from "./host-manifest.ts";

@@ -10,7 +10,9 @@
   "imports": {
     "#src/*.ts": "./src/*.ts",
     "#src/*.svelte": "./src/*.svelte",
-    "#test/*.ts": "./test/*.ts"
+    "#test/*.ts": "./test/*.ts",
+    "#package/*.ts": "./package/*.ts",
+    "#infra/*.ts": "./infra/*.ts"
   },
   "scripts": {
     "build": "node --disable-warning=ExperimentalWarning scripts/build-app.ts",

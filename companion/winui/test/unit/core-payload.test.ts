@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { Answer, indentJson } from "../../src/core/payload.ts";
+import { Answer, indentJson } from "#src/core/payload.ts";
 import {
   isTrueMember,
   objectMember,
@@ -9,7 +9,7 @@ import {
   rawTextMember,
   readRootObject,
   textMember
-} from "../../src/core/raw-json.ts";
+} from "#src/core/raw-json.ts";
 
 const VERSION_OPTIONS = {
   version: "1.2.3",

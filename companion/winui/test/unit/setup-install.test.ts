@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 
-import { isOrigin } from "../../src/setup/host-manifest.ts";
-import { perform, readInstall, remove, tryPerform } from "../../src/setup/install.ts";
-import { isInsidePackage } from "../../src/setup/runtime.ts";
+import { isOrigin } from "#src/setup/host-manifest.ts";
+import { perform, readInstall, remove, tryPerform } from "#src/setup/install.ts";
+import { isInsidePackage } from "#src/setup/runtime.ts";
+
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const KEY = String.raw`Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`;

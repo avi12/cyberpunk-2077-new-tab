@@ -5,7 +5,7 @@ import { describe, test } from "node:test";
 
 import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
 
-import { createTrayMenu, MENU_ICON_NAMES } from "../../src/tray/tray-menu.ts";
+import { createTrayMenu, MENU_ICON_NAMES } from "#src/tray/tray-menu.ts";
 
 const ICON_DIRECTORY = path.join(import.meta.dirname, "..", "..", "assets", "tray");
 

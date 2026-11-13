@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
 
-import { runHost } from "../../src/core/host.ts";
-import { frame } from "../../src/core/native-message.ts";
-import { createPresence } from "../../src/core/presence.ts";
+import { runHost } from "#src/core/host.ts";
+import { frame } from "#src/core/native-message.ts";
+import { createPresence } from "#src/core/presence.ts";
+
 import {
   createSandbox,
   decodeFrames,

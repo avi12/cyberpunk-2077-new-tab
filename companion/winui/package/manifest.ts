@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { z } from "zod";
 
-import { STORE_PACKAGE } from "../src/core/variants.ts";
+import { STORE_PACKAGE } from "#src/core/variants.ts";
 
 const TEMPLATE_URL = new URL("AppxManifest.xml", import.meta.url);
 const COMPANION_ROOT = new URL("../../", import.meta.url);

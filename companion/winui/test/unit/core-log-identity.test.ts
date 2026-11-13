@@ -3,8 +3,9 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-import { aliasPath, appDataDirectory, IDENTITY, loadIdentity } from "../../src/core/identity.ts";
-import { logFilePath, writeLog } from "../../src/core/log.ts";
+import { aliasPath, appDataDirectory, IDENTITY, loadIdentity } from "#src/core/identity.ts";
+import { logFilePath, writeLog } from "#src/core/log.ts";
+
 import { createSandbox } from "./core-fixtures.ts";
 
 const companionRoot = new URL("../../../", import.meta.url);

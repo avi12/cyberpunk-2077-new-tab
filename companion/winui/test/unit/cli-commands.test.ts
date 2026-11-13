@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { COMMAND, commandFrom } from "../../src/cli/command.ts";
-import type { Command } from "../../src/cli/command.ts";
-import { dispatch } from "../../src/cli/dispatch.ts";
-import type { CommandHandler } from "../../src/cli/dispatch.ts";
-import { runInstall, runUninstall } from "../../src/cli/install.ts";
-import { runInConsole, runStart, runStop } from "../../src/cli/lifecycle.ts";
-import { printJourneys, printTips } from "../../src/cli/read.ts";
-import { runStatus } from "../../src/cli/status.ts";
-import { isOrigin } from "../../src/setup/host-manifest.ts";
-import type { InstallState } from "../../src/setup/install.ts";
-import type { VersionAnswer } from "../../src/setup/registered-host.ts";
+import { COMMAND, commandFrom } from "#src/cli/command.ts";
+import type { Command } from "#src/cli/command.ts";
+import { dispatch } from "#src/cli/dispatch.ts";
+import type { CommandHandler } from "#src/cli/dispatch.ts";
+import { runInstall, runUninstall } from "#src/cli/install.ts";
+import { runInConsole, runStart, runStop } from "#src/cli/lifecycle.ts";
+import { printJourneys, printTips } from "#src/cli/read.ts";
+import { runStatus } from "#src/cli/status.ts";
+import { isOrigin } from "#src/setup/host-manifest.ts";
+import type { InstallState } from "#src/setup/install.ts";
+import type { VersionAnswer } from "#src/setup/registered-host.ts";
 
 const IDENTITY = {
   appName: "cyber-journeys",

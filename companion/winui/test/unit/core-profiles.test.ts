@@ -3,16 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-import { isChoosable } from "../../src/core/edge-profile.ts";
-import { profilesWithJourneys } from "../../src/core/edge-profiles.ts";
-import { logFilePath } from "../../src/core/log.ts";
+import { isChoosable } from "#src/core/edge-profile.ts";
+import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
+import { logFilePath } from "#src/core/log.ts";
 import {
   clearProfileChoice,
   readProfileChoice,
   settleProfileChoice,
   writeProfileChoice
-} from "../../src/core/profile-choice.ts";
-import { watchProfiles } from "../../src/core/profile-watch.ts";
+} from "#src/core/profile-choice.ts";
+import { watchProfiles } from "#src/core/profile-watch.ts";
+
 import { createSandbox, sleep, waitFor, writeJourneysDatabase } from "./core-fixtures.ts";
 
 function profile(directory: string) {

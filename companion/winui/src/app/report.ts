@@ -1,7 +1,7 @@
 import { NoticeIcon, showNotice } from "winui-svelte/notice";
 
-import { createReport } from "../setup/report.ts";
-import type { MessageKind } from "../setup/report.ts";
+import { createReport } from "#src/setup/report.ts";
+import type { MessageKind } from "#src/setup/report.ts";
 
 const ICON_OF_KIND: Record<MessageKind, NoticeIcon> = {
   information: NoticeIcon.INFORMATION,

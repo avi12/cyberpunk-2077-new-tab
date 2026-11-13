@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { launchPickerWindow } from "../../../src/window/picker-launch.ts";
+import { launchPickerWindow } from "#src/window/picker-launch.ts";
 
 launchPickerWindow({
   workerPath: path.join(import.meta.dirname, "window.js"),

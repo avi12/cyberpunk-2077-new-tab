@@ -7,9 +7,10 @@ import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { IDENTITY } from "../../src/core/identity.ts";
-import { frame } from "../../src/core/native-message.ts";
-import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { frame } from "#src/core/native-message.ts";
+import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "#src/core/variants.ts";
+
 import { EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");

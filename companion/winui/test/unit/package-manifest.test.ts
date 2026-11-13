@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildManifest, packageVersion } from "../../package/manifest.ts";
-import { readManifestValues } from "../../package/manifest.ts";
-import type { ManifestValues } from "../../package/manifest.ts";
+import { buildManifest, packageVersion } from "#package/manifest.ts";
+import { readManifestValues } from "#package/manifest.ts";
+import type { ManifestValues } from "#package/manifest.ts";
 
 const VALUES: ManifestValues = {
   trayAlias: "cyber-journeys-tray.exe",

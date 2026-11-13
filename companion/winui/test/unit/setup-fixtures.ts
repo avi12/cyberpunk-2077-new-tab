@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import type { IDENTITY } from "../../src/core/identity.ts";
-import type { Registry } from "../../src/setup/registry.ts";
+import type { IDENTITY } from "#src/core/identity.ts";
+import type { Registry } from "#src/setup/registry.ts";
 
 export const TEST_IDENTITY: typeof IDENTITY = {
   appName: "cyber-journeys",

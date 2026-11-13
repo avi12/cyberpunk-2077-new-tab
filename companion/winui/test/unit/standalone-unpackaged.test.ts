@@ -3,13 +3,14 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { dirname, join } from "node:path";
 import { afterEach, describe, test } from "node:test";
 
-import { runStatus } from "../../src/cli/status.ts";
-import { launcherPath, resolveContext } from "../../src/setup/context.ts";
-import { perform, readInstall, remove, tryPerform } from "../../src/setup/install.ts";
-import { handOver, isInsidePackage } from "../../src/setup/runtime.ts";
-import { isStartManagedByWindows, setStartWithWindows } from "../../src/setup/startup.ts";
-import { startTray } from "../../src/tray/tray.ts";
-import type { TrayOptions } from "../../src/tray/tray.ts";
+import { runStatus } from "#src/cli/status.ts";
+import { launcherPath, resolveContext } from "#src/setup/context.ts";
+import { perform, readInstall, remove, tryPerform } from "#src/setup/install.ts";
+import { handOver, isInsidePackage } from "#src/setup/runtime.ts";
+import { isStartManagedByWindows, setStartWithWindows } from "#src/setup/startup.ts";
+import { startTray } from "#src/tray/tray.ts";
+import type { TrayOptions } from "#src/tray/tray.ts";
+
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
 const RUN_KEY = String.raw`Software\Microsoft\Windows\CurrentVersion\Run`;

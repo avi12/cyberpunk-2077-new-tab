@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createReport, isDescriptorReachable } from "../../src/setup/report.ts";
+import { createReport, isDescriptorReachable } from "#src/setup/report.ts";
 
 function setup(isConsoleAttached: boolean) {
   const out: string[] = [];

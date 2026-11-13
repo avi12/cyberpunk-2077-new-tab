@@ -3,19 +3,20 @@ import { existsSync, statSync } from "node:fs";
 import { Runtime } from "winui-svelte/chrome/runtime";
 import { Updater } from "winui-svelte/updater";
 
-import { profilesWithJourneys } from "../core/edge-profiles.ts";
-import { isChoosable } from "../core/edge-profiles.ts";
-import { IDENTITY } from "../core/identity.ts";
-import { logFilePath, writeLog } from "../core/log.ts";
-import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "../core/profile-choice.ts";
-import { watchProfiles } from "../core/profile-watch.ts";
-import { readInstall, tryPerform } from "../setup/install.ts";
-import { installedVersion, takeOverFromPackage } from "../setup/runtime.ts";
-import { selfUpdateSource } from "../setup/self-update.ts";
-import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "../setup/startup.ts";
-import type { LogPort, ProfilesPort, RuntimePort } from "../tray/ports.ts";
-import type { InstallPort, StartupPort } from "../tray/ports.ts";
-import type { PickerPorts } from "../ui/picker-ports.ts";
+import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
+import { isChoosable } from "#src/core/edge-profiles.ts";
+import { IDENTITY } from "#src/core/identity.ts";
+import { logFilePath, writeLog } from "#src/core/log.ts";
+import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
+import { watchProfiles } from "#src/core/profile-watch.ts";
+import { readInstall, tryPerform } from "#src/setup/install.ts";
+import { installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
+import { selfUpdateSource } from "#src/setup/self-update.ts";
+import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "#src/setup/startup.ts";
+import type { LogPort, ProfilesPort, RuntimePort } from "#src/tray/ports.ts";
+import type { InstallPort, StartupPort } from "#src/tray/ports.ts";
+import type { PickerPorts } from "#src/ui/picker-ports.ts";
+
 import { createShell } from "./shell.ts";
 
 export function createLogPort() {

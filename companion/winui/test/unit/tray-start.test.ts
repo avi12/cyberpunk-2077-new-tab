@@ -3,9 +3,9 @@ import { describe, test } from "node:test";
 
 import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
 
-import type { Balloon, ProfileEntry } from "../../src/tray/ports.ts";
-import { startTray } from "../../src/tray/tray.ts";
-import type { TrayFactory, TrayOptions } from "../../src/tray/tray.ts";
+import type { Balloon, ProfileEntry } from "#src/tray/ports.ts";
+import { startTray } from "#src/tray/tray.ts";
+import type { TrayFactory, TrayOptions } from "#src/tray/tray.ts";
 
 const IDENTITY = {
   displayName: "Cyber Journeys",

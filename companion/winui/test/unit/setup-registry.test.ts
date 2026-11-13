@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { createRegistry } from "../../src/setup/registry.ts";
+import { createRegistry } from "#src/setup/registry.ts";
 
 function runnerFor(output: string | Error) {
   const calls: string[][] = [];
