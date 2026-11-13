@@ -62,10 +62,7 @@ async function findFile(filePath: string) {
   }
 }
 
-function suffixRange({ suffix, size }: {
-  suffix: number;
-  size: number;
-}) {
+function suffixRange({ suffix, size }: { suffix: number; size: number }) {
   const isEmpty = suffix === 0 || size === 0;
   if (isEmpty) {
     return UNSATISFIABLE_RANGE;
@@ -78,11 +75,7 @@ function suffixRange({ suffix, size }: {
   };
 }
 
-function boundedRange({ first, last, size }: {
-  first: string;
-  last: string;
-  size: number;
-}) {
+function boundedRange({ first, last, size }: { first: string; last: string; size: number }) {
   const start = Number(first);
   const requestedEnd = last === "" ? size - 1 : Number(last);
   const isOutside = start >= size || requestedEnd < start;
@@ -101,10 +94,7 @@ function boundedRange({ first, last, size }: {
  * Reads one `Range: bytes=` header: a header in another unit, or with several ranges, is ignored (the whole
  * file is served); a malformed or unsatisfiable one is refused
  */
-function parseRange({ header, size }: {
-  header: string | undefined;
-  size: number;
-}) {
+function parseRange({ header, size }: { header: string | undefined; size: number }) {
   const isIgnored = header === undefined || !header.startsWith(RANGE_UNIT) || header.includes(",");
   if (isIgnored) {
     return {
@@ -136,7 +126,12 @@ function parseRange({ header, size }: {
   });
 }
 
-function sendText({ response, status, headers = {}, body = "" }: {
+function sendText({
+  response,
+  status,
+  headers = {},
+  body = ""
+}: {
   response: ServerResponse;
   status: number;
   headers?: Record<string, string>;
@@ -154,7 +149,12 @@ function cacheControlOf(filePath: string) {
   return filePath.endsWith(".zip") ? IMMUTABLE_CACHE_CONTROL : REVALIDATED_CACHE_CONTROL;
 }
 
-function streamFile({ request, response, filePath, size }: {
+function streamFile({
+  request,
+  response,
+  filePath,
+  size
+}: {
   request: IncomingMessage;
   response: ServerResponse;
   filePath: string;
@@ -208,7 +208,12 @@ function streamFile({ request, response, filePath, size }: {
   fileStream.pipe(response);
 }
 
-async function handleRequest({ request, response, rootDirectory, prefix }: {
+async function handleRequest({
+  request,
+  response,
+  rootDirectory,
+  prefix
+}: {
   request: IncomingMessage;
   response: ServerResponse;
   rootDirectory: string;
@@ -264,7 +269,11 @@ async function handleRequest({ request, response, rootDirectory, prefix }: {
  * The update feed's whole web server: files of `rootDirectory` under `/<token>/<app>/` only, `/health`, nothing
  * else (no listing, no fallback page), with Range support for the updater's resumed downloads
  */
-export function createUpdateServer({ rootDirectory, token, app }: {
+export function createUpdateServer({
+  rootDirectory,
+  token,
+  app
+}: {
   rootDirectory: string;
   token: string;
   app: string;

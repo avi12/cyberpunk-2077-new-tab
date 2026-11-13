@@ -14,12 +14,12 @@ SU, ST, HM, ID, PK)
 One Node process family, the same one any-stt uses (`C:\repositories\avi\any-stt\winui`
 is the template for the layout, the lint setup and the packaging)
 
-| Mode (argv) | What runs |
-|---|---|
-| none, or `tray` | the resident tray: `createStandaloneTray` (native popup menu, one `defineMenu` model), the presence pipe, the profile watch, the update watch |
-| `chrome-extension://...` or `host` | the native messaging host: one framed request, one framed answer (or the watch session) |
-| `profiles` | the picker window, a process of its own that opens on demand (Svelte, `Window`) |
-| `install`, `uninstall`, `status`, `start`, `stop`, `run`, `read`, `read-tips` | the CLI, same output text as `Program.cs` |
+| Mode (argv)                                                                   | What runs                                                                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| none, or `tray`                                                               | the resident tray: `createStandaloneTray` (native popup menu, one `defineMenu` model), the presence pipe, the profile watch, the update watch |
+| `chrome-extension://...` or `host`                                            | the native messaging host: one framed request, one framed answer (or the watch session)                                                       |
+| `profiles`                                                                    | the picker window, a process of its own that opens on demand (Svelte, `Window`)                                                               |
+| `install`, `uninstall`, `status`, `start`, `stop`, `run`, `read`, `read-tips` | the CLI, same output text as `Program.cs`                                                                                                     |
 
 The tray never loads WinUI; the picker is the only process that does
 
@@ -36,17 +36,17 @@ The tray never loads WinUI; the picker is the only process that does
 
 ## Deliberate differences from the C# (bugs the audits found, fixed in the port)
 
-| C# behaviour | Port |
-|---|---|
-| a left click runs `OpenProfiles` twice (click and double click, TR-5) | once |
-| failure toast and log read "Could not connected to Edge" (TR-14) | "Could not connect to Edge" and "could not connect to Edge on startup" |
-| a truncated `\u` escape in a request crashes the host with no answer (bug 1) | `JSON.parse` fails, the default request is used |
-| `Presence.Hold` before the hidden window exists loses an early stop (TR bug 7) | the stop handler exists before the pipe listens |
-| the picker re-centres on every rebuild, jumping a moved window (UI-4) | centred once, then fitted to its content in place |
-| the picker window can overflow a small work area (UI-4) | clamped to the work area |
-| the watch does not follow a profile change to the new directory (WT bug 5) | the watchers are re-armed when the `profile` file changes |
-| a parse error of `journeys_data` triggers the pointless copy (DB bug 8) | only an open or read error falls back to the copy |
-| the Free build prints "not checked - free build" | unchanged |
+| C# behaviour                                                                                                                                        | Port                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a left click runs `OpenProfiles` twice (click and double click, TR-5)                                                                               | once                                                                                                                                                                                                                                                                |
+| failure toast and log read "Could not connected to Edge" (TR-14)                                                                                    | "Could not connect to Edge" and "could not connect to Edge on startup"                                                                                                                                                                                              |
+| a truncated `\u` escape in a request crashes the host with no answer (bug 1)                                                                        | `JSON.parse` fails, the default request is used                                                                                                                                                                                                                     |
+| `Presence.Hold` before the hidden window exists loses an early stop (TR bug 7)                                                                      | the stop handler exists before the pipe listens                                                                                                                                                                                                                     |
+| the picker re-centres on every rebuild, jumping a moved window (UI-4)                                                                               | centred once, then fitted to its content in place                                                                                                                                                                                                                   |
+| the picker window can overflow a small work area (UI-4)                                                                                             | clamped to the work area                                                                                                                                                                                                                                            |
+| the watch does not follow a profile change to the new directory (WT bug 5)                                                                          | the watchers are re-armed when the `profile` file changes                                                                                                                                                                                                           |
+| a parse error of `journeys_data` triggers the pointless copy (DB bug 8)                                                                             | only an open or read error falls back to the copy                                                                                                                                                                                                                   |
+| the Free build prints "not checked - free build"                                                                                                    | unchanged                                                                                                                                                                                                                                                           |
 | the picker is offered greyed with a reason, and a click shows the balloon `Nothing to choose` when Edge has one profile with Journeys (TR-7, TR-11) | the picker is reachable only with two or more profiles (Avi's decision): the tray row is hidden, a left click does nothing, the `profiles` command exits 0 without a window; an open picker whose machine drops to one profile still shows its InfoBar until closed |
 
 Everything else, including odd-looking texts (the trailing full stop in the picker's InfoBar that the balloon lacks, UI-6), is kept

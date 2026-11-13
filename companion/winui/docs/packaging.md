@@ -17,14 +17,14 @@ Everything lands in `.output/companion-winui/`; the unsigned `.msix` is what
 Partner Center wants (it signs on upload); `--sign` and `--register` are
 implemented and have not been run
 
-| Step | What |
-|---|---|
-| 1 | `cargo build --release` in `src-tauri/launcher` (static CRT, no dependencies) |
-| 2 | `node scripts/build-app.ts` builds `dist-app` (not reimplemented here) |
-| 3 | `runtime\node.exe` from the pinned Node release, SHA-256 checked, cached in `%LOCALAPPDATA%\cyber-journeys\node-cache`, never taken from PATH |
-| 4 | `assets\` is `winui/assets` plus the tile and Store images rendered by `companion/packaging/assets.mjs` from `scripts/cyberpunk-logo.ico` |
-| 5 | `AppxManifest.xml` is `package/AppxManifest.xml` with identity, version and description filled in by `package/manifest.ts` from `companion/package.json` and `companion/packaging/store-identity.json` |
-| 6 | `makeappx pack` |
+| Step | What                                                                                                                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | `cargo build --release` in `src-tauri/launcher` (static CRT, no dependencies)                                                                                                                          |
+| 2    | `node scripts/build-app.ts` builds `dist-app` (not reimplemented here)                                                                                                                                 |
+| 3    | `runtime\node.exe` from the pinned Node release, SHA-256 checked, cached in `%LOCALAPPDATA%\cyber-journeys\node-cache`, never taken from PATH                                                          |
+| 4    | `assets\` is `winui/assets` plus the tile and Store images rendered by `companion/packaging/assets.mjs` from `scripts/cyberpunk-logo.ico`                                                              |
+| 5    | `AppxManifest.xml` is `package/AppxManifest.xml` with identity, version and description filled in by `package/manifest.ts` from `companion/package.json` and `companion/packaging/store-identity.json` |
+| 6    | `makeappx pack`                                                                                                                                                                                        |
 
 To raise Node, change `NODE_VERSION` and `NODE_ZIP_SHA256` together (the hash is
 the zip's line in `SHASUMS256.txt`)
@@ -55,11 +55,11 @@ One `Application` (`App`), as in the C# package: two aliases
 itself and runs Node with the same arguments; the alias that started it decides
 nothing, the arguments do
 
-| Launch | Decided by | Node gets |
-|---|---|---|
-| no arguments | | `tray` |
+| Launch                                            | Decided by             | Node gets                                                                              |
+| ------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
+| no arguments                                      |                        | `tray`                                                                                 |
 | first argument `chrome-extension://...` or `host` | Edge spawning the host | the arguments unchanged, and this process's stdin, stdout and stderr handles unchanged |
-| anything else | | the arguments unchanged |
+| anything else                                     |                        | the arguments unchanged                                                                |
 
 It is a windows-subsystem exe and starts Node without a console window; it adds
 no output of its own and forwards Node's exit code; a missing runtime shows a
@@ -73,12 +73,12 @@ arguments produced `tray`
 
 ## Differences from the C# package
 
-| C# | Node port |
-|---|---|
+| C#                                                             | Node port                                                                                                                                                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | self-contained .NET and the Windows App SDK inside the package | a pinned `node.exe` inside the package; the Windows App Runtime is a declared `PackageDependency` (`Microsoft.WindowsAppRuntime.2`, 2.2.0.0, copied from any-stt), installed by the Store, because the picker window loads it |
-| the app is the executable | a launcher is the executable and starts Node |
-| `Runtime.IsInsidePackage` looks at the executable path | the same check sees `node.exe`, so the app needs the launcher's path (see below) |
-| the self-contained publish | the package packed to 40 MB with a stub bundle (the Node binary dominates) |
+| the app is the executable                                      | a launcher is the executable and starts Node                                                                                                                                                                                  |
+| `Runtime.IsInsidePackage` looks at the executable path         | the same check sees `node.exe`, so the app needs the launcher's path (see below)                                                                                                                                              |
+| the self-contained publish                                     | the package packed to 40 MB with a stub bundle (the Node binary dominates)                                                                                                                                                    |
 
 ## Changes the other agents' files need
 
@@ -98,24 +98,24 @@ arguments produced `tray`
 Only Avi's desktop can confirm these; none is claimed to work
 
 - [ ] `--register` in Developer Mode, then the app starts from the Start menu and
-  the tray appears
+      the tray appears
 - [ ] registry virtualization from a packaged `node.exe`: after `install`,
-  `reg query "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys" /ve`
-  shows a real path, and `%LOCALAPPDATA%\Packages\avi12.CyberpunkJourneys_*\LocalCache\Local`
-  stays empty (the exclusion is declared for the package, and the writing
-  process is a child of the launcher, which should inherit it; unproven)
+      `reg query "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys" /ve`
+      shows a real path, and `%LOCALAPPDATA%\Packages\avi12.CyberpunkJourneys_*\LocalCache\Local`
+      stays empty (the exclusion is declared for the package, and the writing
+      process is a child of the launcher, which should inherit it; unproven)
 - [ ] Edge spawns `cyber-journeys-host.exe` through the alias with clean stdio:
-  the extension gets a framed answer, no console window flashes, and an alias
-  launch really reaches Node with `chrome-extension://...` as the first argument
+      the extension gets a framed answer, no console window flashes, and an alias
+      launch really reaches Node with `chrome-extension://...` as the first argument
 - [ ] the startup task: enabled by default, shown in Task Manager startup apps,
-  starts the tray at sign-in without a window
+      starts the tray at sign-in without a window
 - [ ] the hand-over to `%LOCALAPPDATA%\Cyber Journeys\app\<version>`, the
-  take-over after a package update, and that the copy does not keep a file
-  under `WindowsApps` open (a bundled `node.exe` is a larger copy than the C# exe)
+      take-over after a package update, and that the copy does not keep a file
+      under `WindowsApps` open (a bundled `node.exe` is a larger copy than the C# exe)
 - [ ] the picker window opens from a packaged process (Windows App Runtime
-  resolved through the dependency, with no bootstrap)
+      resolved through the dependency, with no bootstrap)
 - [ ] the package installs on a clean machine that has never had the Windows App
-  Runtime, from the Store, and from a sideload with a trusted certificate
+      Runtime, from the Store, and from a sideload with a trusted certificate
 
 Top Store certification risks
 

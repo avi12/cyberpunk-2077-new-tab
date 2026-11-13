@@ -1,5 +1,6 @@
-import { createUpdateServer } from "./static-server.ts";
 import process from "node:process";
+
+import { createUpdateServer } from "./static-server.ts";
 
 const APP = "journeys";
 const DEFAULT_PORT = 8080;

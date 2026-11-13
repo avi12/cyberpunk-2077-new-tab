@@ -5,17 +5,17 @@ Cyber Journeys ships two builds from one payload (the launcher,
 (`scripts/package-msix.ts`), the one Avi shares directly is a per-user install
 that updates itself: no MSIX, no certificate, no administrator rights
 
-| | Store | Standalone |
-|---|---|---|
-| Installed by | the Microsoft Store | `Install-CyberJourneys.ps1`, run by the user |
-| Where | the package under WindowsApps | `%LOCALAPPDATA%\Cyber Journeys` |
-| Layout | one package | `app-x.y.z` folders beside a root `cyber-journeys.exe` |
-| Updates | the Store | the app itself, from the update feed |
-| Startup entry | the startup task, owned by Windows | the `Run` value, written by the app |
-| Host entry in Edge | the execution alias | the root launcher |
-| Add or remove programs | the Store's | its own entry, written by the app |
-| Licence marker `isLicensed` | Store build only | never, a free build |
-| Uninstall | Settings, Apps | Settings, Apps, or `cyber-journeys.exe uninstall` |
+|                             | Store                              | Standalone                                             |
+| --------------------------- | ---------------------------------- | ------------------------------------------------------ |
+| Installed by                | the Microsoft Store                | `Install-CyberJourneys.ps1`, run by the user           |
+| Where                       | the package under WindowsApps      | `%LOCALAPPDATA%\Cyber Journeys`                        |
+| Layout                      | one package                        | `app-x.y.z` folders beside a root `cyber-journeys.exe` |
+| Updates                     | the Store                          | the app itself, from the update feed                   |
+| Startup entry               | the startup task, owned by Windows | the `Run` value, written by the app                    |
+| Host entry in Edge          | the execution alias                | the root launcher                                      |
+| Add or remove programs      | the Store's                        | its own entry, written by the app                      |
+| Licence marker `isLicensed` | Store build only                   | never, a free build                                    |
+| Uninstall                   | Settings, Apps                     | Settings, Apps, or `cyber-journeys.exe uninstall`      |
 
 What differs follows the variant (`variant.json` beside the launcher) and
 whether the payload carries a feed address (`updateFeedUrl` in `identity.json`)
