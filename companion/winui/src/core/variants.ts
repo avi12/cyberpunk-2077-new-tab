@@ -3,8 +3,8 @@
  * Squirrel-style install (`app-x.y.z` folders under `%LOCALAPPDATA%\Cyber Journeys`) that updates itself
  */
 export const VARIANT = {
-  store: "store",
-  standalone: "standalone"
+  STORE: "store",
+  STANDALONE: "standalone"
 } as const;
 
 export type Variant = (typeof VARIANT)[keyof typeof VARIANT];
@@ -14,9 +14,9 @@ export const VARIANT_FILE_NAME = "variant.json";
 
 /** The package identity and the two execution aliases of the Store package, which the manifest and the app both read */
 export const STORE_PACKAGE = {
-  packageName: "avi12.CyberpunkJourneys",
-  trayAlias: "cyber-journeys-tray.exe",
-  hostAlias: "cyber-journeys-host.exe"
+  PACKAGE_NAME: "avi12.CyberpunkJourneys",
+  TRAY_ALIAS: "cyber-journeys-tray.exe",
+  HOST_ALIAS: "cyber-journeys-host.exe"
 } as const;
 
 /** The file the build writes beside the launcher with what a packaged app cannot read from the repository */

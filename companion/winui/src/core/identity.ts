@@ -23,7 +23,7 @@ const packageSchema = z.object({
   version: z.string()
 });
 
-const variantSchema = z.object({ variant: z.enum([VARIANT.store, VARIANT.standalone]) });
+const variantSchema = z.object({ variant: z.enum([VARIANT.STORE, VARIANT.STANDALONE]) });
 
 const storeIdentitySchema = z.object({ displayName: z.string() });
 
@@ -47,7 +47,7 @@ function readJson({ root, relativePath }: { root: URL; relativePath: string }) {
 export function loadIdentity({
   root = companionRoot,
   override = {},
-  variant = VARIANT.store
+  variant = VARIANT.STORE
 }: {
   root?: URL;
   override?: IdentityOverride;
@@ -85,7 +85,7 @@ export function loadIdentity({
     appName: override.appName ?? app?.name ?? "",
     displayName: override.displayName ?? store?.displayName ?? "",
     hostName: "com.avi12.cyber_journeys",
-    hostAlias: STORE_PACKAGE.hostAlias,
+    hostAlias: STORE_PACKAGE.HOST_ALIAS,
     variant,
     updateFeedUrl: override.updateFeedUrl ?? "",
     appDataFolder: "Cyber Journeys",
@@ -126,7 +126,7 @@ export function readVariant(env: NodeJS.ProcessEnv = process.env) {
   const appDirectory = env[APP_DIRECTORY_ENV];
   const isUnpackaged = appDirectory === undefined || !existsSync(path.join(appDirectory, VARIANT_FILE_NAME));
   if (isUnpackaged) {
-    return VARIANT.store;
+    return VARIANT.STORE;
   }
 
   return variantSchema.parse(JSON.parse(readFileSync(path.join(appDirectory, VARIANT_FILE_NAME), "utf8"))).variant;

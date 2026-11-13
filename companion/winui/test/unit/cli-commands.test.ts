@@ -80,7 +80,7 @@ describe("mode decision (EP-1)", () => {
         args: [],
         isOrigin
       }),
-      COMMAND.tray
+      COMMAND.TRAY
     );
   });
 
@@ -90,7 +90,7 @@ describe("mode decision (EP-1)", () => {
         args: ["chrome-extension://abc/"],
         isOrigin
       }),
-      COMMAND.host
+      COMMAND.HOST
     );
   });
 
@@ -107,7 +107,7 @@ describe("mode decision (EP-1)", () => {
         args: ["status"],
         isOrigin
       }),
-      COMMAND.status
+      COMMAND.STATUS
     );
   });
 });
@@ -123,17 +123,17 @@ describe("dispatch", () => {
     }
 
     const handlers: Record<Command, CommandHandler> = {
-      [COMMAND.host]: recorded(COMMAND.host),
-      [COMMAND.install]: recorded(COMMAND.install),
-      [COMMAND.uninstall]: recorded(COMMAND.uninstall),
-      [COMMAND.status]: handler,
-      [COMMAND.start]: recorded(COMMAND.start),
-      [COMMAND.stop]: recorded(COMMAND.stop),
-      [COMMAND.tray]: recorded(COMMAND.tray),
-      [COMMAND.run]: recorded(COMMAND.run),
-      [COMMAND.read]: recorded(COMMAND.read),
-      [COMMAND.readTips]: recorded(COMMAND.readTips),
-      [COMMAND.profiles]: recorded(COMMAND.profiles)
+      [COMMAND.HOST]: recorded(COMMAND.HOST),
+      [COMMAND.INSTALL]: recorded(COMMAND.INSTALL),
+      [COMMAND.UNINSTALL]: recorded(COMMAND.UNINSTALL),
+      [COMMAND.STATUS]: handler,
+      [COMMAND.START]: recorded(COMMAND.START),
+      [COMMAND.STOP]: recorded(COMMAND.STOP),
+      [COMMAND.TRAY]: recorded(COMMAND.TRAY),
+      [COMMAND.RUN]: recorded(COMMAND.RUN),
+      [COMMAND.READ]: recorded(COMMAND.READ),
+      [COMMAND.READ_TIPS]: recorded(COMMAND.READ_TIPS),
+      [COMMAND.PROFILES]: recorded(COMMAND.PROFILES)
     };
     return {
       events,

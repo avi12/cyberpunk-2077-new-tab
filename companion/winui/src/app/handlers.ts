@@ -99,26 +99,26 @@ export function createHandlers({
   }
 
   const handlers: Record<Command, CommandHandler> = {
-    [COMMAND.host]: () =>
+    [COMMAND.HOST]: () =>
       runHost({
         stdin: process.stdin,
         stdout: process.stdout,
         presence
       }),
-    [COMMAND.install]: args =>
+    [COMMAND.INSTALL]: args =>
       runInstall({
         args,
         output,
         identity,
         install: installCommands
       }),
-    [COMMAND.uninstall]: () =>
+    [COMMAND.UNINSTALL]: () =>
       runUninstall({
         output,
         identity,
         install: installCommands
       }),
-    [COMMAND.status]: () =>
+    [COMMAND.STATUS]: () =>
       runStatus({
         output,
         identity,
@@ -128,7 +128,7 @@ export function createHandlers({
           askVersion: askVersionOf
         }
       }),
-    [COMMAND.start]: () =>
+    [COMMAND.START]: () =>
       runStart({
         output,
         identity,
@@ -136,13 +136,13 @@ export function createHandlers({
         shell: createRealShell(),
         executablePath
       }),
-    [COMMAND.stop]: () =>
+    [COMMAND.STOP]: () =>
       runStop({
         output,
         identity,
         presence
       }),
-    [COMMAND.tray]() {
+    [COMMAND.TRAY]() {
       if (isInsidePackage()) {
         return handOver({ presence });
       }
@@ -170,23 +170,23 @@ export function createHandlers({
         }
       });
     },
-    [COMMAND.run]: () =>
+    [COMMAND.RUN]: () =>
       runInConsole({
         output,
         identity,
         presence
       }),
-    [COMMAND.read]: () =>
+    [COMMAND.READ]: () =>
       printJourneys({
         output,
         read: readPort
       }),
-    [COMMAND.readTips]: () =>
+    [COMMAND.READ_TIPS]: () =>
       printTips({
         output,
         read: readPort
       }),
-    [COMMAND.profiles]: () =>
+    [COMMAND.PROFILES]: () =>
       runPicker({
         profiles: createProfilesPort(),
         guard: createPickerGuard(),

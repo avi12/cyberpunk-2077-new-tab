@@ -15,7 +15,7 @@ import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixt
 const FEED_URL = "https://updates.example/token/journeys/releases.json";
 const STANDALONE_IDENTITY = {
   ...TEST_IDENTITY,
-  variant: VARIANT.standalone,
+  variant: VARIANT.STANDALONE,
   updateFeedUrl: FEED_URL
 };
 
@@ -48,8 +48,8 @@ function installRoot() {
 
 describe("the standalone variant is a per-user install that updates itself", () => {
   test("SU-1 the identity carries its variant and the feed the build wrote, and the Store alias only for the Store", () => {
-    assert.equal(loadIdentity().variant, VARIANT.store);
-    assert.equal(loadIdentity({ variant: VARIANT.standalone }).variant, VARIANT.standalone);
+    assert.equal(loadIdentity().variant, VARIANT.STORE);
+    assert.equal(loadIdentity({ variant: VARIANT.STANDALONE }).variant, VARIANT.STANDALONE);
     assert.equal(
       loadIdentity({
         override: {
@@ -59,7 +59,7 @@ describe("the standalone variant is a per-user install that updates itself", () 
       FEED_URL
     );
     assert.equal(loadIdentity().updateFeedUrl, "");
-    assert.equal(loadIdentity().hostAlias, STORE_PACKAGE.hostAlias);
+    assert.equal(loadIdentity().hostAlias, STORE_PACKAGE.HOST_ALIAS);
   });
 
   test("SU-2 the variant is the one the build wrote beside the launcher, and the store's without it", () => {
@@ -70,10 +70,10 @@ describe("the standalone variant is a per-user install that updates itself", () 
         force: true
       })
     );
-    assert.equal(readVariant({ WINUI_SVELTE_APP_DIR: directory }), VARIANT.store);
-    assert.equal(readVariant({}), VARIANT.store);
+    assert.equal(readVariant({ WINUI_SVELTE_APP_DIR: directory }), VARIANT.STORE);
+    assert.equal(readVariant({}), VARIANT.STORE);
     writeFileSync(join(directory, VARIANT_FILE_NAME), '{"variant":"standalone"}');
-    assert.equal(readVariant({ WINUI_SVELTE_APP_DIR: directory }), VARIANT.standalone);
+    assert.equal(readVariant({ WINUI_SVELTE_APP_DIR: directory }), VARIANT.STANDALONE);
   });
 
   test("SU-3 only a standalone build with a feed updates itself, from the install root", () => {
@@ -94,7 +94,7 @@ describe("the standalone variant is a per-user install that updates itself", () 
     assert.equal(
       selfUpdateSource({
         identity: {
-          variant: VARIANT.standalone,
+          variant: VARIANT.STANDALONE,
           updateFeedUrl: ""
         }
       }),

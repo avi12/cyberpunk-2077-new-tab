@@ -26,7 +26,7 @@ const SETTLE_MILLISECONDS = 700;
 const MICROSECONDS_PER_MILLISECOND = 1000;
 
 interface Source {
-  kind: typeof RequestKind.journeys | typeof RequestKind.tips;
+  kind: typeof RequestKind.JOURNEYS | typeof RequestKind.TIPS;
   directory: string;
   isMatch: (name: string) => boolean;
   fingerprint: () => bigint;
@@ -63,7 +63,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
   const isJourneysIsnotMissing = journeys !== undefined;
   if (isJourneysIsnotMissing) {
     sources.push({
-      kind: RequestKind.journeys,
+      kind: RequestKind.JOURNEYS,
       directory: path.dirname(journeys.path),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
       isMatch: name =>
@@ -82,7 +82,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
   const isTipsIsnotMissing = tips !== undefined;
   if (isTipsIsnotMissing) {
     sources.push({
-      kind: RequestKind.tips,
+      kind: RequestKind.TIPS,
       directory: path.dirname(tips.path),
       isMatch: name => name.toLowerCase() === COPILOT_TIPS_FILE_NAME.toLowerCase(),
       fingerprint: () => BigInt(Math.trunc(tipsCachedAt(profile, location) * MICROSECONDS_PER_MILLISECOND))

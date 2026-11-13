@@ -35,7 +35,7 @@ export async function runStart({
 
   shell.start({
     executable: executablePath,
-    argument: COMMAND.tray
+    argument: COMMAND.TRAY
   });
 
   if (!(await presence.waitUntilRunning(true))) {
@@ -72,7 +72,7 @@ export async function runInConsole({ output, identity, presence }: LifecycleOpti
     return 0;
   }
 
-  output.line(`${identity.appName} ${identity.version} is running - "${identity.appName} ${COMMAND.stop}" ends it`);
+  output.line(`${identity.appName} ${identity.version} is running - "${identity.appName} ${COMMAND.STOP}" ends it`);
   await stopped;
   presence.release();
   output.line(`${identity.appName} has stopped`);

@@ -8,13 +8,13 @@ const TRAY_ICON_FOLDER = "tray";
 export const MENU_ICON_NAMES = ["status", "reconnect", "open", "logs", "startup", "version", "author", "quit"] as const;
 
 const MENU_LABELS = {
-  reconnect: "Reconnect to Edge",
-  profiles: "Open",
-  logs: "Open logs",
-  startupManaged: "Start with Windows…",
-  startup: "Start with Windows",
-  author: "Author: Avi",
-  quit: "Quit"
+  RECONNECT: "Reconnect to Edge",
+  PROFILES: "Open",
+  LOGS: "Open logs",
+  STARTUP_MANAGED: "Start with Windows…",
+  STARTUP: "Start with Windows",
+  AUTHOR: "Author: Avi",
+  QUIT: "Quit"
 } as const;
 
 export interface TrayMenuContext {
@@ -42,7 +42,7 @@ export function createTrayMenu(context: TrayMenuContext) {
   }
 
   function startupLabel() {
-    return context.isStartManagedByWindows() ? MENU_LABELS.startupManaged : MENU_LABELS.startup;
+    return context.isStartManagedByWindows() ? MENU_LABELS.STARTUP_MANAGED : MENU_LABELS.STARTUP;
   }
 
   function isStartupChecked() {
@@ -65,14 +65,14 @@ export function createTrayMenu(context: TrayMenuContext) {
     {
       kind: MenuItemKind.COMMAND,
       id: "reconnect",
-      label: MENU_LABELS.reconnect,
+      label: MENU_LABELS.RECONNECT,
       icon: iconOf("reconnect"),
       onselect: context.reconnect
     },
     {
       kind: MenuItemKind.COMMAND,
       id: "profiles",
-      label: MENU_LABELS.profiles,
+      label: MENU_LABELS.PROFILES,
       icon: iconOf("open"),
       isVisible: () => context.isProfileChoiceOffered(),
       onselect: context.openProfiles
@@ -80,7 +80,7 @@ export function createTrayMenu(context: TrayMenuContext) {
     {
       kind: MenuItemKind.COMMAND,
       id: "logs",
-      label: MENU_LABELS.logs,
+      label: MENU_LABELS.LOGS,
       icon: iconOf("logs"),
       onselect: context.openLogs
     },
@@ -106,7 +106,7 @@ export function createTrayMenu(context: TrayMenuContext) {
     {
       kind: MenuItemKind.COMMAND,
       id: "author",
-      label: MENU_LABELS.author,
+      label: MENU_LABELS.AUTHOR,
       icon: iconOf("author"),
       onselect: context.openAuthor
     },
@@ -117,7 +117,7 @@ export function createTrayMenu(context: TrayMenuContext) {
     {
       kind: MenuItemKind.COMMAND,
       id: "quit",
-      label: MENU_LABELS.quit,
+      label: MENU_LABELS.QUIT,
       icon: iconOf("quit"),
       onselect: context.quit
     }

@@ -16,7 +16,7 @@ export function selfUpdateSource({
   identity: Pick<typeof IDENTITY, "variant" | "updateFeedUrl">;
   env?: NodeJS.ProcessEnv;
 }) {
-  const isSelfUpdating = identity.variant === VARIANT.standalone && identity.updateFeedUrl.length > 0;
+  const isSelfUpdating = identity.variant === VARIANT.STANDALONE && identity.updateFeedUrl.length > 0;
   if (!isSelfUpdating) {
     return undefined;
   }

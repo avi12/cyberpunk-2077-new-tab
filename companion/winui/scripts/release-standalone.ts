@@ -47,7 +47,7 @@ if (!process.argv.includes("--skip-build")) {
 
 await stagePayload({
   directory: STAGE_DIRECTORY,
-  variant: VARIANT.standalone,
+  variant: VARIANT.STANDALONE,
   updateFeedUrl: FEED_URL
 });
 

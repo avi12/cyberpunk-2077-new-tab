@@ -13,7 +13,7 @@ import { readTips } from "./tips.ts";
 import { runWatch, watchReady } from "./watch.ts";
 
 /** A request naming nothing asks for journeys, which is all there once was to ask for */
-const DEFAULT_KIND = RequestKind.journeys;
+const DEFAULT_KIND = RequestKind.JOURNEYS;
 
 const requestSchema = z.record(z.string(), z.unknown());
 
@@ -50,7 +50,7 @@ function textOf(value: unknown) {
 
 function readOrRefuse({ kind, profile, location }: { kind: string; profile: string; location: ProfileLocation }) {
   try {
-    return kind === RequestKind.journeys ? readJourneys(profile, location) : readTips(profile, location);
+    return kind === RequestKind.JOURNEYS ? readJourneys(profile, location) : readTips(profile, location);
   } catch (error) {
     return Answer.refusal(error instanceof Error ? error.message : String(error));
   }
@@ -72,7 +72,7 @@ async function answerFor({
   }
 
   // The version is answered whether or not the app is running: `status` asks for it
-  const isKindIsRequestKindVersion = kind === RequestKind.version;
+  const isKindIsRequestKindVersion = kind === RequestKind.VERSION;
   if (isKindIsRequestKindVersion) {
     return Answer.success();
   }
@@ -81,7 +81,7 @@ async function answerFor({
     return Answer.notRunning();
   }
 
-  const isKindIsRequestKindWatch = kind === RequestKind.watch;
+  const isKindIsRequestKindWatch = kind === RequestKind.WATCH;
   if (isKindIsRequestKindWatch) {
     return watchReady({
       profile,
@@ -136,7 +136,7 @@ export async function runHost(options: HostOptions) {
     )
   });
 
-  const isKindIsnotRequestKindWatch = kind !== RequestKind.watch;
+  const isKindIsnotRequestKindWatch = kind !== RequestKind.WATCH;
   if (isKindIsnotRequestKindWatch) {
     return 0;
   }

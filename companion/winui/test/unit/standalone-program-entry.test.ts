@@ -40,7 +40,7 @@ describe("the program entry of a standalone install", () => {
   test("PE-1 a build with a feed registers the root launcher and the install root, and unregisters the root", () => {
     const { root, calls, options } = setUp({
       ...TEST_IDENTITY,
-      variant: VARIANT.standalone,
+      variant: VARIANT.STANDALONE,
       updateFeedUrl: FEED_URL
     });
     assert.equal(registerProgram(options), true);

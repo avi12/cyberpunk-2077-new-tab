@@ -11,11 +11,11 @@ export interface PickerPorts {
 }
 
 export const AUTOMATION_IDS = {
-  notice: "single-profile-notice",
-  list: "profile-list",
-  automatic: "profile-automatic",
-  author: "author-link",
-  version: "version-text"
+  NOTICE: "single-profile-notice",
+  LIST: "profile-list",
+  AUTOMATIC: "profile-automatic",
+  AUTHOR: "author-link",
+  VERSION: "version-text"
 } as const;
 
 export function profileAutomationId(directory: string) {

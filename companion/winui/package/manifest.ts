@@ -54,9 +54,9 @@ export function readManifestValues() {
   const identity = identitySchema.parse(readJson("packaging/store-identity.json"));
   const values: ManifestValues = {
     ...identity,
-    name: STORE_PACKAGE.packageName,
-    trayAlias: STORE_PACKAGE.trayAlias,
-    hostAlias: STORE_PACKAGE.hostAlias,
+    name: STORE_PACKAGE.PACKAGE_NAME,
+    trayAlias: STORE_PACKAGE.TRAY_ALIAS,
+    hostAlias: STORE_PACKAGE.HOST_ALIAS,
     version,
     description
   };

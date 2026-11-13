@@ -1,16 +1,16 @@
 /** The words the app answers to, in the order an unknown word lists them */
 export const COMMAND = {
-  host: "host",
-  install: "install",
-  uninstall: "uninstall",
-  status: "status",
-  start: "start",
-  stop: "stop",
-  tray: "tray",
-  run: "run",
-  read: "read",
-  readTips: "read-tips",
-  profiles: "profiles"
+  HOST: "host",
+  INSTALL: "install",
+  UNINSTALL: "uninstall",
+  STATUS: "status",
+  START: "start",
+  STOP: "stop",
+  TRAY: "tray",
+  RUN: "run",
+  READ: "read",
+  READ_TIPS: "read-tips",
+  PROFILES: "profiles"
 } as const;
 export type Command = (typeof COMMAND)[keyof typeof COMMAND];
 
@@ -32,8 +32,8 @@ export function commandFrom({ args, isOrigin }: { args: readonly string[]; isOri
   const [first] = args;
   const isMissing = first === undefined;
   if (isMissing) {
-    return COMMAND.tray;
+    return COMMAND.TRAY;
   }
 
-  return isOrigin(first) ? COMMAND.host : first;
+  return isOrigin(first) ? COMMAND.HOST : first;
 }

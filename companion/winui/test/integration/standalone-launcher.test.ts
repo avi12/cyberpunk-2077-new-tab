@@ -110,7 +110,7 @@ describe("the standalone variant installed per user, through the root launcher, 
 
   test("the payload names its variant and holds the launcher, the runtime and the bundle", () => {
     assert.deepEqual(JSON.parse(readFileSync(path.join(STAGE, VARIANT_FILE_NAME), "utf8")), {
-      variant: VARIANT.standalone
+      variant: VARIANT.STANDALONE
     });
     assert.ok(existsSync(path.join(STAGE, "runtime", "node.exe")));
     assert.ok(existsSync(path.join(STAGE, "dist-app", "main.js")));

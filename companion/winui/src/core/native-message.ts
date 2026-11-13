@@ -11,10 +11,10 @@ export const MAXIMUM_MESSAGE_BYTES = MAXIMUM_MESSAGE_MEBIBYTES * BYTES_PER_KIBIB
 
 /** The names that may be asked for; the extension asks by these spellings */
 export const RequestKind = {
-  journeys: "journeys",
-  tips: "tips",
-  version: "version",
-  watch: "watch"
+  JOURNEYS: "journeys",
+  TIPS: "tips",
+  VERSION: "version",
+  WATCH: "watch"
 } as const;
 
 export type RequestKind = (typeof RequestKind)[keyof typeof RequestKind];

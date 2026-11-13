@@ -10,9 +10,9 @@ export const PRESENCE_PIPE_NAME = `${PIPE_PREFIX}${IDENTITY.hostName}.presence`;
 
 /** The one-word protocol: a request is one short word, and anything else is read as a probe */
 const PresenceWord = {
-  version: "version",
-  pid: "pid",
-  stop: "stop"
+  VERSION: "version",
+  PID: "pid",
+  STOP: "stop"
 } as const;
 
 type PresenceWord = (typeof PresenceWord)[keyof typeof PresenceWord];
@@ -103,21 +103,21 @@ export function createPresence({
     socket.on("close", () => sockets.delete(socket));
     socket.once("data", chunk => {
       const request = decodeWord(chunk);
-      const isRequestIsPresenceWordVersion = request === PresenceWord.version;
+      const isRequestIsPresenceWordVersion = request === PresenceWord.VERSION;
       if (isRequestIsPresenceWordVersion) {
         socket.end(version);
 
         return;
       }
 
-      const isRequestIsPresenceWordPid = request === PresenceWord.pid;
+      const isRequestIsPresenceWordPid = request === PresenceWord.PID;
       if (isRequestIsPresenceWordPid) {
         socket.end(String(processId));
 
         return;
       }
 
-      const isRequestIsnotPresenceWordStop = request !== PresenceWord.stop;
+      const isRequestIsnotPresenceWordStop = request !== PresenceWord.STOP;
       if (isRequestIsnotPresenceWordStop) {
         socket.end();
 
@@ -202,7 +202,7 @@ export function createPresence({
 
   /** Asks whatever holds presence to quit; true only once it has acknowledged */
   async function requestStop() {
-    return (await ask(PresenceWord.stop)) === STOP_ACKNOWLEDGED;
+    return (await ask(PresenceWord.STOP)) === STOP_ACKNOWLEDGED;
   }
 
   /** Sleeps until an app holds presence (at once when one does); false when `portClosed` aborts first */
@@ -220,7 +220,7 @@ export function createPresence({
 
   /** The process holding presence, or undefined when nothing answers or it is already gone */
   async function runningProcess() {
-    const answer = await ask(PresenceWord.pid);
+    const answer = await ask(PresenceWord.PID);
     const isProcessId = DIGITS_ONLY.test(answer);
     const processIdentifier = isProcessId ? Number(answer) : undefined;
     const isUnknown = processIdentifier === undefined;
@@ -263,7 +263,7 @@ export function createPresence({
 
   /** The version of the app that holds the pipe, or "" when nothing does */
   function runningVersion() {
-    return ask(PresenceWord.version);
+    return ask(PresenceWord.VERSION);
   }
 
   return {

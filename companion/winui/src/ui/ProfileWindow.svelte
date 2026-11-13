@@ -162,17 +162,17 @@
     <StackPanel class="page">
       <TextBlock class="heading body-strong secondary-text">Edge profile</TextBlock>
       <InfoBar
-        automationId={AUTOMATION_IDS.notice}
+        automationId={AUTOMATION_IDS.NOTICE}
         isClosable={false}
         isOpen={!isChoosable}
         message="Only one Edge profile has Copilot Journeys turned on, so that is the one the new tab reads."
         severity="Informational"
         title="Nothing to choose"
       />
-      <StackPanel class="list" automationId={AUTOMATION_IDS.list}>
+      <StackPanel class="list" automationId={AUTOMATION_IDS.LIST}>
         {#if isChoosable}
           {@render row({
-            id: AUTOMATION_IDS.automatic,
+            id: AUTOMATION_IDS.AUTOMATIC,
             header: "Whichever profile I used last",
             description: "Follows Edge as you switch profiles",
             glyph: AUTOMATIC_GLYPH,
@@ -197,11 +197,11 @@
           <TextBlock class="credit caption secondary-text">by</TextBlock>
           <HyperlinkButton
             class="author"
-            automationId={AUTOMATION_IDS.author}
+            automationId={AUTOMATION_IDS.AUTHOR}
             onclick={() => ports.shell.open(identity.authorUrl)}
           >Avi</HyperlinkButton>
         </StackPanel>
-        <TextBlock class="version caption secondary-text" automationId={AUTOMATION_IDS.version}>
+        <TextBlock class="version caption secondary-text" automationId={AUTOMATION_IDS.VERSION}>
           {identity.version}
         </TextBlock>
       </Grid>

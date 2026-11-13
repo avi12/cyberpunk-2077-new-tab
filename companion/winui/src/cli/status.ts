@@ -41,12 +41,12 @@ export async function runStatus({
   output.line(`  running host: ${hasVersion ? version : `not reached - ${error}`}`);
 
   if (!state.isInstalled) {
-    output.line(`run "${identity.appName} ${COMMAND.install}" to connect it`);
+    output.line(`run "${identity.appName} ${COMMAND.INSTALL}" to connect it`);
     return 0;
   }
 
   if (!isAppRunning) {
-    output.line(`run "${identity.appName} ${COMMAND.start}" to start it - Edge is told no until then`);
+    output.line(`run "${identity.appName} ${COMMAND.START}" to start it - Edge is told no until then`);
   }
 
   const isVersionMismatch = hasVersion && version !== identity.version;

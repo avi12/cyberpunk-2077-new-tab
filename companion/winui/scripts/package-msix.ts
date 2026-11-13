@@ -56,7 +56,7 @@ function sdkTool(tool: string) {
 async function stage() {
   await stagePayload({
     directory: STAGE_DIRECTORY,
-    variant: VARIANT.store
+    variant: VARIANT.STORE
   });
   const manifest = buildManifest(values);
   if (!manifest.includes(`<PackageDependency Name="${DEPENDENCY_NAME}"`)) {

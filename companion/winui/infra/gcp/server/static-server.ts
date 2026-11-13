@@ -34,13 +34,13 @@ const BASE_HEADERS = {
 };
 
 const RANGE = {
-  full: "full",
-  partial: "partial",
-  unsatisfiable: "unsatisfiable"
+  FULL: "full",
+  PARTIAL: "partial",
+  UNSATISFIABLE: "unsatisfiable"
 } as const;
 
 const UNSATISFIABLE_RANGE = {
-  kind: RANGE.unsatisfiable,
+  kind: RANGE.UNSATISFIABLE,
   start: 0,
   end: 0
 };
@@ -69,7 +69,7 @@ function suffixRange({ suffix, size }: { suffix: number; size: number }) {
   }
 
   return {
-    kind: RANGE.partial,
+    kind: RANGE.PARTIAL,
     start: Math.max(0, size - suffix),
     end: size - 1
   };
@@ -84,7 +84,7 @@ function boundedRange({ first, last, size }: { first: string; last: string; size
   }
 
   return {
-    kind: RANGE.partial,
+    kind: RANGE.PARTIAL,
     start,
     end: Math.min(requestedEnd, size - 1)
   };
@@ -98,7 +98,7 @@ function parseRange({ header, size }: { header: string | undefined; size: number
   const isIgnored = header === undefined || !header.startsWith(RANGE_UNIT) || header.includes(",");
   if (isIgnored) {
     return {
-      kind: RANGE.full,
+      kind: RANGE.FULL,
       start: 0,
       end: size - 1
     };
@@ -164,7 +164,7 @@ function streamFile({
     header: request.headers.range,
     size
   });
-  const isUnsatisfiable = range.kind === RANGE.unsatisfiable;
+  const isUnsatisfiable = range.kind === RANGE.UNSATISFIABLE;
   if (isUnsatisfiable) {
     sendText({
       response,
@@ -176,7 +176,7 @@ function streamFile({
     return;
   }
 
-  const isPartial = range.kind === RANGE.partial;
+  const isPartial = range.kind === RANGE.PARTIAL;
   const { start, end } = range;
   const length = isPartial ? end - start + 1 : size;
   const partialHeaders: Record<string, string> = isPartial ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {};
