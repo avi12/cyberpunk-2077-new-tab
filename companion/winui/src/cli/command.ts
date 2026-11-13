@@ -28,10 +28,7 @@ export function expectedCommands() {
  * Edge names the calling extension's origin, which means "be a host";
  * everything else says the word outright, and nothing at all is the tray
  */
-export function commandFrom({ args, isOrigin }: {
-  args: readonly string[];
-  isOrigin(argument: string): boolean;
-}) {
+export function commandFrom({ args, isOrigin }: { args: readonly string[]; isOrigin(argument: string): boolean }) {
   const [first] = args;
   const isMissing = first === undefined;
   if (isMissing) {

@@ -1,16 +1,17 @@
-import { isOrigin } from "../../src/setup/host-manifest.ts";
-import { perform, readInstall, remove, tryPerform } from "../../src/setup/install.ts";
-import { isInsidePackage } from "../../src/setup/runtime.ts";
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, test } from "node:test";
 
+import { isOrigin } from "../../src/setup/host-manifest.ts";
+import { perform, readInstall, remove, tryPerform } from "../../src/setup/install.ts";
+import { isInsidePackage } from "../../src/setup/runtime.ts";
+import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
+
 const KEY = String.raw`Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`;
 const PACKAGED_EXECUTABLE = String.raw`C:\Program Files\WindowsApps\Avi.CyberJourneys_1.2.3_x64\cyber-journeys.exe`;
 
-const sandboxes: Array<ReturnType<typeof createSandbox>> = [];
+const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
 function setup(executable: "plain" | "packaged" | "copy" = "plain") {
   const sandbox = createSandbox();
@@ -74,7 +75,8 @@ test("SU-4 IsPackaged is true inside WindowsApps, case-insensitively, or in the 
     readInstall({
       ...upper,
       executablePath: String.raw`D:\X\WINDOWSAPPS\a.exe`
-    }).isPackaged, true
+    }).isPackaged,
+    true
   );
   assert.equal(readInstall(setup("copy").options).isPackaged, true);
   assert.equal(readInstall(setup().options).isPackaged, false);
@@ -181,14 +183,18 @@ test("SU-14 the origin prefix is what the host argument is recognised by", () =>
 test("HM-1 HM-2 HM-3 the manifest is the exact document with members in order and a trailing newline", () => {
   const { manifestPath, plainExecutable, options } = setup();
   perform(options);
-  const expected = `${JSON.stringify({
-    name: "com.avi12.cyber_journeys",
-    description: "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab",
-    path: plainExecutable,
-    type: "stdio",
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
-    allowed_origins: [`chrome-extension://${TEST_IDENTITY.extensionId}/`]
-  }, null, 2)}\n`;
+  const expected = `${JSON.stringify(
+    {
+      name: "com.avi12.cyber_journeys",
+      description: "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab",
+      path: plainExecutable,
+      type: "stdio",
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
+      allowed_origins: [`chrome-extension://${TEST_IDENTITY.extensionId}/`]
+    },
+    null,
+    2
+  )}\n`;
   assert.equal(readFileSync(manifestPath, "utf8"), expected);
 });
 
@@ -222,7 +228,7 @@ test("HM-6 a missing or broken manifest names no host entry", () => {
   assert.equal(readInstall(options).hostEntry, "");
   sandbox.writeFile({
     path: manifestPath,
-    content: "{\"path\":5}"
+    content: '{"path":5}'
   });
   assert.equal(readInstall(options).hostEntry, "");
 });

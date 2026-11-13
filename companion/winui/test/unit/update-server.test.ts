@@ -1,4 +1,3 @@
-import { createUpdateServer } from "../../infra/gcp/server/static-server.ts";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:http";
@@ -6,6 +5,8 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
+
+import { createUpdateServer } from "../../infra/gcp/server/static-server.ts";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const FEED_PATH = `/${TOKEN}/journeys`;
@@ -20,7 +21,11 @@ let directory = "";
 let server: Server;
 let port = 0;
 
-function fetchRaw({ path, method = "GET", headers = {} }: {
+function fetchRaw({
+  path,
+  method = "GET",
+  headers = {}
+}: {
   path: string;
   method?: string;
   headers?: Record<string, string>;
@@ -30,21 +35,26 @@ function fetchRaw({ path, method = "GET", headers = {} }: {
     headers: Record<string, string | string[] | undefined>;
     body: Buffer;
   }>((resolve, reject) => {
-    const outgoing = request({
-      host: "127.0.0.1",
-      port,
-      path,
-      method,
-      headers
-    }, incoming => {
-      const chunks: Buffer[] = [];
-      incoming.on("data", chunk => chunks.push(chunk));
-      incoming.on("end", () => resolve({
-        status: incoming.statusCode ?? 0,
-        headers: incoming.headers,
-        body: Buffer.concat(chunks)
-      }));
-    });
+    const outgoing = request(
+      {
+        host: "127.0.0.1",
+        port,
+        path,
+        method,
+        headers
+      },
+      incoming => {
+        const chunks: Buffer[] = [];
+        incoming.on("data", chunk => chunks.push(chunk));
+        incoming.on("end", () =>
+          resolve({
+            status: incoming.statusCode ?? 0,
+            headers: incoming.headers,
+            body: Buffer.concat(chunks)
+          })
+        );
+      }
+    );
     outgoing.on("error", reject);
     outgoing.end();
   });
@@ -54,7 +64,7 @@ before(async () => {
   directory = mkdtempSync(join(tmpdir(), "update-server-"));
   mkdirSync(join(directory, TOKEN, "journeys"), { recursive: true });
   writeFileSync(join(directory, TOKEN, "journeys", "cyber-journeys-1.0.0.zip"), ZIP_BYTES);
-  writeFileSync(join(directory, TOKEN, "journeys", "releases.json"), "{\"releases\":[]}");
+  writeFileSync(join(directory, TOKEN, "journeys", "releases.json"), '{"releases":[]}');
   writeFileSync(join(directory, "secret.txt"), "secret");
   server = createUpdateServer({
     rootDirectory: directory,
@@ -136,7 +146,14 @@ describe("update feed server", () => {
   });
 
   test("answers 404 outside the token path, for a directory and for a wrong token", async () => {
-    for (const path of ["/", "/secret.txt", `/${TOKEN}/`, `${FEED_PATH}/`, FEED_PATH, `/${"f".repeat(32)}/journeys/releases.json`]) {
+    for (const path of [
+      "/",
+      "/secret.txt",
+      `/${TOKEN}/`,
+      `${FEED_PATH}/`,
+      FEED_PATH,
+      `/${"f".repeat(32)}/journeys/releases.json`
+    ]) {
       const response = await fetchRaw({ path });
       assert.equal(response.status, STATUS_NOT_FOUND, path);
     }

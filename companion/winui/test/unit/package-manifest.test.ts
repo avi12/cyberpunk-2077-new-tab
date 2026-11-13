@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { buildManifest, packageVersion } from "../../package/manifest.ts";
 import { readManifestValues } from "../../package/manifest.ts";
 import type { ManifestValues } from "../../package/manifest.ts";
-import assert from "node:assert/strict";
-import { test } from "node:test";
 
 const VALUES: ManifestValues = {
   trayAlias: "cyber-journeys-tray.exe",
@@ -25,11 +26,10 @@ interface XmlNode {
   text: string;
 }
 
-function createNode({ tag, attributes }: {
-  tag: string;
-  attributes: string;
-}) {
-  const pairs = [...attributes.matchAll(ATTRIBUTE)].map(pair => [pair.groups?.["key"] ?? "", pair.groups?.["value"] ?? ""] as const);
+function createNode({ tag, attributes }: { tag: string; attributes: string }) {
+  const pairs = [...attributes.matchAll(ATTRIBUTE)].map(
+    pair => [pair.groups?.["key"] ?? "", pair.groups?.["value"] ?? ""] as const
+  );
   const node: XmlNode = {
     tag,
     attributes: new Map(pairs),
@@ -124,12 +124,21 @@ test("the description is escaped in Properties and on the tile", () => {
 });
 
 test("the one folder and the one key are not virtualized", () => {
-  assert.deepEqual(find("virtualization:ExcludedDirectory").map(node => node.text), [String.raw`$(KnownFolder:LocalAppData)\Cyber Journeys\host`]);
-  assert.deepEqual(find("virtualization:ExcludedKey").map(node => node.text), [String.raw`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`]);
+  assert.deepEqual(
+    find("virtualization:ExcludedDirectory").map(node => node.text),
+    [String.raw`$(KnownFolder:LocalAppData)\Cyber Journeys\host`]
+  );
+  assert.deepEqual(
+    find("virtualization:ExcludedKey").map(node => node.text),
+    [String.raw`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`]
+  );
 });
 
 test("the capabilities are runFullTrust and unvirtualizedResources", () => {
-  assert.deepEqual(find("rescap:Capability").map(node => node.attributes.get("Name")), ["runFullTrust", "unvirtualizedResources"]);
+  assert.deepEqual(
+    find("rescap:Capability").map(node => node.attributes.get("Name")),
+    ["runFullTrust", "unvirtualizedResources"]
+  );
 });
 
 test("one application runs the launcher as a full trust app", () => {
@@ -143,7 +152,10 @@ test("one application runs the launcher as a full trust app", () => {
 });
 
 test("both aliases and the startup task belong to the launcher", () => {
-  assert.deepEqual(find("uap5:ExecutionAlias").map(node => node.attributes.get("Alias")), ["cyber-journeys-tray.exe", "cyber-journeys-host.exe"]);
+  assert.deepEqual(
+    find("uap5:ExecutionAlias").map(node => node.attributes.get("Alias")),
+    ["cyber-journeys-tray.exe", "cyber-journeys-host.exe"]
+  );
   const task = only("desktop:StartupTask");
   assert.equal(task.attributes.get("TaskId"), "CyberJourneysApp");
   assert.equal(task.attributes.get("Enabled"), "true");
@@ -164,10 +176,14 @@ test("the Windows App Runtime is declared and the virtualization namespace is no
 });
 
 test("a missing value is refused", () => {
-  assert.throws(() => buildManifest({
-    ...VALUES,
-    description: ""
-  }), /DESCRIPTION/);
+  assert.throws(
+    () =>
+      buildManifest({
+        ...VALUES,
+        description: ""
+      }),
+    /DESCRIPTION/
+  );
 });
 
 test("the real values fill every placeholder", () => {

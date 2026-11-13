@@ -1,3 +1,9 @@
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { createShell } from "../../src/app/shell.ts";
 import type { SpawnProcess } from "../../src/app/shell.ts";
 import { profilesWithJourneys } from "../../src/core/edge-profiles.ts";
@@ -11,25 +17,7 @@ import { createRegistry } from "../../src/setup/registry.ts";
 import type { Registry } from "../../src/setup/registry.ts";
 import { installedVersion, takeOverFromPackage } from "../../src/setup/runtime.ts";
 import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "../../src/setup/startup.ts";
-import type {
-  InstallPort,
-  LogPort,
-  ProfilesPort,
-  RuntimePort,
-  StartupPort
-} from "../../src/tray/ports.ts";
-import { execFileSync, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import type { InstallPort, LogPort, ProfilesPort, RuntimePort, StartupPort } from "../../src/tray/ports.ts";
 
 const REG_TIMEOUT_MILLISECONDS = 10_000;
 const KEY_PREFIX_ROOT = "Software\\CyberJourneysIntegrationTest-";
@@ -38,10 +26,7 @@ const REAL_EDGE_KEY_FRAGMENT = "microsoft\\edge\\nativemessaginghosts";
 const REAL_RUN_KEY_FRAGMENT = "microsoft\\windows\\currentversion\\run";
 const EXPLORER = "explorer.exe";
 
-function runRegistryGuarded({ args, keyPrefix }: {
-  args: string[];
-  keyPrefix: string;
-}) {
+function runRegistryGuarded({ args, keyPrefix }: { args: string[]; keyPrefix: string }) {
   const target = args[1] ?? "";
   const isSandboxKey = target.startsWith(`HKCU\\${keyPrefix}`);
   if (!isSandboxKey) {
@@ -58,10 +43,11 @@ function runRegistryGuarded({ args, keyPrefix }: {
 
 function createSandboxRegistry(keyPrefix: string) {
   const inner = createRegistry({
-    run: args => runRegistryGuarded({
-      args,
-      keyPrefix
-    })
+    run: args =>
+      runRegistryGuarded({
+        args,
+        keyPrefix
+      })
   });
 
   function prefixed(key: string) {
@@ -99,10 +85,7 @@ function regQuery(keyPath: string) {
   }
 }
 
-export function queryRegistry({ keyPrefix, key }: {
-  keyPrefix: string;
-  key: string;
-}) {
+export function queryRegistry({ keyPrefix, key }: { keyPrefix: string; key: string }) {
   return regQuery(`HKCU\\${keyPrefix}${key}`);
 }
 
@@ -130,7 +113,10 @@ export interface ExistingSandbox {
   pipeName: string;
 }
 
-export function createSandbox({ isPackaged = false, existing }: {
+export function createSandbox({
+  isPackaged = false,
+  existing
+}: {
   isPackaged?: boolean;
   existing?: ExistingSandbox;
 } = {}) {
@@ -157,10 +143,7 @@ export function createSandbox({ isPackaged = false, existing }: {
 
   const profileNames: Record<string, { name: string }> = {};
 
-  function addProfile({ directory, name }: {
-    directory: string;
-    name: string;
-  }) {
+  function addProfile({ directory, name }: { directory: string; name: string }) {
     const database = path.join(userData, directory, "EdgeJourneys", "EdgeJourneys.db");
     mkdirSync(path.dirname(database), { recursive: true });
     writeFileSync(database, "");
@@ -217,18 +200,20 @@ export function createSandbox({ isPackaged = false, existing }: {
   };
 
   const profilesPort: ProfilesPort = {
-    list: () => profilesWithJourneys({
-      userData,
-      appDataDirectory: appData
-    }),
+    list: () =>
+      profilesWithJourneys({
+        userData,
+        appDataDirectory: appData
+      }),
     isChoosable,
     settle: profiles => settleProfileChoice(profiles, appData),
     write: directory => writeProfileChoice(directory, appData),
     clear: () => clearProfileChoice(appData),
-    watch: onChanged => watchProfiles(onChanged, {
-      userData,
-      appDataDirectory: appData
-    })
+    watch: onChanged =>
+      watchProfiles(onChanged, {
+        userData,
+        appDataDirectory: appData
+      })
   };
 
   function directoryExists(directory: string) {
@@ -247,7 +232,10 @@ export function createSandbox({ isPackaged = false, existing }: {
     directoryExists
   };
 
-  function trayOptions({ pickerEntry, launcher = executablePath }: {
+  function trayOptions({
+    pickerEntry,
+    launcher = executablePath
+  }: {
     pickerEntry?: string;
     launcher?: string;
   } = {}) {

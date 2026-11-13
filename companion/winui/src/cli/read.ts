@@ -6,18 +6,12 @@ export interface ReadPort {
   tips(): { toJson(options: { version: null }): string };
 }
 
-export function printJourneys({ output, read }: {
-  output: CliOutput;
-  read: ReadPort;
-}) {
+export function printJourneys({ output, read }: { output: CliOutput; read: ReadPort }) {
   output.line(indentJson(read.journeys().toJson({ version: null })));
   return 0;
 }
 
-export function printTips({ output, read }: {
-  output: CliOutput;
-  read: ReadPort;
-}) {
+export function printTips({ output, read }: { output: CliOutput; read: ReadPort }) {
   output.line(indentJson(read.tips().toJson({ version: null })));
   return 0;
 }

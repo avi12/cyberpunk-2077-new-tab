@@ -1,3 +1,8 @@
+import assert from "node:assert/strict";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterEach, describe, test } from "node:test";
+
 import { runStatus } from "../../src/cli/status.ts";
 import { launcherPath, resolveContext } from "../../src/setup/context.ts";
 import { perform, readInstall, remove, tryPerform } from "../../src/setup/install.ts";
@@ -6,16 +11,6 @@ import { isStartManagedByWindows, setStartWithWindows } from "../../src/setup/st
 import { startTray } from "../../src/tray/tray.ts";
 import type { TrayOptions } from "../../src/tray/tray.ts";
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
-import assert from "node:assert/strict";
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
-import { dirname, join } from "node:path";
-import { afterEach, describe, test } from "node:test";
 
 const RUN_KEY = String.raw`Software\Microsoft\Windows\CurrentVersion\Run`;
 const EDGE_KEY = String.raw`Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`;
@@ -23,12 +18,9 @@ const STORE_API_PATTERN = /Windows\.Services\.Store|StoreContext|ms-windows-stor
 const SOURCE_DIRECTORY = join(import.meta.dirname, "..", "..", "src");
 const PACKAGED_LAUNCHER = String.raw`C:\Program Files\WindowsApps\x\cyber-journeys.exe`;
 
-const sandboxes: Array<ReturnType<typeof createSandbox>> = [];
+const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
-function launcherIn({ sandbox, folder }: {
-  sandbox: ReturnType<typeof createSandbox>;
-  folder: string;
-}) {
+function launcherIn({ sandbox, folder }: { sandbox: ReturnType<typeof createSandbox>; folder: string }) {
   const launcher = join(sandbox.root, folder, "cyber-journeys.exe");
   mkdirSync(dirname(launcher), { recursive: true });
   writeFileSync(launcher, "");
@@ -67,7 +59,10 @@ function sourceFiles(directory: string) {
   return readdirSync(directory, { recursive: true }).map(entry => join(directory, String(entry)));
 }
 
-function trayOptionsFor({ options, events }: {
+function trayOptionsFor({
+  options,
+  events
+}: {
   options: ReturnType<typeof unzippedFolder>["options"];
   events: string[];
 }) {
@@ -292,7 +287,9 @@ describe("the standalone folder, unpackaged", () => {
   });
 
   test("SA-12 no source file calls a Store API", () => {
-    const offenders = sourceFiles(SOURCE_DIRECTORY).filter(file => file.endsWith(".ts") && STORE_API_PATTERN.test(readFileSync(file, "utf8")));
+    const offenders = sourceFiles(SOURCE_DIRECTORY).filter(
+      file => file.endsWith(".ts") && STORE_API_PATTERN.test(readFileSync(file, "utf8"))
+    );
     assert.deepEqual(offenders, []);
   });
 });

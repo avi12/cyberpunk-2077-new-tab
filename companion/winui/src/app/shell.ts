@@ -6,11 +6,7 @@ const EXPLORER = "explorer.exe";
 const NODE_EXECUTABLE = "node.exe";
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning", "--enable-source-maps"];
 
-export type SpawnProcess = (options: {
-  file: string;
-  args: string[];
-  spawnOptions: SpawnOptions;
-}) => {
+export type SpawnProcess = (options: { file: string; args: string[]; spawnOptions: SpawnOptions }) => {
   once(event: "error", listener: (error: Error) => void): unknown;
   unref(): void;
 };
@@ -23,7 +19,10 @@ function spawnReal({ file, args, spawnOptions }: Parameters<SpawnProcess>[0]) {
  * Run by plain Node the executable is `node.exe` and the app is the script
  * after it; packaged, the executable is the app itself
  */
-export function entryArguments({ executablePath = process.execPath, argv = process.argv }: {
+export function entryArguments({
+  executablePath = process.execPath,
+  argv = process.argv
+}: {
   executablePath?: string;
   argv?: readonly string[];
 } = {}) {
@@ -41,12 +40,21 @@ export function entryArguments({ executablePath = process.execPath, argv = proce
  * Every way this app starts something else; nothing is waited on or believed
  * in, and a target that will not start is a line in the log
  */
-export function createShell({ log, spawnProcess = spawnReal, entry = entryArguments() }: {
+export function createShell({
+  log,
+  spawnProcess = spawnReal,
+  entry = entryArguments()
+}: {
   log(message: string): void;
   spawnProcess?: SpawnProcess;
   entry?: readonly string[];
 }) {
-  function launch({ file, args, described, spawnOptions }: {
+  function launch({
+    file,
+    args,
+    described,
+    spawnOptions
+  }: {
     file: string;
     args: string[];
     described: string;
@@ -68,10 +76,7 @@ export function createShell({ log, spawnProcess = spawnReal, entry = entryArgume
 
   return {
     /** This app again, with a word, detached from whoever asked */
-    start({ executable, argument }: {
-      executable: string;
-      argument: string;
-    }) {
+    start({ executable, argument }: { executable: string; argument: string }) {
       const isNodeTarget = basename(executable).toLowerCase() === NODE_EXECUTABLE;
       launch({
         file: executable,

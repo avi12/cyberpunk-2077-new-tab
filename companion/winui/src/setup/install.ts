@@ -15,7 +15,10 @@ export interface InstallState {
 
 export type InstallOptions = SetupOptions & { extraExtensionIds?: string[] };
 
-function describeState({ isInstalled, registeredManifestPath }: {
+function describeState({
+  isInstalled,
+  registeredManifestPath
+}: {
   isInstalled: boolean;
   registeredManifestPath: string;
 }) {
@@ -48,10 +51,11 @@ export function readInstall(options: SetupOptions = {}) {
     hostEntry,
     isPackaged: context.isPackaged,
     extensionId: context.identity.extensionId,
-    describe: () => describeState({
-      isInstalled,
-      registeredManifestPath
-    })
+    describe: () =>
+      describeState({
+        isInstalled,
+        registeredManifestPath
+      })
   };
   return state;
 }

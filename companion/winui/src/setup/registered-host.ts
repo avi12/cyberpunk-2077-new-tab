@@ -1,10 +1,12 @@
+import { spawn } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
+
+import { z } from "zod";
+
 import { frame, readFirstMessage } from "../core/native-message.ts";
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { hostEntryIn } from "./host-manifest.ts";
-import { spawn } from "node:child_process";
-import type { Readable, Writable } from "node:stream";
-import { z } from "zod";
 
 const REPLY_TIMEOUT_MILLISECONDS = 5000;
 const HOST_ARGUMENT = "host";
@@ -46,21 +48,18 @@ function hostCommandFor(launcher: string) {
   const isBatch = BATCH_PATTERN.test(launcher);
   return isBatch
     ? {
-      file: "cmd.exe",
-      args: ["/c", `""${launcher}""`],
-      isVerbatim: true
-    }
+        file: "cmd.exe",
+        args: ["/c", `""${launcher}""`],
+        isVerbatim: true
+      }
     : {
-      file: launcher,
-      args: [HOST_ARGUMENT],
-      isVerbatim: false
-    };
+        file: launcher,
+        args: [HOST_ARGUMENT],
+        isVerbatim: false
+      };
 }
 
-function registeredLauncher({ manifestPath, options }: {
-  manifestPath: string;
-  options: SetupOptions;
-}) {
+function registeredLauncher({ manifestPath, options }: { manifestPath: string; options: SetupOptions }) {
   const context = resolveContext(options);
   const isUnregistered = manifestPath.length === 0;
   if (isUnregistered) {
@@ -87,10 +86,7 @@ function registeredLauncher({ manifestPath, options }: {
   return { launcher };
 }
 
-function tryStart({ spawnHost, launcher }: {
-  spawnHost: SpawnHost;
-  launcher: string;
-}) {
+function tryStart({ spawnHost, launcher }: { spawnHost: SpawnHost; launcher: string }) {
   try {
     return spawnHost(hostCommandFor(launcher));
   } catch {
@@ -125,10 +121,7 @@ function versionFrom(reply: string | undefined) {
     : { error: "the host answered nothing a version could be read out of" };
 }
 
-function awaitReply({ host, timeoutMilliseconds }: {
-  host: HostProcess;
-  timeoutMilliseconds: number;
-}) {
+function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutMilliseconds: number }) {
   return new Promise<{ version: string } | { error: string }>(resolve => {
     const timer = setTimeout(() => {
       resolve({ error: `the host did not answer within ${timeoutMilliseconds}ms` });
@@ -138,16 +131,18 @@ function awaitReply({ host, timeoutMilliseconds }: {
     });
     host.stdin.on("error", () => undefined);
     host.stdin.write(frame(VERSION_REQUEST));
-    readFirstMessage(host.stdout).then(
-      reply => {
-        resolve(versionFrom(reply));
-      },
-      () => {
-        resolve({ error: "the host answered nothing" });
-      }
-    ).finally(() => {
-      clearTimeout(timer);
-    });
+    readFirstMessage(host.stdout)
+      .then(
+        reply => {
+          resolve(versionFrom(reply));
+        },
+        () => {
+          resolve({ error: "the host answered nothing" });
+        }
+      )
+      .finally(() => {
+        clearTimeout(timer);
+      });
   });
 }
 

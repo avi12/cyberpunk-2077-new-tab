@@ -2,7 +2,10 @@ import type { TrayOptions } from "../tray/tray.ts";
 import { startTray } from "../tray/tray.ts";
 
 /** The resident tray: ends when Quit is chosen or a stop arrives, and at once when another one is already running */
-export async function runTray({ options, start = startTray }: {
+export async function runTray({
+  options,
+  start = startTray
+}: {
   options: Omit<TrayOptions, "quit">;
   start?: (options: TrayOptions) => Promise<{ isRunning: boolean }>;
 }) {

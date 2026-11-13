@@ -1,6 +1,7 @@
-import { startPicker } from "./support/harness.ts";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+
+import { startPicker } from "./support/harness.ts";
 
 type Picker = Awaited<ReturnType<typeof startPicker>>;
 
@@ -38,10 +39,11 @@ describe("the picker against fake profile ports", () => {
     });
     await picker.until({
       describe: "the list",
-      probe: () => picker.tryUia({
-        action: "exists",
-        id: "profile-automatic"
-      }) === true,
+      probe: () =>
+        picker.tryUia({
+          action: "exists",
+          id: "profile-automatic"
+        }) === true,
       timeoutMilliseconds: picker.startMilliseconds
     });
   });
@@ -87,10 +89,12 @@ describe("the picker against fake profile ports", () => {
 
   test("a machine that drops to one profile empties the list and opens the notice", async () => {
     picker.setState({
-      profiles: [TWO_PROFILES[0] ?? {
-        directory: "Default",
-        name: "Person 1"
-      }],
+      profiles: [
+        TWO_PROFILES[0] ?? {
+          directory: "Default",
+          name: "Person 1"
+        }
+      ],
       chosen: ""
     });
     await untilNamed("Nothing to choose");

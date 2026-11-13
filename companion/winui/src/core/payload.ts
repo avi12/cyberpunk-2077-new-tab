@@ -4,10 +4,7 @@ const NOT_RUNNING_ERROR = "the companion app is not running";
 
 const INDENT_WIDTH = 2;
 
-function member({ name, rawJson }: {
-  name: string;
-  rawJson: string;
-}) {
+function member({ name, rawJson }: { name: string; rawJson: string }) {
   return `${JSON.stringify(name)}:${rawJson}`;
 }
 
@@ -67,20 +64,14 @@ export class Answer {
     return this.error === NOT_RUNNING_ERROR;
   }
 
-  addText({ name, value }: {
-    name: string;
-    value: string | null;
-  }) {
+  addText({ name, value }: { name: string; value: string | null }) {
     return this.addRaw({
       name,
       rawJson: value === null ? "null" : JSON.stringify(value)
     });
   }
 
-  addBoolean({ name, isTrue }: {
-    name: string;
-    isTrue: boolean;
-  }) {
+  addBoolean({ name, isTrue }: { name: string; isTrue: boolean }) {
     return this.addRaw({
       name,
       rawJson: isTrue ? "true" : "false"
@@ -88,10 +79,7 @@ export class Answer {
   }
 
   /** A value that is already JSON, passed through exactly as it was read */
-  addRaw({ name, rawJson }: {
-    name: string;
-    rawJson: string;
-  }) {
+  addRaw({ name, rawJson }: { name: string; rawJson: string }) {
     this.members.push(
       member({
         name,
@@ -106,14 +94,22 @@ export class Answer {
    * The framed text: `version` first (left out for `version: null`, as `read` prints it), then the members,
    * then `isLicensed` in a Store build
    */
-  toJson({ version = IDENTITY.version, isStoreBuild = IDENTITY.isStoreBuild }: {
+  toJson({
+    version = IDENTITY.version,
+    isStoreBuild = IDENTITY.isStoreBuild
+  }: {
     version?: string | null;
     isStoreBuild?: boolean;
   } = {}) {
-    const versionMembers = version === null ? [] : [member({
-      name: "version",
-      rawJson: JSON.stringify(version)
-    })];
+    const versionMembers =
+      version === null
+        ? []
+        : [
+            member({
+              name: "version",
+              rawJson: JSON.stringify(version)
+            })
+          ];
     const members = [...versionMembers, ...this.members];
     if (isStoreBuild) {
       members.push(
@@ -136,10 +132,7 @@ function isClosing(character: string) {
   return character === "}" || character === "]";
 }
 
-function endOfString({ json, start }: {
-  json: string;
-  start: number;
-}) {
+function endOfString({ json, start }: { json: string; start: number }) {
   for (let scan = start + 1; scan < json.length; scan++) {
     const isJsonScanIs2 = json[scan] === "\\";
     if (isJsonScanIs2) {
@@ -147,7 +140,7 @@ function endOfString({ json, start }: {
       continue;
     }
 
-    const isJsonScanIs = json[scan] === "\"";
+    const isJsonScanIs = json[scan] === '"';
     if (isJsonScanIs) {
       return scan + 1;
     }
@@ -167,7 +160,7 @@ export function indentJson(json: string) {
       continue;
     }
 
-    const isCharacterIs2 = character === "\"";
+    const isCharacterIs2 = character === '"';
     if (isCharacterIs2) {
       const end = endOfString({
         json,

@@ -50,10 +50,7 @@ export interface LogPort {
 }
 
 export interface ShellPort {
-  start(options: {
-    executable: string;
-    argument: string;
-  }): void;
+  start(options: { executable: string; argument: string }): void;
   open(target: string): void;
   reveal(path: string): void;
 }
@@ -85,9 +82,5 @@ export interface Scheduled {
 }
 
 export interface Scheduler {
-  repeat(options: {
-    firstMilliseconds: number;
-    everyMilliseconds: number;
-    run: () => void;
-  }): Scheduled;
+  repeat(options: { firstMilliseconds: number; everyMilliseconds: number; run: () => void }): Scheduled;
 }

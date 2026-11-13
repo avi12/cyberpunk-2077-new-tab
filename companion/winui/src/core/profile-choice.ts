@@ -1,15 +1,10 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 import { isChoosable } from "./edge-profile.ts";
 import type { EdgeProfile } from "./edge-profile.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
-import path from "node:path";
 
 /** The file in the app data directory that holds the profile the reader picked in the tray */
 export const PROFILE_CHOICE_FILE_NAME = "profile";

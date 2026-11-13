@@ -1,19 +1,11 @@
 import path from "node:path";
+
 import { defineMenu, MenuItemKind } from "winui-svelte/tray/menu";
 import type { MenuIds } from "winui-svelte/tray/menu";
 
 const TRAY_ICON_FOLDER = "tray";
 
-export const MENU_ICON_NAMES = [
-  "status",
-  "reconnect",
-  "open",
-  "logs",
-  "startup",
-  "version",
-  "author",
-  "quit"
-] as const;
+export const MENU_ICON_NAMES = ["status", "reconnect", "open", "logs", "startup", "version", "author", "quit"] as const;
 
 const MENU_LABELS = {
   reconnect: "Reconnect to Edge",

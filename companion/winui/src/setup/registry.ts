@@ -35,10 +35,7 @@ function escapePattern(text: string) {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
 
-function tryRun({ run, args }: {
-  run: RegistryRunner;
-  args: string[];
-}) {
+function tryRun({ run, args }: { run: RegistryRunner; args: string[] }) {
   try {
     return run(args);
   } catch {
@@ -46,10 +43,7 @@ function tryRun({ run, args }: {
   }
 }
 
-function textOf({ output, pattern }: {
-  output: string | undefined;
-  pattern: RegExp;
-}) {
+function textOf({ output, pattern }: { output: string | undefined; pattern: RegExp }) {
   const hasNoOutput = output === undefined;
   if (hasNoOutput) {
     return undefined;

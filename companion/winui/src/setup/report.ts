@@ -14,23 +14,24 @@ export interface ReportOptions {
   isConsoleAttached?: () => boolean;
   writeOut?: (text: string) => void;
   writeError?: (text: string) => void;
-  showMessage?: (message: {
-    title: string;
-    text: string;
-    kind: MessageKind;
-  }) => void;
+  showMessage?: (message: { title: string; text: string; kind: MessageKind }) => void;
 }
 
 /**
  * Whether an output descriptor goes somewhere a reader can see: a terminal, a file or a pipe (a redirect). With
  * nothing handed to the process, as when a window launches it, it is neither, and the words go in a message box
  */
-export function isDescriptorReachable({ isTerminal, kindOf }: {
+export function isDescriptorReachable({
+  isTerminal,
+  kindOf
+}: {
   isTerminal: boolean;
-  kindOf(): {
-    isFile: boolean;
-    isPipe: boolean;
-  } | undefined;
+  kindOf():
+    | {
+        isFile: boolean;
+        isPipe: boolean;
+      }
+    | undefined;
 }) {
   if (isTerminal) {
     return true;
@@ -59,13 +60,16 @@ function kindOfDescriptor(descriptor: number) {
 }
 
 function hasConsole() {
-  return isDescriptorReachable({
-    isTerminal: process.stdout.isTTY === true,
-    kindOf: () => kindOfDescriptor(STDOUT_DESCRIPTOR)
-  }) || isDescriptorReachable({
-    isTerminal: process.stderr.isTTY === true,
-    kindOf: () => kindOfDescriptor(STDERR_DESCRIPTOR)
-  });
+  return (
+    isDescriptorReachable({
+      isTerminal: process.stdout.isTTY === true,
+      kindOf: () => kindOfDescriptor(STDOUT_DESCRIPTOR)
+    }) ||
+    isDescriptorReachable({
+      isTerminal: process.stderr.isTTY === true,
+      kindOf: () => kindOfDescriptor(STDERR_DESCRIPTOR)
+    })
+  );
 }
 
 function writeOutReal(text: string) {
@@ -114,10 +118,7 @@ export function createReport(options: ReportOptions = {}) {
 
       lines.length = 0;
     },
-    failure({ title, message }: {
-      title: string;
-      message: string;
-    }) {
+    failure({ title, message }: { title: string; message: string }) {
       if (isAttached()) {
         writeError(message);
         return;

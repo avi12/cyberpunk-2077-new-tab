@@ -1,20 +1,16 @@
+import type { Readable, Writable } from "node:stream";
+
+import { z } from "zod";
+
 import type { ProfileLocation } from "./edge-paths.ts";
 import { appDataDirectory, IDENTITY } from "./identity.ts";
 import { readJourneys } from "./journeys.ts";
 import { writeLog } from "./log.ts";
-import {
-  frame,
-  isKnownRequestKind,
-  readFirstMessage,
-  RequestKind,
-  requestKindNames
-} from "./native-message.ts";
+import { frame, isKnownRequestKind, readFirstMessage, RequestKind, requestKindNames } from "./native-message.ts";
 import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
 import { readTips } from "./tips.ts";
 import { runWatch, watchReady } from "./watch.ts";
-import type { Readable, Writable } from "node:stream";
-import { z } from "zod";
 
 /** A request naming nothing asks for journeys, which is all there once was to ask for */
 const DEFAULT_KIND = RequestKind.journeys;
@@ -52,11 +48,7 @@ function textOf(value: unknown) {
   return typeof value === "string" ? value : undefined;
 }
 
-function readOrRefuse({ kind, profile, location }: {
-  kind: string;
-  profile: string;
-  location: ProfileLocation;
-}) {
+function readOrRefuse({ kind, profile, location }: { kind: string; profile: string; location: ProfileLocation }) {
   try {
     return kind === RequestKind.journeys ? readJourneys(profile, location) : readTips(profile, location);
   } catch (error) {
@@ -64,7 +56,12 @@ function readOrRefuse({ kind, profile, location }: {
   }
 }
 
-async function answerFor({ kind, profile, presence, location }: {
+async function answerFor({
+  kind,
+  profile,
+  presence,
+  location
+}: {
   kind: string;
   profile: string;
   presence: PresenceClient;
@@ -80,7 +77,7 @@ async function answerFor({ kind, profile, presence, location }: {
     return Answer.success();
   }
 
-  if (!await presence.isRunning()) {
+  if (!(await presence.isRunning())) {
     return Answer.notRunning();
   }
 
@@ -99,10 +96,7 @@ async function answerFor({ kind, profile, presence, location }: {
   });
 }
 
-function write({ stdout, bytes }: {
-  stdout: Writable;
-  bytes: Buffer;
-}) {
+function write({ stdout, bytes }: { stdout: Writable; bytes: Buffer }) {
   return new Promise<void>(resolve => {
     stdout.write(bytes, () => resolve());
   });

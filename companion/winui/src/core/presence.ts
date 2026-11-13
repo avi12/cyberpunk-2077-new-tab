@@ -1,6 +1,7 @@
-import { IDENTITY } from "./identity.ts";
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
+
+import { IDENTITY } from "./identity.ts";
 
 export const PIPE_PREFIX = "\\\\.\\pipe\\";
 
@@ -14,7 +15,7 @@ const PresenceWord = {
   stop: "stop"
 } as const;
 
-type PresenceWord = typeof PresenceWord[keyof typeof PresenceWord];
+type PresenceWord = (typeof PresenceWord)[keyof typeof PresenceWord];
 
 const STOP_ACKNOWLEDGED = "stopping";
 
@@ -31,10 +32,7 @@ const REQUEST_BUFFER_BYTES = 64;
 
 const DIGITS_ONLY = /^[0-9]+$/;
 
-function connect({ pipeName, timeoutMilliseconds }: {
-  pipeName: string;
-  timeoutMilliseconds: number;
-}) {
+function connect({ pipeName, timeoutMilliseconds }: { pipeName: string; timeoutMilliseconds: number }) {
   return new Promise<net.Socket | undefined>(resolve => {
     const socket = net.connect(pipeName);
     const timer = setTimeout(() => {
@@ -54,10 +52,7 @@ function connect({ pipeName, timeoutMilliseconds }: {
 }
 
 /** The first thing the socket says, or "" when it closes without saying anything or after `timeoutMilliseconds` */
-function readWord({ socket, timeoutMilliseconds }: {
-  socket: net.Socket;
-  timeoutMilliseconds: number;
-}) {
+function readWord({ socket, timeoutMilliseconds }: { socket: net.Socket; timeoutMilliseconds: number }) {
   return new Promise<string>(resolve => {
     const timer = setTimeout(() => resolve(""), timeoutMilliseconds);
     socket.once("data", chunk => {
@@ -194,7 +189,7 @@ export function createPresence({
   async function waitUntilRunning(isRunningWanted: boolean) {
     const deadline = Date.now() + SETTLE_TIMEOUT_MILLISECONDS;
     while (Date.now() < deadline) {
-      const isAwaitIsRunningIsIsRunningWanted = await isRunning() === isRunningWanted;
+      const isAwaitIsRunningIsIsRunningWanted = (await isRunning()) === isRunningWanted;
       if (isAwaitIsRunningIsIsRunningWanted) {
         return true;
       }
@@ -207,12 +202,12 @@ export function createPresence({
 
   /** Asks whatever holds presence to quit; true only once it has acknowledged */
   async function requestStop() {
-    return await ask(PresenceWord.stop) === STOP_ACKNOWLEDGED;
+    return (await ask(PresenceWord.stop)) === STOP_ACKNOWLEDGED;
   }
 
   /** Sleeps until an app holds presence (at once when one does); false when `portClosed` aborts first */
   async function waitUntilStarted(portClosed: AbortSignal) {
-    while (!await isRunning()) {
+    while (!(await isRunning())) {
       if (portClosed.aborted) {
         return false;
       }

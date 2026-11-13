@@ -1,12 +1,13 @@
-import { VARIANT } from "../../src/core/variants.ts";
-import { registerProgram, unregisterProgram } from "../../src/setup/program-entry.ts";
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, describe, test } from "node:test";
 
+import { VARIANT } from "../../src/core/variants.ts";
+import { registerProgram, unregisterProgram } from "../../src/setup/program-entry.ts";
+import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
+
 const FEED_URL = "https://updates.example/token/journeys/releases.json";
-const sandboxes: Array<ReturnType<typeof createSandbox>> = [];
+const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
 afterEach(() => {
   for (const sandbox of sandboxes.splice(0)) {

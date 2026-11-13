@@ -1,27 +1,17 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { after, afterEach, describe, test } from "node:test";
+
+import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
+
 import { IDENTITY } from "../../src/core/identity.ts";
 import { createPresence } from "../../src/core/presence.ts";
 import type { Balloon } from "../../src/tray/ports.ts";
 import { startTray } from "../../src/tray/tray.ts";
 import type { TrayFactory } from "../../src/tray/tray.ts";
-import {
-  createSandbox,
-  EDGE_KEY,
-  isSandboxKeyGone,
-  queryRegistry,
-  RUN_KEY
-} from "./sandbox.ts";
-import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
-import path from "node:path";
-import { after, afterEach, describe, test } from "node:test";
-import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
+import { createSandbox, EDGE_KEY, isSandboxKeyGone, queryRegistry, RUN_KEY } from "./sandbox.ts";
 
 const MARKER_SCRIPT = path.join(import.meta.dirname, "marker-script.ts");
 const CHILD_SCRIPT = path.join(import.meta.dirname, "tray-child.ts");
@@ -35,7 +25,7 @@ const MANIFEST_DESCRIPTION = "Reads Edge's local Copilot Journeys and tips for t
 type Sandbox = ReturnType<typeof createSandbox>;
 
 const sandboxes: Sandbox[] = [];
-const stops: Array<() => void> = [];
+const stops: (() => void)[] = [];
 const keyPrefixes: string[] = [];
 
 async function until(probe: () => boolean) {
@@ -66,7 +56,10 @@ function spawned(sandbox: Sandbox) {
 
 function ignore() {}
 
-async function runTrayIn({ sandbox, picker }: {
+async function runTrayIn({
+  sandbox,
+  picker
+}: {
   sandbox: Sandbox;
   picker?: {
     launcher: string;
@@ -114,7 +107,11 @@ async function runTrayIn({ sandbox, picker }: {
 
   function logLines() {
     const file = path.join(sandbox.appData, "companion.log");
-    return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(text => text.length > 0) : [];
+    return existsSync(file)
+      ? readFileSync(file, "utf8")
+          .split("\n")
+          .filter(text => text.length > 0)
+      : [];
   }
 
   function labelOf(id: string) {
@@ -152,14 +149,18 @@ after(() => {
 });
 
 function expectedManifest(sandbox: Sandbox) {
-  return `${JSON.stringify({
-    name: IDENTITY.hostName,
-    description: MANIFEST_DESCRIPTION,
-    path: sandbox.executablePath,
-    type: "stdio",
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
-    allowed_origins: [`chrome-extension://${IDENTITY.extensionId}/`]
-  }, null, 2)}\n`;
+  return `${JSON.stringify(
+    {
+      name: IDENTITY.hostName,
+      description: MANIFEST_DESCRIPTION,
+      path: sandbox.executablePath,
+      type: "stdio",
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
+      allowed_origins: [`chrome-extension://${IDENTITY.extensionId}/`]
+    },
+    null,
+    2
+  )}\n`;
 }
 
 function manifestPathOf(sandbox: Sandbox) {
@@ -180,10 +181,12 @@ describe("Reconnect to Edge", () => {
     assert.ok(registered?.includes(manifestPath), `registry says ${registered}`);
     assert.equal(sandbox.installPort.read().isInstalled, true);
     assert.equal(app.labelOf("status"), "connected to Edge");
-    assert.deepEqual(app.balloons, [{
-      title: "Connected to Edge",
-      body: "open a new tab - it fills itself in within a few seconds"
-    }]);
+    assert.deepEqual(app.balloons, [
+      {
+        title: "Connected to Edge",
+        body: "open a new tab - it fills itself in within a few seconds"
+      }
+    ]);
     assert.ok(app.logLines().some(text => text.endsWith(`connected to Edge on startup - ${sandbox.executablePath}`)));
 
     rmSync(manifestPath);
@@ -254,12 +257,14 @@ describe("profiles", () => {
     const marker = JSON.parse(readFileSync(markerFile, "utf8"));
     assert.deepEqual(marker.argv.slice(1), [MARKER_SCRIPT, "profiles"]);
     assert.notEqual(marker.pid, process.pid);
-    assert.deepEqual(sandbox.spawns, [{
-      file: process.execPath,
-      args: [MARKER_SCRIPT, "profiles"],
-      detached: true,
-      stdio: "ignore"
-    }]);
+    assert.deepEqual(sandbox.spawns, [
+      {
+        file: process.execPath,
+        args: [MARKER_SCRIPT, "profiles"],
+        detached: true,
+        stdio: "ignore"
+      }
+    ]);
 
     rmSync(markerFile);
     app.click();
@@ -289,18 +294,22 @@ describe("Open logs", () => {
     sandbox.spawns.length = 0;
 
     app.pick("logs");
-    assert.deepEqual(spawned(sandbox), [{
-      file: EXPLORER,
-      args: [`/select,"${logPath}"`]
-    }]);
+    assert.deepEqual(spawned(sandbox), [
+      {
+        file: EXPLORER,
+        args: [`/select,"${logPath}"`]
+      }
+    ]);
 
     rmSync(logPath);
     sandbox.spawns.length = 0;
     app.pick("logs");
-    assert.deepEqual(spawned(sandbox), [{
-      file: EXPLORER,
-      args: [sandbox.appData]
-    }]);
+    assert.deepEqual(spawned(sandbox), [
+      {
+        file: EXPLORER,
+        args: [sandbox.appData]
+      }
+    ]);
 
     rmSync(sandbox.appData, {
       recursive: true,
@@ -310,10 +319,12 @@ describe("Open logs", () => {
     app.balloons.length = 0;
     app.pick("logs");
     assert.deepEqual(sandbox.spawns, []);
-    assert.deepEqual(app.balloons, [{
-      title: "No logs yet",
-      body: `nothing has been written to ${logPath}`
-    }]);
+    assert.deepEqual(app.balloons, [
+      {
+        title: "No logs yet",
+        body: `nothing has been written to ${logPath}`
+      }
+    ]);
   });
 });
 
@@ -358,10 +369,12 @@ describe("Start with Windows", () => {
     assert.equal(app.labelOf("startup"), "Start with Windows…");
 
     app.pick("startup");
-    assert.deepEqual(spawned(sandbox), [{
-      file: EXPLORER,
-      args: ["ms-settings:startupapps"]
-    }]);
+    assert.deepEqual(spawned(sandbox), [
+      {
+        file: EXPLORER,
+        args: ["ms-settings:startupapps"]
+      }
+    ]);
     assert.equal(runValue(sandbox), undefined);
   });
 });
@@ -372,10 +385,12 @@ describe("Author, Version and the status line", () => {
     const app = await runTrayIn({ sandbox });
     sandbox.spawns.length = 0;
     app.pick("author");
-    assert.deepEqual(spawned(sandbox), [{
-      file: EXPLORER,
-      args: ["https://avi12.com"]
-    }]);
+    assert.deepEqual(spawned(sandbox), [
+      {
+        file: EXPLORER,
+        args: ["https://avi12.com"]
+      }
+    ]);
   });
 
   test("the status and Version lines are greyed and do nothing", async () => {
@@ -397,11 +412,14 @@ describe("Author, Version and the status line", () => {
     }
 
     assert.equal(app.labelOf("version"), `Version: ${IDENTITY.version}`);
-    assert.deepEqual({
-      logs: app.logLines().length,
-      balloons: app.balloons.length,
-      spawns: sandbox.spawns.length
-    }, before);
+    assert.deepEqual(
+      {
+        logs: app.logLines().length,
+        balloons: app.balloons.length,
+        spawns: sandbox.spawns.length
+      },
+      before
+    );
   });
 });
 
@@ -432,10 +450,7 @@ describe("ending the tray in a real process", () => {
     };
   }
 
-  async function assertEnded({ sandbox, run }: {
-    sandbox: Sandbox;
-    run: Awaited<ReturnType<typeof startChild>>;
-  }) {
+  async function assertEnded({ sandbox, run }: { sandbox: Sandbox; run: Awaited<ReturnType<typeof startChild>> }) {
     const code = await Promise.race([
       run.ended,
       new Promise<string>(resolve => setTimeout(() => resolve("still running"), WAIT_MILLISECONDS))

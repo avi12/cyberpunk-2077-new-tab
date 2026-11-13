@@ -15,7 +15,11 @@ export function isPickerOffered(profiles: ProfilesPort) {
  * The `profiles` command: no window when there is nothing to choose, otherwise
  * one picker per session; it ends when its window closes
  */
-export async function runPicker({ profiles, guard, openWindow }: {
+export async function runPicker({
+  profiles,
+  guard,
+  openWindow
+}: {
   profiles: ProfilesPort;
   guard: Pick<PickerGuard, "claim" | "askFocus" | "release">;
   openWindow(): PickerWindowHandle;

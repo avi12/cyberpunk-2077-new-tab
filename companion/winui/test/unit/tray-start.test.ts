@@ -1,9 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
+
 import type { Balloon, ProfileEntry } from "../../src/tray/ports.ts";
 import { startTray } from "../../src/tray/tray.ts";
 import type { TrayFactory, TrayOptions } from "../../src/tray/tray.ts";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
 
 const IDENTITY = {
   displayName: "Cyber Journeys",
@@ -177,16 +179,25 @@ describe("the tray", () => {
     const { options, events, click } = setUp();
     await startTray(options);
     click();
-    assert.deepEqual(events.filter(event => event.startsWith("start:")), ["start:C:\\app.exe profiles"]);
+    assert.deepEqual(
+      events.filter(event => event.startsWith("start:")),
+      ["start:C:\\app.exe profiles"]
+    );
   });
 
   test("with one profile the picker is not reachable: no window and no balloon", async () => {
     const { options, balloons, events, lines, click } = setUp({ profileCount: 1 });
     await startTray(options);
-    assert.equal(lines().some(line => line.id === "profiles"), false);
+    assert.equal(
+      lines().some(line => line.id === "profiles"),
+      false
+    );
     click();
     assert.deepEqual(balloons, []);
-    assert.deepEqual(events.filter(event => event.startsWith("start:")), []);
+    assert.deepEqual(
+      events.filter(event => event.startsWith("start:")),
+      []
+    );
   });
 
   test("the profiles row follows the profiles Edge has while the tray is up", async () => {

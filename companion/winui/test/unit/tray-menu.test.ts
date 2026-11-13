@@ -1,9 +1,11 @@
-import { createTrayMenu, MENU_ICON_NAMES } from "../../src/tray/tray-menu.ts";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
+
 import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
+
+import { createTrayMenu, MENU_ICON_NAMES } from "../../src/tray/tray-menu.ts";
 
 const ICON_DIRECTORY = path.join(import.meta.dirname, "..", "..", "assets", "tray");
 
@@ -34,10 +36,7 @@ function setUp({ isChoosable = true, isManaged = false, isStarting = false } = {
   };
 }
 
-function lineOf({ lines, id }: {
-  lines: ReturnType<typeof setUp>["lines"];
-  id: string;
-}) {
+function lineOf({ lines, id }: { lines: ReturnType<typeof setUp>["lines"]; id: string }) {
   const line = lines.find(candidate => candidate.id === id);
   assert.ok(line, `${id} exists`);
   return line;
@@ -48,8 +47,17 @@ describe("the tray menu", () => {
     const { lines } = setUp();
     const shown = lines.map(line => ("label" in line ? line.label : "-"));
     assert.deepEqual(shown, [
-      "connected", "-", "Reconnect to Edge", "Open", "Open logs", "Start with Windows", "-",
-      "Version: 1.2.3", "Author: Avi", "-", "Quit"
+      "connected",
+      "-",
+      "Reconnect to Edge",
+      "Open",
+      "Open logs",
+      "Start with Windows",
+      "-",
+      "Version: 1.2.3",
+      "Author: Avi",
+      "-",
+      "Quit"
     ]);
   });
 
@@ -70,7 +78,10 @@ describe("the tray menu", () => {
       lines: setUp({ isChoosable: true }).lines,
       id: "profiles"
     });
-    assert.equal(hidden.some(line => line.id === "profiles"), false);
+    assert.equal(
+      hidden.some(line => line.id === "profiles"),
+      false
+    );
     assert.ok("label" in shown);
     assert.equal(shown.label, "Open");
   });

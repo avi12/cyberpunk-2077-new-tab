@@ -1,5 +1,6 @@
-import type { FileSystem } from "./context.ts";
 import { z } from "zod";
+
+import type { FileSystem } from "./context.ts";
 
 const ORIGIN_PREFIX = "chrome-extension://";
 const HOST_DESCRIPTION = "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab";
@@ -10,7 +11,13 @@ export function isOrigin(argument: string) {
   return argument.startsWith(ORIGIN_PREFIX);
 }
 
-export function writeHostManifest({ filePath, hostName, extensionIds, hostEntry, fs }: {
+export function writeHostManifest({
+  filePath,
+  hostName,
+  extensionIds,
+  hostEntry,
+  fs
+}: {
   filePath: string;
   hostName: string;
   extensionIds: readonly string[];
@@ -28,10 +35,7 @@ export function writeHostManifest({ filePath, hostName, extensionIds, hostEntry,
   fs.writeFileSync(filePath, `${JSON.stringify(document, null, 2)}\n`, { encoding: "utf8" });
 }
 
-export function hostEntryIn({ filePath, fs }: {
-  filePath: string;
-  fs: FileSystem;
-}) {
+export function hostEntryIn({ filePath, fs }: { filePath: string; fs: FileSystem }) {
   if (!fs.existsSync(filePath)) {
     return "";
   }

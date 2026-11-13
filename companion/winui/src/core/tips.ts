@@ -1,10 +1,11 @@
+import { readFileSync, statSync } from "node:fs";
+
 import { resolveTipsProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, rawTextMember, readRootObject } from "./raw-json.ts";
-import { readFileSync, statSync } from "node:fs";
 
 const BYTE_ORDER_MARK = /^﻿/;
 

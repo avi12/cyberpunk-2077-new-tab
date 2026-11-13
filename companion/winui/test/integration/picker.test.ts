@@ -1,22 +1,16 @@
-import { PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
-import { IDENTITY } from "../../src/core/identity.ts";
-import { PROFILE_CHOICE_FILE_NAME } from "../../src/core/profile-choice.ts";
-import { localState } from "./sandbox.ts";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
+
+import { PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
+import { IDENTITY } from "../../src/core/identity.ts";
+import { PROFILE_CHOICE_FILE_NAME } from "../../src/core/profile-choice.ts";
+import { localState } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");
 const BUNDLE = path.join(PROJECT_ROOT, "dist-app", "main.js");
@@ -30,7 +24,7 @@ const PIPE_PROBE_MILLISECONDS = 1000;
 const BYTE_ORDER_MARK = /^﻿/u;
 
 const sandboxes: string[] = [];
-const started: Array<ReturnType<typeof spawn>> = [];
+const started: ReturnType<typeof spawn>[] = [];
 
 function isPipeHeld() {
   return new Promise<boolean>(resolve => {
@@ -51,10 +45,12 @@ function isPipeHeld() {
   });
 }
 
-function sandboxWith(profiles: ReadonlyArray<{
-  directory: string;
-  name: string;
-}>) {
+function sandboxWith(
+  profiles: readonly {
+    directory: string;
+    name: string;
+  }[]
+) {
   const root = mkdtempSync(path.join(tmpdir(), "cyber-picker-it-"));
   sandboxes.push(root);
   const localAppData = path.join(root, "local");
@@ -69,9 +65,7 @@ function sandboxWith(profiles: ReadonlyArray<{
     infoCache[directory] = { name };
   }
 
-  writeFileSync(
-    path.join(userData, "Local State"), localState(infoCache)
-  );
+  writeFileSync(path.join(userData, "Local State"), localState(infoCache));
   return {
     localAppData,
     choiceFile: path.join(localAppData, IDENTITY.appDataFolder, PROFILE_CHOICE_FILE_NAME)
@@ -96,10 +90,7 @@ function startPicker(localAppData: string) {
   };
 }
 
-function powershell({ script, args }: {
-  script: string;
-  args: string[];
-}) {
+function powershell({ script, args }: { script: string; args: string[] }) {
   return execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, ...args], {
     encoding: "utf8",
     windowsHide: true,
@@ -107,11 +98,7 @@ function powershell({ script, args }: {
   }).trim();
 }
 
-function uia({ pid, action, id = "" }: {
-  pid: number | undefined;
-  action: string;
-  id?: string;
-}) {
+function uia({ pid, action, id = "" }: { pid: number | undefined; action: string; id?: string }) {
   const output = powershell({
     script: UIA_SCRIPT,
     args: ["-ProcessId", String(pid), "-Action", action, "-Id", id]
@@ -119,17 +106,18 @@ function uia({ pid, action, id = "" }: {
   return output.length === 0 ? null : JSON.parse(output.replace(BYTE_ORDER_MARK, ""));
 }
 
-function windowAction({ pid, action }: {
-  pid: number | undefined;
-  action: string;
-}) {
+function windowAction({ pid, action }: { pid: number | undefined; action: string }) {
   return powershell({
     script: WINDOW_SCRIPT,
     args: ["-ProcessId", String(pid), "-Action", action]
   });
 }
 
-async function until({ describe: what, probe, timeoutMilliseconds = STEP_MILLISECONDS }: {
+async function until({
+  describe: what,
+  probe,
+  timeoutMilliseconds = STEP_MILLISECONDS
+}: {
   describe: string;
   probe(): boolean;
   timeoutMilliseconds?: number;
@@ -150,11 +138,11 @@ async function until({ describe: what, probe, timeoutMilliseconds = STEP_MILLISE
   throw new Error(`timed out waiting for ${what}`);
 }
 
-async function endsWithin({ exited, milliseconds }: {
-  exited: Promise<number | null>;
-  milliseconds: number;
-}) {
-  return await Promise.race([exited, new Promise<string>(resolve => setTimeout(() => resolve("still running"), milliseconds))]);
+async function endsWithin({ exited, milliseconds }: { exited: Promise<number | null>; milliseconds: number }) {
+  return await Promise.race([
+    exited,
+    new Promise<string>(resolve => setTimeout(() => resolve("still running"), milliseconds))
+  ]);
 }
 
 describe("the picker as the built bundle", () => {
@@ -184,22 +172,26 @@ describe("the picker as the built bundle", () => {
   });
 
   test("choosing writes the profile file, the first row removes it, a second launch focuses the first", async () => {
-    const { localAppData, choiceFile } = sandboxWith([{
-      directory: "Default",
-      name: "Person 1"
-    }, {
-      directory: "Profile 1",
-      name: "Work"
-    }]);
+    const { localAppData, choiceFile } = sandboxWith([
+      {
+        directory: "Default",
+        name: "Person 1"
+      },
+      {
+        directory: "Profile 1",
+        name: "Work"
+      }
+    ]);
     const first = startPicker(localAppData);
     const pid = first.child.pid;
     await until({
       describe: "the list",
-      probe: () => uia({
-        pid,
-        action: "exists",
-        id: "profile-automatic"
-      }) === true,
+      probe: () =>
+        uia({
+          pid,
+          action: "exists",
+          id: "profile-automatic"
+        }) === true,
       timeoutMilliseconds: WAIT_MILLISECONDS
     });
 
@@ -232,33 +224,38 @@ describe("the picker as the built bundle", () => {
       windowAction({
         pid,
         action: "read"
-      }), "Minimized"
+      }),
+      "Minimized"
     );
     const second = startPicker(localAppData);
     assert.equal(
       await endsWithin({
         exited: second.exited,
         milliseconds: STEP_MILLISECONDS
-      }), 0
+      }),
+      0
     );
     assert.equal(
       windowAction({
         pid: second.child.pid,
         action: "count"
-      }), "0"
+      }),
+      "0"
     );
     await until({
       describe: "the first window to come forward",
-      probe: () => windowAction({
-        pid,
-        action: "read"
-      }) !== "Minimized"
+      probe: () =>
+        windowAction({
+          pid,
+          action: "read"
+        }) !== "Minimized"
     });
     assert.equal(
       windowAction({
         pid,
         action: "count"
-      }), "1"
+      }),
+      "1"
     );
     assert.equal(first.child.exitCode, null);
 
@@ -270,21 +267,25 @@ describe("the picker as the built bundle", () => {
       await endsWithin({
         exited: first.exited,
         milliseconds: STEP_MILLISECONDS
-      }), 0
+      }),
+      0
     );
   });
 
   test("with one profile the process exits without a window", async () => {
-    const { localAppData } = sandboxWith([{
-      directory: "Default",
-      name: "Person 1"
-    }]);
+    const { localAppData } = sandboxWith([
+      {
+        directory: "Default",
+        name: "Person 1"
+      }
+    ]);
     const only = startPicker(localAppData);
     assert.equal(
       await endsWithin({
         exited: only.exited,
         milliseconds: WAIT_MILLISECONDS
-      }), 0
+      }),
+      0
     );
   });
 });

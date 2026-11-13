@@ -1,10 +1,11 @@
-import { aliasPath, appDataDirectory, IDENTITY, loadIdentity } from "../../src/core/identity.ts";
-import { logFilePath, writeLog } from "../../src/core/log.ts";
-import { createSandbox } from "./core-fixtures.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
+
+import { aliasPath, appDataDirectory, IDENTITY, loadIdentity } from "../../src/core/identity.ts";
+import { logFilePath, writeLog } from "../../src/core/log.ts";
+import { createSandbox } from "./core-fixtures.ts";
 
 const companionRoot = new URL("../../../", import.meta.url);
 
@@ -25,7 +26,10 @@ describe("log format and rotation", () => {
       now: () => now
     });
 
-    assert.equal(readFileSync(logFilePath(sandbox.appData), "utf8"), "2026-01-05 07:08:09  hello\n2026-01-05 07:08:09  again\n");
+    assert.equal(
+      readFileSync(logFilePath(sandbox.appData), "utf8"),
+      "2026-01-05 07:08:09  hello\n2026-01-05 07:08:09  again\n"
+    );
     sandbox.dispose();
   });
 

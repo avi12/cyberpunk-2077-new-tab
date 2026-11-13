@@ -16,12 +16,15 @@ export interface LifecycleOptions {
 }
 
 /** Handed to the shell rather than started as a child, so the app outlives the console that asked */
-export async function runStart({ output, identity, presence, shell, executablePath }: LifecycleOptions & {
+export async function runStart({
+  output,
+  identity,
+  presence,
+  shell,
+  executablePath
+}: LifecycleOptions & {
   shell: {
-    start(options: {
-      executable: string;
-      argument: string;
-    }): void;
+    start(options: { executable: string; argument: string }): void;
   };
   executablePath: string;
 }) {

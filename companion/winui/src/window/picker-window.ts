@@ -1,10 +1,8 @@
-import type { PickerPorts } from "../ui/picker-ports.ts";
 import { runOnUiThread } from "winui-svelte/thread";
 
-export async function runPickerWindow({ createPorts, iconPath }: {
-  createPorts(): PickerPorts;
-  iconPath: string;
-}) {
+import type { PickerPorts } from "../ui/picker-ports.ts";
+
+export async function runPickerWindow({ createPorts, iconPath }: { createPorts(): PickerPorts; iconPath: string }) {
   await runOnUiThread(async () => {
     const ports = createPorts();
     const { mountControl } = await import("winui-svelte");

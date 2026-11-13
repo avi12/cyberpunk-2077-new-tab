@@ -1,3 +1,6 @@
+import path from "node:path";
+import type { Readable, Writable } from "node:stream";
+
 import { createDebounce } from "./debounce.ts";
 import { watchDirectory } from "./directory-watch.ts";
 import type { DirectoryWatch } from "./directory-watch.ts";
@@ -16,8 +19,6 @@ import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
 import { PROFILE_CHOICE_FILE_NAME } from "./profile-choice.ts";
 import { tipsCachedAt } from "./tips.ts";
-import path from "node:path";
-import type { Readable, Writable } from "node:stream";
 
 /** Edge replaces a file rather than editing it, so one write arrives as two or three events */
 const SETTLE_MILLISECONDS = 700;
@@ -45,10 +46,7 @@ export interface WatchOptions {
   log?: (message: string) => void;
 }
 
-function startsWith({ name, prefix }: {
-  name: string;
-  prefix: string;
-}) {
+function startsWith({ name, prefix }: { name: string; prefix: string }) {
   return name.toLowerCase().startsWith(prefix.toLowerCase());
 }
 
@@ -56,10 +54,7 @@ function startsWith({ name, prefix }: {
  * The families that have a file to watch, each with the question that says whether it moved; both
  * resolve the way a read does, so the watch is about whichever profile the extension is answered about
  */
-export function watchSources({ profile, location = {} }: {
-  profile: string;
-  location?: ProfileLocation;
-}) {
+export function watchSources({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   const sources: Source[] = [];
   const journeys = resolveJourneysProfile({
     profile,
@@ -71,10 +66,11 @@ export function watchSources({ profile, location = {} }: {
       kind: RequestKind.journeys,
       directory: path.dirname(journeys.path),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
-      isMatch: name => startsWith({
-        name,
-        prefix: JOURNEYS_DATABASE_FILE_NAME
-      }),
+      isMatch: name =>
+        startsWith({
+          name,
+          prefix: JOURNEYS_DATABASE_FILE_NAME
+        }),
       fingerprint: () => newestSnapshotTime(profile, location)
     });
   }
@@ -97,20 +93,18 @@ export function watchSources({ profile, location = {} }: {
 }
 
 /** Whether there is anything to watch, answered in the shapes a read gives */
-export function watchReady({ profile, location = {} }: {
-  profile: string;
-  location?: ProfileLocation;
-}) {
-  const hasSources = watchSources({
-    profile,
-    location
-  }).length > 0;
+export function watchReady({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
+  const hasSources =
+    watchSources({
+      profile,
+      location
+    }).length > 0;
 
   return hasSources
     ? Answer.success().addBoolean({
-      name: "watching",
-      isTrue: true
-    })
+        name: "watching",
+        isTrue: true
+      })
     : Answer.nothingToRead("No Edge profile on this machine has anything to watch yet");
 }
 
@@ -141,7 +135,9 @@ export async function runWatch(options: WatchOptions) {
   }
 
   const portClosed = new AbortController();
-  drainUntilClosed(stdin).then(() => portClosed.abort()).catch(() => {});
+  drainUntilClosed(stdin)
+    .then(() => portClosed.abort())
+    .catch(() => {});
 
   async function awaitApp() {
     const isStarted = await presence.waitUntilStarted(portClosed.signal);
@@ -230,10 +226,13 @@ export async function runWatch(options: WatchOptions) {
         return;
       }
 
-      const isMoved = watchSources({
-        profile,
-        location
-      }).map(sourceKey).join(",") !== armedKey;
+      const isMoved =
+        watchSources({
+          profile,
+          location
+        })
+          .map(sourceKey)
+          .join(",") !== armedKey;
       if (isMoved) {
         arm();
         log(`watch: following the profile - ${sources.map(source => source.kind).join(", ")}`);
@@ -318,7 +317,7 @@ function ignoreResult(_result: "port" | "app") {}
 
 /** A message on the wire is a message to read, not to act on: the only thing worth knowing is that stdin ended */
 async function drainUntilClosed(stdin: Readable) {
-  while (await readFirstMessage(stdin) !== undefined) {
+  while ((await readFirstMessage(stdin)) !== undefined) {
     // Reading is the whole of it
   }
 }

@@ -90,7 +90,7 @@ class Cursor {
       throw this.malformed();
     }
 
-    const isFirstIs3 = first === "\"";
+    const isFirstIs3 = first === '"';
     if (isFirstIs3) {
       this.readStringSpan();
 
@@ -184,7 +184,7 @@ class Cursor {
   private readStringSpan() {
     this.skipWhitespace();
     const start = this.index;
-    this.expect("\"");
+    this.expect('"');
     while (true) {
       const character = this.take();
       const isCharacterIs2 = character === "\\";
@@ -193,7 +193,7 @@ class Cursor {
         continue;
       }
 
-      const isCharacterIs = character === "\"";
+      const isCharacterIs = character === '"';
       if (isCharacterIs) {
         return this.text.slice(start, this.index);
       }
@@ -269,44 +269,32 @@ export function readRootObject(text: string) {
   return members;
 }
 
-function rawMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
+function rawMember({ members, name }: { members: RawMembers; name: string }) {
   return members.get(name) ?? "";
 }
 
 /** A string member, unescaped, or undefined when the member is absent or not a string */
-export function textMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
+export function textMember({ members, name }: { members: RawMembers; name: string }) {
   const raw = rawMember({
     members,
     name
   });
 
-  return raw.startsWith("\"") ? unescape(raw) : undefined;
+  return raw.startsWith('"') ? unescape(raw) : undefined;
 }
 
 /** A string member as the exact source text, or `null` */
-export function rawTextMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
+export function rawTextMember({ members, name }: { members: RawMembers; name: string }) {
   const raw = rawMember({
     members,
     name
   });
 
-  return raw.startsWith("\"") ? raw : NULL_LITERAL;
+  return raw.startsWith('"') ? raw : NULL_LITERAL;
 }
 
 /** An array member as the exact source text, or `[]` */
-export function rawArrayMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
+export function rawArrayMember({ members, name }: { members: RawMembers; name: string }) {
   const raw = rawMember({
     members,
     name
@@ -315,10 +303,7 @@ export function rawArrayMember({ members, name }: {
   return raw.startsWith("[") ? raw : EMPTY_ARRAY_LITERAL;
 }
 
-export function objectMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
+export function objectMember({ members, name }: { members: RawMembers; name: string }) {
   const raw = rawMember({
     members,
     name
@@ -327,12 +312,11 @@ export function objectMember({ members, name }: {
   return raw.startsWith("{") ? readRootObject(raw) : new Map<string, string>();
 }
 
-export function isTrueMember({ members, name }: {
-  members: RawMembers;
-  name: string;
-}) {
-  return rawMember({
-    members,
-    name
-  }) === TRUE_LITERAL;
+export function isTrueMember({ members, name }: { members: RawMembers; name: string }) {
+  return (
+    rawMember({
+      members,
+      name
+    }) === TRUE_LITERAL
+  );
 }

@@ -1,3 +1,8 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { describe, test } from "node:test";
+
 import { isChoosable } from "../../src/core/edge-profile.ts";
 import { profilesWithJourneys } from "../../src/core/edge-profiles.ts";
 import { logFilePath } from "../../src/core/log.ts";
@@ -9,10 +14,6 @@ import {
 } from "../../src/core/profile-choice.ts";
 import { watchProfiles } from "../../src/core/profile-watch.ts";
 import { createSandbox, sleep, waitFor, writeJourneysDatabase } from "./core-fixtures.ts";
-import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { describe, test } from "node:test";
 
 function profile(directory: string) {
   return {
@@ -21,10 +22,7 @@ function profile(directory: string) {
   };
 }
 
-function writeLocalState({ userData, cache }: {
-  userData: string;
-  cache: string;
-}) {
+function writeLocalState({ userData, cache }: { userData: string; cache: string }) {
   writeFileSync(path.join(userData, "Local State"), `{"profile":{"info_cache":${cache}}}`);
 }
 
@@ -44,7 +42,7 @@ describe("profile names from Local State", () => {
     mkdirSync(path.join(sandbox.userData, "Profile 2"));
     writeLocalState({
       userData: sandbox.userData,
-      cache: "{\"Default\":{\"name\":\"Personal\"},\"Profile 1\":{\"name\":\"Work\"},\"Profile 2\":{\"name\":\"Empty\"}}"
+      cache: '{"Default":{"name":"Personal"},"Profile 1":{"name":"Work"},"Profile 2":{"name":"Empty"}}'
     });
 
     assert.deepEqual(profilesWithJourneys(sandbox.location), [
@@ -74,10 +72,14 @@ describe("profile names from Local State", () => {
     });
     writeLocalState({
       userData: sandbox.userData,
-      cache: "{\"Default\":{\"name\":\"Profile 1\",\"is_using_default_name\":true,\"edge_account_first_name\":\"Avi\"},\"Profile 1\":{\"name\":\"Profile 2\",\"is_using_default_name\":true,\"edge_account_first_name\":\"  \"}}"
+      cache:
+        '{"Default":{"name":"Profile 1","is_using_default_name":true,"edge_account_first_name":"Avi"},"Profile 1":{"name":"Profile 2","is_using_default_name":true,"edge_account_first_name":"  "}}'
     });
 
-    assert.deepEqual(profilesWithJourneys(sandbox.location).map(item => item.name), ["Avi", "Profile 2"]);
+    assert.deepEqual(
+      profilesWithJourneys(sandbox.location).map(item => item.name),
+      ["Avi", "Profile 2"]
+    );
     sandbox.dispose();
   });
 
@@ -90,13 +92,15 @@ describe("profile names from Local State", () => {
     });
     writeLocalState({
       userData: sandbox.userData,
-      cache: "{\"Default\":{\"name\":\"   \"}}"
+      cache: '{"Default":{"name":"   "}}'
     });
 
-    assert.deepEqual(profilesWithJourneys(sandbox.location), [{
-      directory: "Default",
-      name: "Default"
-    }]);
+    assert.deepEqual(profilesWithJourneys(sandbox.location), [
+      {
+        directory: "Default",
+        name: "Default"
+      }
+    ]);
     sandbox.dispose();
   });
 
@@ -108,17 +112,24 @@ describe("profile names from Local State", () => {
       rows: []
     });
 
-    assert.deepEqual(profilesWithJourneys(sandbox.location), [{
-      directory: "Default",
-      name: "Default"
-    }]);
-    writeFileSync(path.join(sandbox.userData, "Local State"), "{\"profile\":");
+    assert.deepEqual(profilesWithJourneys(sandbox.location), [
+      {
+        directory: "Default",
+        name: "Default"
+      }
+    ]);
+    writeFileSync(path.join(sandbox.userData, "Local State"), '{"profile":');
 
-    assert.deepEqual(profilesWithJourneys(sandbox.location), [{
-      directory: "Default",
-      name: "Default"
-    }]);
-    assert.match(readFileSync(logFilePath(sandbox.appData), "utf8"), /profiles: names could not be read - malformed JSON/);
+    assert.deepEqual(profilesWithJourneys(sandbox.location), [
+      {
+        directory: "Default",
+        name: "Default"
+      }
+    ]);
+    assert.match(
+      readFileSync(logFilePath(sandbox.appData), "utf8"),
+      /profiles: names could not be read - malformed JSON/
+    );
     sandbox.dispose();
   });
 
@@ -129,7 +140,8 @@ describe("profile names from Local State", () => {
       profilesWithJourneys({
         userData: path.join(sandbox.root, "none"),
         appDataDirectory: sandbox.appData
-      }), []
+      }),
+      []
     );
     sandbox.dispose();
   });
@@ -224,7 +236,8 @@ describe("watching for profiles to change", () => {
       watchProfiles(() => {}, {
         userData: path.join(sandbox.root, "absent"),
         appDataDirectory: sandbox.appData
-      }), undefined
+      }),
+      undefined
     );
     sandbox.dispose();
   });

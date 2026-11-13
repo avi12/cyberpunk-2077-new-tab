@@ -1,6 +1,7 @@
+import net from "node:net";
+
 import { IDENTITY } from "../core/identity.ts";
 import { PIPE_PREFIX } from "../core/presence.ts";
-import net from "node:net";
 
 /** `\\.\pipe\com.avi12.cyber_journeys.picker`, held by the process that has the picker open */
 export const PICKER_PIPE_NAME = `${PIPE_PREFIX}${IDENTITY.hostName}.picker`;

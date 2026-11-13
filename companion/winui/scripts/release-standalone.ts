@@ -1,3 +1,9 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+
+import { createRelease } from "winui-svelte/updater";
+
 /**
  * Builds the standalone release: the payload zipped into `cyber-journeys-<version>.zip`, `releases.json` for
  * `winui-svelte/updater`, and the script that installs it for the current user, in `.output/companion-winui/standalone`
@@ -12,10 +18,6 @@
 import { LAUNCHER_FILE_NAME, VARIANT } from "../src/core/variants.ts";
 import { build, companionVersion, OUTPUT_DIRECTORY, stagePayload } from "./payload.ts";
 import { buildInstallScript, INSTALL_SCRIPT_NAME } from "./standalone-files.ts";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import process from "node:process";
-import { createRelease } from "winui-svelte/updater";
 
 const RELEASE_NAME = "cyber-journeys";
 const FEED_FILE = "releases.json";
@@ -24,7 +26,11 @@ const STAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "stage-standalone");
 const RELEASE_DIRECTORY = join(OUTPUT_DIRECTORY, "standalone");
 
 const IS_STAGE_ONLY = process.argv.includes("--stage-only");
-const BASE_URL = process.argv.slice(2).find(argument => argument.startsWith(BASE_URL_FLAG))?.slice(BASE_URL_FLAG.length) ?? "";
+const BASE_URL =
+  process.argv
+    .slice(2)
+    .find(argument => argument.startsWith(BASE_URL_FLAG))
+    ?.slice(BASE_URL_FLAG.length) ?? "";
 const IS_BASE_URL_MISSING = BASE_URL.length === 0;
 const IS_REFUSED = IS_BASE_URL_MISSING && !IS_STAGE_ONLY;
 if (IS_REFUSED) {

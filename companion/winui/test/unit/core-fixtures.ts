@@ -1,10 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  utimesSync,
-  writeFileSync
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -57,7 +51,12 @@ export interface JourneyRow {
 }
 
 /** Builds the tiny database Edge would have written, one row per entry */
-export function writeJourneysDatabase({ userData, profile, rows, hasOtherTable = false }: {
+export function writeJourneysDatabase({
+  userData,
+  profile,
+  rows,
+  hasOtherTable = false
+}: {
   userData: string;
   profile: string;
   rows: readonly JourneyRow[];
@@ -83,11 +82,7 @@ export function writeJourneysDatabase({ userData, profile, rows, hasOtherTable =
   return file;
 }
 
-export function writeTipsCache({ userData, profile, text }: {
-  userData: string;
-  profile: string;
-  text: string;
-}) {
+export function writeTipsCache({ userData, profile, text }: { userData: string; profile: string; text: string }) {
   const directory = path.join(userData, profile, "Copilot Tips");
   mkdirSync(directory, { recursive: true });
   const file = path.join(directory, "CopilotTipsCache.json");
@@ -96,10 +91,7 @@ export function writeTipsCache({ userData, profile, text }: {
   return file;
 }
 
-export function setModifiedTime({ file, seconds }: {
-  file: string;
-  seconds: number;
-}) {
+export function setModifiedTime({ file, seconds }: { file: string; seconds: number }) {
   utimesSync(file, seconds, seconds);
 }
 
@@ -110,7 +102,10 @@ export function sleep(milliseconds: number) {
 }
 
 /** Polls until `isDone` holds, or fails the test's wait after `timeoutMilliseconds` */
-export async function waitFor({ isDone, timeoutMilliseconds = 5000 }: {
+export async function waitFor({
+  isDone,
+  timeoutMilliseconds = 5000
+}: {
   isDone: () => boolean;
   timeoutMilliseconds?: number;
 }) {

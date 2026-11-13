@@ -1,8 +1,9 @@
-import type { IDENTITY } from "../../src/core/identity.ts";
-import type { Registry } from "../../src/setup/registry.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
+import type { IDENTITY } from "../../src/core/identity.ts";
+import type { Registry } from "../../src/setup/registry.ts";
 
 export const TEST_IDENTITY: typeof IDENTITY = {
   appName: "cyber-journeys",
@@ -23,10 +24,7 @@ export function createMemoryRegistry() {
   const defaults = new Map<string, string>();
   const values = new Map<string, string>();
   const calls: string[] = [];
-  function valueId({ key, name }: {
-    key: string;
-    name: string;
-  }) {
+  function valueId({ key, name }: { key: string; name: string }) {
     return `${key}\n${name}`;
   }
 
@@ -40,19 +38,21 @@ export function createMemoryRegistry() {
       calls.push(`deleteKey ${key}`);
       defaults.delete(key);
     },
-    readValue: (key, name) => values.get(
-      valueId({
-        key,
-        name
-      })
-    ),
+    readValue: (key, name) =>
+      values.get(
+        valueId({
+          key,
+          name
+        })
+      ),
     setValue(key, name, value) {
       calls.push(`setValue ${key} ${name}`);
       values.set(
         valueId({
           key,
           name
-        }), value
+        }),
+        value
       );
     },
     deleteValue(key, name) {
@@ -76,10 +76,7 @@ export function createMemoryRegistry() {
 export function createSandbox() {
   const root = mkdtempSync(join(tmpdir(), "cyber-setup-"));
   const localAppData = join(root, "Local");
-  function writeFile({ path, content }: {
-    path: string;
-    content: string;
-  }) {
+  function writeFile({ path, content }: { path: string; content: string }) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }

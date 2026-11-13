@@ -1,3 +1,10 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, test } from "node:test";
+
 import { newestSnapshotTime, readJourneys } from "../../src/core/journeys.ts";
 import { logFilePath } from "../../src/core/log.ts";
 import { readTips, tipsCachedAt } from "../../src/core/tips.ts";
@@ -8,18 +15,6 @@ import {
   writeJourneysDatabase,
   writeTipsCache
 } from "./core-fixtures.ts";
-import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync
-} from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import { describe, test } from "node:test";
 
 const OPTIONS = {
   version: "1",
@@ -38,15 +33,17 @@ function logOf(directory: string) {
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
 
-function withJourneys(journeysData = "{\"journeys\":[{\"id\":1}]}") {
+function withJourneys(journeysData = '{"journeys":[{"id":1}]}') {
   const sandbox = createSandbox();
   writeJourneysDatabase({
     userData: sandbox.userData,
     profile: "Default",
-    rows: [{
-      timeStamp: timeStampFor(SAMPLE_MILLISECONDS),
-      journeysData
-    }]
+    rows: [
+      {
+        timeStamp: timeStampFor(SAMPLE_MILLISECONDS),
+        journeysData
+      }
+    ]
   });
 
   return sandbox;
@@ -58,10 +55,12 @@ describe("DB profile resolution", () => {
     writeJourneysDatabase({
       userData: sandbox.userData,
       profile: "Profile 1",
-      rows: [{
-        timeStamp: 5n,
-        journeysData: "{\"journeys\":[2]}"
-      }]
+      rows: [
+        {
+          timeStamp: 5n,
+          journeysData: '{"journeys":[2]}'
+        }
+      ]
     });
 
     assert.equal(parse(readJourneys("Profile 1", sandbox.location)).profile, "Profile 1");
@@ -154,7 +153,8 @@ describe("DB profile resolution", () => {
           ...sandbox.location,
           choice: () => "Profile 1"
         })
-      ).profile, "Profile 1"
+      ).profile,
+      "Profile 1"
     );
     assert.equal(
       parse(
@@ -162,7 +162,8 @@ describe("DB profile resolution", () => {
           ...sandbox.location,
           choice: () => "Profile 9"
         })
-      ).ok, true
+      ).ok,
+      true
     );
     sandbox.dispose();
   });
@@ -190,11 +191,11 @@ describe("DB the read", () => {
       rows: [
         {
           timeStamp: timeStampFor(1_600_000_000_000n),
-          journeysData: "{\"journeys\":[\"old\"]}"
+          journeysData: '{"journeys":["old"]}'
         },
         {
           timeStamp: timeStampFor(SAMPLE_MILLISECONDS),
-          journeysData: "{\"journeys\":[\"new\"]}"
+          journeysData: '{"journeys":["new"]}'
         }
       ]
     });
@@ -220,10 +221,12 @@ describe("DB the read", () => {
     writeJourneysDatabase({
       userData: sandbox.userData,
       profile: "Default",
-      rows: [{
-        timeStamp: timeStampFor(SAMPLE_MILLISECONDS) + 999n,
-        journeysData: "{\"journeys\":[]}"
-      }]
+      rows: [
+        {
+          timeStamp: timeStampFor(SAMPLE_MILLISECONDS) + 999n,
+          journeysData: '{"journeys":[]}'
+        }
+      ]
     });
 
     assert.equal(parse(readJourneys("", sandbox.location)).snapshotTime, "2023-11-14T22:13:20.123Z");
@@ -231,10 +234,10 @@ describe("DB the read", () => {
   });
 
   test("JS the journeys array is the original text, numbers and spacing untouched", () => {
-    const sandbox = withJourneys("{\"x\":1,\"journeys\" : [ {\"id\":12345678901234567890,\"n\":1.50,\"e\":1E3} ] }");
+    const sandbox = withJourneys('{"x":1,"journeys" : [ {"id":12345678901234567890,"n":1.50,"e":1E3} ] }');
     const text = readJourneys("", sandbox.location).toJson(OPTIONS);
 
-    assert.ok(text.includes("\"journeys\":[ {\"id\":12345678901234567890,\"n\":1.50,\"e\":1E3} ]"));
+    assert.ok(text.includes('"journeys":[ {"id":12345678901234567890,"n":1.50,"e":1E3} ]'));
     sandbox.dispose();
   });
 
@@ -248,13 +251,13 @@ describe("DB the read", () => {
 
     assert.equal(
       readJourneys("", sandbox.location).toJson(OPTIONS),
-      "{\"version\":\"1\",\"ok\":true,\"profile\":\"Default\",\"journeys\":[],\"snapshotTime\":null}"
+      '{"version":"1","ok":true,"profile":"Default","journeys":[],"snapshotTime":null}'
     );
     sandbox.dispose();
   });
 
   test("a stored value whose journeys is not an array becomes []", () => {
-    const sandbox = withJourneys("{\"journeys\":{\"a\":1}}");
+    const sandbox = withJourneys('{"journeys":{"a":1}}');
 
     assert.deepEqual(parse(readJourneys("", sandbox.location)).journeys, []);
     sandbox.dispose();
@@ -265,7 +268,7 @@ describe("DB the read", () => {
 
     assert.equal(
       readJourneys("", sandbox.location).toJson(OPTIONS),
-      "{\"version\":\"1\",\"ok\":false,\"hasEdgeData\":false,\"error\":\"No Edge profile on this machine has generated any journeys yet\"}"
+      '{"version":"1","ok":false,"hasEdgeData":false,"error":"No Edge profile on this machine has generated any journeys yet"}'
     );
     sandbox.dispose();
   });
@@ -279,7 +282,8 @@ describe("DB the read", () => {
           appDataDirectory: sandbox.appData,
           userData: path.join(sandbox.root, "absent")
         })
-      ).hasEdgeData, false
+      ).hasEdgeData,
+      false
     );
     sandbox.dispose();
   });
@@ -304,7 +308,10 @@ describe("and DB-13 live read, copy fallback and errors", () => {
     locker.close();
 
     assert.deepEqual(answer.journeys, [{ id: 1 }]);
-    assert.match(logOf(sandbox.appData), /journeys: the live database would not open, reading a copy - database is locked/);
+    assert.match(
+      logOf(sandbox.appData),
+      /journeys: the live database would not open, reading a copy - database is locked/
+    );
     assert.deepEqual(readdirSync(path.join(sandbox.appData, "snapshot")), []);
     sandbox.dispose();
   });
@@ -313,7 +320,10 @@ describe("and DB-13 live read, copy fallback and errors", () => {
     const sandbox = createSandbox();
     const directory = path.join(sandbox.userData, "Default", "EdgeJourneys");
     mkdirSync(directory, { recursive: true });
-    writeFileSync(path.join(directory, "EdgeJourneys.db"), "this is not a database at all, just text padding".repeat(8));
+    writeFileSync(
+      path.join(directory, "EdgeJourneys.db"),
+      "this is not a database at all, just text padding".repeat(8)
+    );
     const answer = parse(readJourneys("", sandbox.location));
 
     assert.equal(answer.ok, false);
@@ -323,7 +333,7 @@ describe("and DB-13 live read, copy fallback and errors", () => {
   });
 
   test("a parse error is refused as it is and never triggers the copy", () => {
-    const sandbox = withJourneys("{\"journeys\":[");
+    const sandbox = withJourneys('{"journeys":[');
     const answer = parse(readJourneys("", sandbox.location));
 
     assert.equal(answer.error, "Edge's journeys database could not be read - malformed JSON at offset 13");
@@ -333,7 +343,7 @@ describe("and DB-13 live read, copy fallback and errors", () => {
   });
 
   test("a truncated unicode escape in the stored data is a refusal, not a crash", () => {
-    const sandbox = withJourneys("{\"language\":\"\\u12\",\"journeys\":[]}");
+    const sandbox = withJourneys('{"language":"\\u12","journeys":[]}');
 
     assert.equal(parse(readJourneys("", sandbox.location)).ok, true);
     sandbox.dispose();
@@ -344,7 +354,10 @@ describe("and DB-13 live read, copy fallback and errors", () => {
     const root = path.join(sandbox.appData, "snapshot");
     const dead = spawnSync(process.execPath, ["-e", ""]).pid;
     mkdirSync(path.join(root, "starting"), { recursive: true });
-    for (const [name, lease] of [["abandoned", String(dead)], ["alive", String(process.pid)]]) {
+    for (const [name, lease] of [
+      ["abandoned", String(dead)],
+      ["alive", String(process.pid)]
+    ]) {
       mkdirSync(path.join(root, String(name)), { recursive: true });
       writeFileSync(path.join(root, String(name), "reading"), String(lease));
     }
@@ -392,12 +405,12 @@ describe("tips", () => {
     writeTipsCache({
       userData: sandbox.userData,
       profile: "Default",
-      text: "\uFEFF{\"language\":\"en-US\",\"tips\":[ {\"a\":12345678901234567890} ]}"
+      text: '\uFEFF{"language":"en-US","tips":[ {"a":12345678901234567890} ]}'
     });
 
     assert.equal(
       readTips("", sandbox.location).toJson(OPTIONS),
-      "{\"version\":\"1\",\"ok\":true,\"profile\":\"Default\",\"language\":\"en-US\",\"tips\":[ {\"a\":12345678901234567890} ]}"
+      '{"version":"1","ok":true,"profile":"Default","language":"en-US","tips":[ {"a":12345678901234567890} ]}'
     );
     sandbox.dispose();
   });
@@ -407,12 +420,12 @@ describe("tips", () => {
     writeTipsCache({
       userData: sandbox.userData,
       profile: "Default",
-      text: "{\"language\":5,\"tips\":{}}"
+      text: '{"language":5,"tips":{}}'
     });
 
     assert.equal(
       readTips("", sandbox.location).toJson(OPTIONS),
-      "{\"version\":\"1\",\"ok\":true,\"profile\":\"Default\",\"language\":null,\"tips\":[]}"
+      '{"version":"1","ok":true,"profile":"Default","language":null,"tips":[]}'
     );
     sandbox.dispose();
   });
@@ -422,7 +435,7 @@ describe("tips", () => {
 
     assert.equal(
       readTips("", sandbox.location).toJson(OPTIONS),
-      "{\"version\":\"1\",\"ok\":false,\"hasEdgeData\":false,\"error\":\"No Edge profile on this machine has cached any Copilot tips yet\"}"
+      '{"version":"1","ok":false,"hasEdgeData":false,"error":"No Edge profile on this machine has cached any Copilot tips yet"}'
     );
     sandbox.dispose();
   });
@@ -432,7 +445,7 @@ describe("tips", () => {
     writeTipsCache({
       userData: sandbox.userData,
       profile: "Default",
-      text: "{\"tips\":["
+      text: '{"tips":['
     });
     const answer = parse(readTips("", sandbox.location));
 

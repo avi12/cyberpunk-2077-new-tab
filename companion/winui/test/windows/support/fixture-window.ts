@@ -1,7 +1,8 @@
-import { runPickerWindow } from "../../../src/window/picker-window.ts";
 import { appendFileSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { workerData } from "node:worker_threads";
+
+import { runPickerWindow } from "../../../src/window/picker-window.ts";
 
 const POLL_MILLISECONDS = 100;
 const FIXTURE_DIRECTORY = process.env["PICKER_FIXTURE_DIR"] ?? "";
@@ -9,10 +10,10 @@ const STATE_FILE = path.join(FIXTURE_DIRECTORY, "state.json");
 const WRITES_FILE = path.join(FIXTURE_DIRECTORY, "writes.log");
 
 interface State {
-  profiles: Array<{
+  profiles: {
     directory: string;
     name: string;
-  }>;
+  }[];
   chosen: string;
 }
 
@@ -30,7 +31,7 @@ function createPorts() {
     profiles: {
       list: () => readState().profiles,
       isChoosable: (list: readonly unknown[]) => list.length > 1,
-      settle(list: ReadonlyArray<{ directory: string }>) {
+      settle(list: readonly { directory: string }[]) {
         const { chosen } = readState();
         const isKnown = list.some(profile => profile.directory === chosen);
         return isKnown ? chosen : "";

@@ -1,3 +1,8 @@
+import { existsSync, statSync } from "node:fs";
+
+import { Runtime } from "winui-svelte/chrome/runtime";
+import { Updater } from "winui-svelte/updater";
+
 import { profilesWithJourneys } from "../core/edge-profiles.ts";
 import { isChoosable } from "../core/edge-profiles.ts";
 import { IDENTITY } from "../core/identity.ts";
@@ -12,9 +17,6 @@ import type { LogPort, ProfilesPort, RuntimePort } from "../tray/ports.ts";
 import type { InstallPort, StartupPort } from "../tray/ports.ts";
 import type { PickerPorts } from "../ui/picker-ports.ts";
 import { createShell } from "./shell.ts";
-import { existsSync, statSync } from "node:fs";
-import { Runtime } from "winui-svelte/chrome/runtime";
-import { Updater } from "winui-svelte/updater";
 
 export function createLogPort() {
   const port: LogPort = {
@@ -127,7 +129,7 @@ export function createPickerPorts({ focusRequests }: { focusRequests?: PickerPor
       version: IDENTITY.version,
       authorUrl: IDENTITY.authorUrl
     },
-    ...focusRequests === undefined ? {} : { focusRequests }
+    ...(focusRequests === undefined ? {} : { focusRequests })
   };
   return ports;
 }

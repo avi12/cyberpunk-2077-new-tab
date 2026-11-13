@@ -1,9 +1,10 @@
+import * as nodeFs from "node:fs";
+import { basename, dirname, join, sep } from "node:path";
+
 import { aliasPath, appDataDirectory, IDENTITY } from "../core/identity.ts";
 import { APP_DIRECTORY_ENV, INSTALL_ROOT_ENV, LAUNCHER_FILE_NAME } from "../core/variants.ts";
 import { createRegistry } from "./registry.ts";
 import type { Registry } from "./registry.ts";
-import * as nodeFs from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
 
 const APP_FOLDER = "app";
 const LAUNCHER_ENV = "CYBER_JOURNEYS_LAUNCHER";

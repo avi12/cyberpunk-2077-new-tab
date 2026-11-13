@@ -1,14 +1,8 @@
-import { appDataDirectory } from "./identity.ts";
 import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { appDataDirectory } from "./identity.ts";
 
 const SCRATCH_FOLDER = "snapshot";
 

@@ -36,10 +36,10 @@
   const profilePort = ports.profiles;
   const identity = ports.identity;
 
-  let profiles = $state.raw<ReadonlyArray<{
+  let profiles = $state.raw<readonly {
     directory: string;
     name: string;
-  }>>([]);
+  }[]>([]);
   let chosen = $state("");
   let isChoosable = $state(true);
   let windowHandle = $state<WindowHandle>();

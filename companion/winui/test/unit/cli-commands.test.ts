@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
 import { COMMAND, commandFrom } from "../../src/cli/command.ts";
 import type { Command } from "../../src/cli/command.ts";
 import { dispatch } from "../../src/cli/dispatch.ts";
@@ -9,8 +12,6 @@ import { runStatus } from "../../src/cli/status.ts";
 import { isOrigin } from "../../src/setup/host-manifest.ts";
 import type { InstallState } from "../../src/setup/install.ts";
 import type { VersionAnswer } from "../../src/setup/registered-host.ts";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
 
 const IDENTITY = {
   appName: "cyber-journeys",
@@ -78,7 +79,8 @@ describe("mode decision (EP-1)", () => {
       commandFrom({
         args: [],
         isOrigin
-      }), COMMAND.tray
+      }),
+      COMMAND.tray
     );
   });
 
@@ -87,7 +89,8 @@ describe("mode decision (EP-1)", () => {
       commandFrom({
         args: ["chrome-extension://abc/"],
         isOrigin
-      }), COMMAND.host
+      }),
+      COMMAND.host
     );
   });
 
@@ -96,13 +99,15 @@ describe("mode decision (EP-1)", () => {
       commandFrom({
         args: ["Status"],
         isOrigin
-      }), "Status"
+      }),
+      "Status"
     );
     assert.equal(
       commandFrom({
         args: ["status"],
         isOrigin
-      }), COMMAND.status
+      }),
+      COMMAND.status
     );
   });
 });
@@ -132,17 +137,18 @@ describe("dispatch", () => {
     };
     return {
       events,
-      run: (args: string[]) => dispatch({
-        args,
-        handlers,
-        report: {
-          finish: title => events.push(`finish ${title}`),
-          failure: ({ title, message }) => events.push(`failure ${title}: ${message}`)
-        },
-        appName: IDENTITY.appName,
-        log: message => events.push(`log ${message}`),
-        isOrigin
-      })
+      run: (args: string[]) =>
+        dispatch({
+          args,
+          handlers,
+          report: {
+            finish: title => events.push(`finish ${title}`),
+            failure: ({ title, message }) => events.push(`failure ${title}: ${message}`)
+          },
+          appName: IDENTITY.appName,
+          log: message => events.push(`log ${message}`),
+          isOrigin
+        })
     };
   }
 
@@ -150,8 +156,8 @@ describe("dispatch", () => {
     const { events, run } = setUp(() => 0);
     assert.equal(await run(["frobnicate"]), 1);
     assert.deepEqual(events, [
-      "failure cyber-journeys: unknown command \"frobnicate\" - expected one of: "
-      + "host, install, uninstall, status, start, stop, tray, run, read, read-tips, profiles"
+      'failure cyber-journeys: unknown command "frobnicate" - expected one of: ' +
+        "host, install, uninstall, status, start, stop, tray, run, read, read-tips, profiles"
     ]);
   });
 
@@ -223,7 +229,12 @@ describe("install and uninstall (EP-4, EP-5)", () => {
 });
 
 describe("status (EP-6)", () => {
-  async function status({ install = state(), isRunning = true, answer = { version: "1.2.3" }, isStoreBuild = false }: {
+  async function status({
+    install = state(),
+    isRunning = true,
+    answer = { version: "1.2.3" },
+    isStoreBuild = false
+  }: {
     install?: InstallState;
     isRunning?: boolean;
     answer?: VersionAnswer;
@@ -278,7 +289,7 @@ describe("status (EP-6)", () => {
       },
       isRunning: false
     });
-    assert.equal(lines.at(-1), "run \"cyber-journeys install\" to connect it");
+    assert.equal(lines.at(-1), 'run "cyber-journeys install" to connect it');
     assert.equal(lines.at(-2), "  running host: not reached - nothing registered");
     assert.equal(lines.at(3), "  manifest    : C:\\m.json");
     assert.equal(lines.at(4), "  registered  : nothing");
@@ -287,7 +298,7 @@ describe("status (EP-6)", () => {
 
   test("not running hints at start", async () => {
     const { lines } = await status({ isRunning: false });
-    assert.equal(lines.at(-1), "run \"cyber-journeys start\" to start it - Edge is told no until then");
+    assert.equal(lines.at(-1), 'run "cyber-journeys start" to start it - Edge is told no until then');
   });
 
   test("a different running host is a heads up, and a Store build says so", async () => {
@@ -364,7 +375,8 @@ describe("start, stop and run (EP-7 to EP-9)", () => {
         output,
         identity: IDENTITY,
         presence
-      }), 0
+      }),
+      0
     );
     assert.deepEqual(lines, ["cyber-journeys is not running"]);
   });
@@ -415,7 +427,8 @@ describe("start, stop and run (EP-7 to EP-9)", () => {
         output,
         identity: IDENTITY,
         presence
-      }), 0
+      }),
+      0
     );
     assert.deepEqual(lines, ["cyber-journeys is already running"]);
   });
@@ -429,7 +442,7 @@ describe("start, stop and run (EP-7 to EP-9)", () => {
       presence
     });
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(lines, ["cyber-journeys 1.2.3 is running - \"cyber-journeys stop\" ends it"]);
+    assert.deepEqual(lines, ['cyber-journeys 1.2.3 is running - "cyber-journeys stop" ends it']);
     stopHeld();
     assert.equal(await finished, 0);
     assert.deepEqual(events, ["hold", "release"]);
@@ -439,8 +452,8 @@ describe("start, stop and run (EP-7 to EP-9)", () => {
 
 describe("read and read-tips (EP-10, EP-11)", () => {
   const read = {
-    journeys: () => ({ toJson: () => "{\"ok\":true,\"journeys\":[1]}" }),
-    tips: () => ({ toJson: () => "{\"ok\":true,\"tips\":[]}" })
+    journeys: () => ({ toJson: () => '{"ok":true,"journeys":[1]}' }),
+    tips: () => ({ toJson: () => '{"ok":true,"tips":[]}' })
   };
 
   test("read prints the journeys indented", () => {
@@ -449,9 +462,10 @@ describe("read and read-tips (EP-10, EP-11)", () => {
       printJourneys({
         output,
         read
-      }), 0
+      }),
+      0
     );
-    assert.deepEqual(lines, ["{\n  \"ok\": true,\n  \"journeys\": [\n    1\n  ]\n}"]);
+    assert.deepEqual(lines, ['{\n  "ok": true,\n  "journeys": [\n    1\n  ]\n}']);
   });
 
   test("read-tips prints the tips indented", () => {
@@ -460,8 +474,9 @@ describe("read and read-tips (EP-10, EP-11)", () => {
       printTips({
         output,
         read
-      }), 0
+      }),
+      0
     );
-    assert.deepEqual(lines, ["{\n  \"ok\": true,\n  \"tips\": []\n}"]);
+    assert.deepEqual(lines, ['{\n  "ok": true,\n  "tips": []\n}']);
   });
 });

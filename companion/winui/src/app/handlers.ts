@@ -1,3 +1,6 @@
+import { launchState } from "winui-svelte/updater";
+import type { LifecycleHandlers } from "winui-svelte/updater";
+
 import { COMMAND } from "../cli/command.ts";
 import type { Command } from "../cli/command.ts";
 import type { CommandHandler } from "../cli/dispatch.ts";
@@ -29,8 +32,6 @@ import {
   createStartupPort
 } from "./ports.ts";
 import { runTray } from "./tray-session.ts";
-import { launchState } from "winui-svelte/updater";
-import type { LifecycleHandlers } from "winui-svelte/updater";
 
 const installCommands = {
   perform(extraExtensionIds: string[]) {
@@ -62,7 +63,11 @@ export function createLifecycleHandlers() {
 }
 
 /** The real command table: what `Program.cs` mapped each word to */
-export function createHandlers({ output, iconPath, workerPath }: {
+export function createHandlers({
+  output,
+  iconPath,
+  workerPath
+}: {
   output: CliOutput;
   iconPath: string;
   workerPath: string;
@@ -93,43 +98,49 @@ export function createHandlers({ output, iconPath, workerPath }: {
   }
 
   const handlers: Record<Command, CommandHandler> = {
-    [COMMAND.host]: () => runHost({
-      stdin: process.stdin,
-      stdout: process.stdout,
-      presence
-    }),
-    [COMMAND.install]: args => runInstall({
-      args,
-      output,
-      identity,
-      install: installCommands
-    }),
-    [COMMAND.uninstall]: () => runUninstall({
-      output,
-      identity,
-      install: installCommands
-    }),
-    [COMMAND.status]: () => runStatus({
-      output,
-      identity,
-      status: {
-        readInstall: () => readInstall(),
-        isRunning: () => presence.isRunning(),
-        askVersion: askVersionOf
-      }
-    }),
-    [COMMAND.start]: () => runStart({
-      output,
-      identity,
-      presence,
-      shell: createRealShell(),
-      executablePath
-    }),
-    [COMMAND.stop]: () => runStop({
-      output,
-      identity,
-      presence
-    }),
+    [COMMAND.host]: () =>
+      runHost({
+        stdin: process.stdin,
+        stdout: process.stdout,
+        presence
+      }),
+    [COMMAND.install]: args =>
+      runInstall({
+        args,
+        output,
+        identity,
+        install: installCommands
+      }),
+    [COMMAND.uninstall]: () =>
+      runUninstall({
+        output,
+        identity,
+        install: installCommands
+      }),
+    [COMMAND.status]: () =>
+      runStatus({
+        output,
+        identity,
+        status: {
+          readInstall: () => readInstall(),
+          isRunning: () => presence.isRunning(),
+          askVersion: askVersionOf
+        }
+      }),
+    [COMMAND.start]: () =>
+      runStart({
+        output,
+        identity,
+        presence,
+        shell: createRealShell(),
+        executablePath
+      }),
+    [COMMAND.stop]: () =>
+      runStop({
+        output,
+        identity,
+        presence
+      }),
     [COMMAND.tray]() {
       if (isInsidePackage()) {
         return handOver({ presence });
@@ -158,24 +169,28 @@ export function createHandlers({ output, iconPath, workerPath }: {
         }
       });
     },
-    [COMMAND.run]: () => runInConsole({
-      output,
-      identity,
-      presence
-    }),
-    [COMMAND.read]: () => printJourneys({
-      output,
-      read: readPort
-    }),
-    [COMMAND.readTips]: () => printTips({
-      output,
-      read: readPort
-    }),
-    [COMMAND.profiles]: () => runPicker({
-      profiles: createProfilesPort(),
-      guard: createPickerGuard(),
-      openWindow: openPickerWindow
-    })
+    [COMMAND.run]: () =>
+      runInConsole({
+        output,
+        identity,
+        presence
+      }),
+    [COMMAND.read]: () =>
+      printJourneys({
+        output,
+        read: readPort
+      }),
+    [COMMAND.readTips]: () =>
+      printTips({
+        output,
+        read: readPort
+      }),
+    [COMMAND.profiles]: () =>
+      runPicker({
+        profiles: createProfilesPort(),
+        guard: createPickerGuard(),
+        openWindow: openPickerWindow
+      })
   };
   return handlers;
 }

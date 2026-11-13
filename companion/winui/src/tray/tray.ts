@@ -1,3 +1,6 @@
+import { balloons, createStandaloneTray, MenuColorScheme, menuIcons } from "winui-svelte/tray/standalone";
+import type { MenuItem } from "winui-svelte/tray/standalone";
+
 import type {
   Balloon,
   InstallPort,
@@ -15,8 +18,6 @@ import type {
 } from "./ports.ts";
 import { createTrayMenu, iconDirectoryOf } from "./tray-menu.ts";
 import type { TrayMenuId } from "./tray-menu.ts";
-import { balloons, createStandaloneTray, MenuColorScheme, menuIcons } from "winui-svelte/tray/standalone";
-import type { MenuItem } from "winui-svelte/tray/standalone";
 
 const WINDOWS_STARTUP_SETTINGS = "ms-settings:startupapps";
 const PICKER_ARGUMENT = "profiles";
@@ -48,7 +49,7 @@ export type TrayFactory = (options: {
   icon: string;
   tooltip: string;
   onclick(): void;
-  menu: ReadonlyArray<MenuItem<TrayMenuId>>;
+  menu: readonly MenuItem<TrayMenuId>[];
 }) => TrayHandle;
 
 function createRealTray({ icon, tooltip, onclick, menu }: Parameters<TrayFactory>[0]) {
@@ -134,10 +135,7 @@ export async function startTray(options: TrayOptions) {
     options.quit();
   }
 
-  function announce({ result, kind }: {
-    result: InstallResult;
-    kind: keyof typeof ANNOUNCEMENTS;
-  }) {
+  function announce({ result, kind }: { result: InstallResult; kind: keyof typeof ANNOUNCEMENTS }) {
     const wording = ANNOUNCEMENTS[kind];
     if (!result.isConnected) {
       log.write(`could not ${wording.failedLogged} - ${result.detail}`);
@@ -241,10 +239,11 @@ export async function startTray(options: TrayOptions) {
       isStartManagedByWindows: () => startup.isManagedByWindows(),
       isStartingWithWindows: () => isStartingWithWindows,
       iconDirectory: iconDirectoryOf(options.iconPath),
-      reconnect: () => announce({
-        result: install.tryPerform(),
-        kind: "reconnect"
-      }),
+      reconnect: () =>
+        announce({
+          result: install.tryPerform(),
+          kind: "reconnect"
+        }),
       openProfiles,
       openLogs,
       toggleStartup,

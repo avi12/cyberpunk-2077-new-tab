@@ -7,7 +7,7 @@ export const VARIANT = {
   standalone: "standalone"
 } as const;
 
-export type Variant = typeof VARIANT[keyof typeof VARIANT];
+export type Variant = (typeof VARIANT)[keyof typeof VARIANT];
 
 /** The file the build writes beside the launcher to say which variant the payload is */
 export const VARIANT_FILE_NAME = "variant.json";

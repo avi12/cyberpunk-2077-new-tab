@@ -1,13 +1,8 @@
 import { execFileSync, spawn } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  utimesSync,
-  writeFileSync
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
 import { buildApp } from "winui-svelte/vite";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..", "..");
@@ -36,20 +31,14 @@ async function buildFixture() {
   });
 }
 
-export async function startPicker({ profiles, chosen = "" }: {
-  profiles: FakeProfile[];
-  chosen?: string;
-}) {
+export async function startPicker({ profiles, chosen = "" }: { profiles: FakeProfile[]; chosen?: string }) {
   await buildFixture();
   const directory = mkdtempSync(path.join(tmpdir(), "cyber-picker-"));
   const stateFile = path.join(directory, "state.json");
   const writesFile = path.join(directory, "writes.log");
   writeFileSync(writesFile, "");
 
-  function setState(state: {
-    profiles: FakeProfile[];
-    chosen: string;
-  }) {
+  function setState(state: { profiles: FakeProfile[]; chosen: string }) {
     writeFileSync(stateFile, JSON.stringify(state));
     const later = new Date(Date.now() + Math.random() * 1000 + 1000);
     utimesSync(stateFile, later, later);
@@ -59,22 +48,27 @@ export async function startPicker({ profiles, chosen = "" }: {
     profiles,
     chosen
   });
-  const child = spawn(process.execPath, [
-    "--disable-warning=ExperimentalWarning",
-    path.join(BUILD_DIRECTORY, "main.js")
-  ], {
-    env: {
-      ...process.env,
-      PICKER_FIXTURE_DIR: directory,
-      PICKER_ICON: ICON_PATH,
-      WINUI_SVELTE_BACKGROUND: "1"
-    },
-    stdio: ["ignore", "ignore", "inherit"],
-    windowsHide: true
-  });
+  const child = spawn(
+    process.execPath,
+    ["--disable-warning=ExperimentalWarning", path.join(BUILD_DIRECTORY, "main.js")],
+    {
+      env: {
+        ...process.env,
+        PICKER_FIXTURE_DIR: directory,
+        PICKER_ICON: ICON_PATH,
+        WINUI_SVELTE_BACKGROUND: "1"
+      },
+      stdio: ["ignore", "ignore", "inherit"],
+      windowsHide: true
+    }
+  );
   const exited = new Promise<number | null>(resolve => child.on("exit", code => resolve(code)));
 
-  async function until<Value>({ describe, probe, timeoutMilliseconds = STEP_MILLISECONDS }: {
+  async function until<Value>({
+    describe,
+    probe,
+    timeoutMilliseconds = STEP_MILLISECONDS
+  }: {
     describe: string;
     probe(): Value | undefined | false;
     timeoutMilliseconds?: number;
@@ -93,18 +87,29 @@ export async function startPicker({ profiles, chosen = "" }: {
     throw new Error(`timed out waiting for ${describe}`);
   }
 
-  function uia({ action, id = "", name = "" }: {
-    action: string;
-    id?: string;
-    name?: string;
-  }) {
-    const output = execFileSync("powershell.exe", [
-      "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", UIA_SCRIPT,
-      "-ProcessId", String(child.pid), "-Action", action, "-Id", id, "-Name", name
-    ], {
-      encoding: "utf8",
-      windowsHide: true
-    });
+  function uia({ action, id = "", name = "" }: { action: string; id?: string; name?: string }) {
+    const output = execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        UIA_SCRIPT,
+        "-ProcessId",
+        String(child.pid),
+        "-Action",
+        action,
+        "-Id",
+        id,
+        "-Name",
+        name
+      ],
+      {
+        encoding: "utf8",
+        windowsHide: true
+      }
+    );
     return output.trim().length === 0 ? null : JSON.parse(output.replace(BYTE_ORDER_MARK, ""));
   }
 
@@ -117,7 +122,9 @@ export async function startPicker({ profiles, chosen = "" }: {
   }
 
   function writes() {
-    return readFileSync(writesFile, "utf8").split("\n").filter(line => line.length > 0);
+    return readFileSync(writesFile, "utf8")
+      .split("\n")
+      .filter(line => line.length > 0);
   }
 
   async function stop() {

@@ -1,16 +1,17 @@
-import { frame } from "../../src/core/native-message.ts";
-import { resolveContext } from "../../src/setup/context.ts";
-import { perform } from "../../src/setup/install.ts";
-import { handOver, installedVersion, takeOverFromPackage } from "../../src/setup/runtime.ts";
-import type { RuntimePresence } from "../../src/setup/runtime.ts";
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, test } from "node:test";
 
-const sandboxes: Array<ReturnType<typeof createSandbox>> = [];
+import { frame } from "../../src/core/native-message.ts";
+import { resolveContext } from "../../src/setup/context.ts";
+import { perform } from "../../src/setup/install.ts";
+import { handOver, installedVersion, takeOverFromPackage } from "../../src/setup/runtime.ts";
+import type { RuntimePresence } from "../../src/setup/runtime.ts";
+import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
+
+const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
 afterEach(() => {
   for (const sandbox of sandboxes.splice(0)) {
@@ -31,10 +32,10 @@ function setup() {
     path: join(sourceDirectory, "lib", "runtime.dll"),
     content: "dll"
   });
-  const started: Array<{
+  const started: {
     file: string;
     argument: string;
-  }> = [];
+  }[] = [];
   const logs: string[] = [];
   const appRoot = join(sandbox.localAppData, "Cyber Journeys", "app");
   const options = {
@@ -42,10 +43,7 @@ function setup() {
     identity: TEST_IDENTITY,
     executablePath,
     registry: createMemoryRegistry().registry,
-    startDetached: (command: {
-      file: string;
-      argument: string;
-    }) => started.push(command),
+    startDetached: (command: { file: string; argument: string }) => started.push(command),
     log: (message: string) => logs.push(message)
   };
   return {
@@ -58,10 +56,7 @@ function setup() {
   };
 }
 
-function presenceFor({ version, isStopping = true }: {
-  version: string;
-  isStopping?: boolean;
-}) {
+function presenceFor({ version, isStopping = true }: { version: string; isStopping?: boolean }) {
   const calls: string[] = [];
   const presence: RuntimePresence = {
     ask: async () => version,
@@ -87,15 +82,18 @@ test("ID-6 hand-over copies the tree under app\\<version>, writes the marker las
     await handOver({
       ...options,
       presence
-    }), 0
+    }),
+    0
   );
   const copy = join(appRoot, "1.2.3");
   assert.equal(readFileSync(join(copy, ".complete"), "utf8"), "1.2.3");
   assert.equal(readFileSync(join(copy, "lib", "runtime.dll"), "utf8"), "dll");
-  assert.deepEqual(started, [{
-    file: join(copy, "cyber-journeys.exe"),
-    argument: "tray"
-  }]);
+  assert.deepEqual(started, [
+    {
+      file: join(copy, "cyber-journeys.exe"),
+      argument: "tray"
+    }
+  ]);
   assert.deepEqual(calls, []);
   assert.deepEqual(logs, [`handing the tray over to ${join(copy, "cyber-journeys.exe")}`]);
 });
@@ -106,7 +104,8 @@ test("ID-6 the same version already running does nothing", async () => {
     await handOver({
       ...options,
       presence: presenceFor({ version: "1.2.3" }).presence
-    }), 0
+    }),
+    0
   );
   assert.deepEqual(started, []);
   assert.equal(existsSync(appRoot), false);
@@ -157,7 +156,8 @@ test("ID-6 an older tray that will not stop throws and starts nothing", async ()
     handOver({
       ...options,
       presence
-    }), {
+    }),
+    {
       message: "cyber-journeys 1.0.0 is running and would not stop"
     }
   );
@@ -190,10 +190,12 @@ test("ID-7 takeOverFromPackage starts the alias with tray only when it exists", 
     content: ""
   });
   takeOverFromPackage(options);
-  assert.deepEqual(started, [{
-    file: alias,
-    argument: "tray"
-  }]);
+  assert.deepEqual(started, [
+    {
+      file: alias,
+      argument: "tray"
+    }
+  ]);
   assert.deepEqual(logs, [`a newer build is installed - handing back to ${alias}`]);
 });
 
@@ -223,7 +225,8 @@ test("ID-7 installedVersion asks the registered host, and is empty when nothing 
     await installedVersion({
       ...options,
       spawnHost
-    }), "4.5.6"
+    }),
+    "4.5.6"
   );
   assert.equal(Buffer.concat(written).length > 0, true);
 });

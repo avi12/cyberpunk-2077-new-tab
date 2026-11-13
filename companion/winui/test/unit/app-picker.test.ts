@@ -1,11 +1,12 @@
-import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
-import { isPickerOffered, runPicker } from "../../src/app/picker-session.ts";
-import { createShell, entryArguments } from "../../src/app/shell.ts";
-import type { ProfilesPort } from "../../src/tray/ports.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import net from "node:net";
 import { describe, test } from "node:test";
+
+import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "../../src/app/picker-guard.ts";
+import { isPickerOffered, runPicker } from "../../src/app/picker-session.ts";
+import { createShell, entryArguments } from "../../src/app/shell.ts";
+import type { ProfilesPort } from "../../src/tray/ports.ts";
 
 function doNothing() {}
 
@@ -15,10 +16,11 @@ function uniquePipe() {
 
 function profilesWith(count: number) {
   const port: ProfilesPort = {
-    list: () => Array.from({ length: count }, (_, index) => ({
-      directory: `P${index}`,
-      name: `N${index}`
-    })),
+    list: () =>
+      Array.from({ length: count }, (_, index) => ({
+        directory: `P${index}`,
+        name: `N${index}`
+      })),
     isChoosable: list => list.length > 1,
     settle: () => "",
     write: () => undefined,
@@ -44,7 +46,8 @@ describe("picker guard (EP-13, EP-14)", () => {
       await first.claim(() => {
         focusCount++;
         resolve();
-      }), true
+      }),
+      true
     );
     assert.equal(await second.claim(() => undefined), false);
     assert.equal(await second.askFocus(), true);
@@ -82,10 +85,7 @@ describe("picker guard (EP-13, EP-14)", () => {
 });
 
 describe("runPicker", () => {
-  function setUp({ count, isOnlyPicker = true }: {
-    count: number;
-    isOnlyPicker?: boolean;
-  }) {
+  function setUp({ count, isOnlyPicker = true }: { count: number; isOnlyPicker?: boolean }) {
     const events: string[] = [];
     const { promise: closed, resolve } = Promise.withResolvers<number>();
     let onFocus: () => void = doNothing;
@@ -93,28 +93,29 @@ describe("runPicker", () => {
       events,
       closeWindow: () => resolve(0),
       requestFocus: () => onFocus(),
-      run: () => runPicker({
-        profiles: profilesWith(count),
-        guard: {
-          claim(focus) {
-            onFocus = focus;
-            events.push("claim");
-            return Promise.resolve(isOnlyPicker);
+      run: () =>
+        runPicker({
+          profiles: profilesWith(count),
+          guard: {
+            claim(focus) {
+              onFocus = focus;
+              events.push("claim");
+              return Promise.resolve(isOnlyPicker);
+            },
+            askFocus() {
+              events.push("askFocus");
+              return Promise.resolve(true);
+            },
+            release: () => events.push("release")
           },
-          askFocus() {
-            events.push("askFocus");
-            return Promise.resolve(true);
-          },
-          release: () => events.push("release")
-        },
-        openWindow() {
-          events.push("open");
-          return {
-            focus: () => events.push("focus"),
-            closed
-          };
-        }
-      })
+          openWindow() {
+            events.push("open");
+            return {
+              focus: () => events.push("focus"),
+              closed
+            };
+          }
+        })
     };
   }
 
@@ -148,11 +149,11 @@ describe("runPicker", () => {
 
 describe("shell", () => {
   function recorder() {
-    const calls: Array<{
+    const calls: {
       file: string;
       args: string[];
       spawnOptions: object;
-    }> = [];
+    }[] = [];
     const logged: string[] = [];
     const shell = createShell({
       log: message => logged.push(message),
@@ -200,10 +201,13 @@ describe("shell", () => {
     const { calls, shell } = recorder();
     shell.open("ms-settings:startupapps");
     shell.reveal("C:\\a b\\companion.log");
-    assert.deepEqual(calls.map(call => [call.file, call.args]), [
-      ["explorer.exe", ["ms-settings:startupapps"]],
-      ["explorer.exe", ["/select,\"C:\\a b\\companion.log\""]]
-    ]);
+    assert.deepEqual(
+      calls.map(call => [call.file, call.args]),
+      [
+        ["explorer.exe", ["ms-settings:startupapps"]],
+        ["explorer.exe", ['/select,"C:\\a b\\companion.log"']]
+      ]
+    );
   });
 
   test("a spawn that throws is a log line, not a crash", () => {
@@ -224,13 +228,15 @@ describe("shell", () => {
       entryArguments({
         executablePath: "C:\\app\\cyber-journeys.exe",
         argv: ["a", "profiles"]
-      }), []
+      }),
+      []
     );
     assert.deepEqual(
       entryArguments({
         executablePath: "C:\\Program Files\\nodejs\\Node.exe",
         argv: ["node", "C:\\app\\main.js"]
-      }).at(-1), "C:\\app\\main.js"
+      }).at(-1),
+      "C:\\app\\main.js"
     );
   });
 });

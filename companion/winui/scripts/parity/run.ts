@@ -30,11 +30,10 @@ const REMOVE_RETRIES = 5;
 const DECIMAL = 10;
 const VERDICT_WIDTH = 5;
 const TIMESTAMP = /^\S+ \S+ /;
-const LOCAL_STATE = "{\"profile\":{\"info_cache\":{\"Default\":{\"name\":\"Person 1\"},"
-  + "\"Profile 1\":{\"name\":\"Work\"}}}}";
+const LOCAL_STATE = '{"profile":{"info_cache":{"Default":{"name":"Person 1"},' + '"Profile 1":{"name":"Work"}}}}';
 
 const NAMES = ["csharp", "node"] as const;
-type Name = typeof NAMES[number];
+type Name = (typeof NAMES)[number];
 
 interface Implementation {
   command: string;
@@ -76,28 +75,21 @@ interface Sandbox {
   isReal: boolean;
 }
 
-function journeysFile({ userData, profile }: {
-  userData: string;
-  profile: string;
-}) {
+function journeysFile({ userData, profile }: { userData: string; profile: string }) {
   return join(userData, profile, "EdgeJourneys", "EdgeJourneys.db");
 }
 
-function tipsFile({ userData, profile }: {
-  userData: string;
-  profile: string;
-}) {
+function tipsFile({ userData, profile }: { userData: string; profile: string }) {
   return join(userData, profile, "Copilot Tips", "CopilotTipsCache.json");
 }
 
-function writeSyntheticProfile({ userData, profile }: {
-  userData: string;
-  profile: string;
-}) {
-  const database = new DatabaseSync(journeysFile({
-    userData,
-    profile
-  }));
+function writeSyntheticProfile({ userData, profile }: { userData: string; profile: string }) {
+  const database = new DatabaseSync(
+    journeysFile({
+      userData,
+      profile
+    })
+  );
   database.exec("CREATE TABLE journeys_data(time_stamp INTEGER, journeys_data TEXT)");
   const isDefault = profile === "Default";
   const stamp = isDefault ? "13400000000000000" : "13500000000000001";
@@ -192,10 +184,7 @@ function buildSandbox() {
   };
 }
 
-function readPart({ stem, suffix }: {
-  stem: string;
-  suffix: string;
-}) {
+function readPart({ stem, suffix }: { stem: string; suffix: string }) {
   const file = `${stem}.${suffix}`;
 
   return existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
@@ -205,16 +194,13 @@ function readPart({ stem, suffix }: {
  * The C# exe is a WinExe: without a console its text goes to a message box, so it runs under a
  * hidden PowerShell whose Start-Process redirects its streams
  */
-function runThroughConsole({ command, base, args }: {
-  command: string;
-  base: string;
-  args: string[];
-}) {
+function runThroughConsole({ command, base, args }: { command: string; base: string; args: string[] }) {
   const stem = join(base, "..", `out-${Date.now()}`);
   const quotedArgs = args.map(arg => `'${arg}'`).join(",");
-  const script = `$p = Start-Process -FilePath '${command}' -ArgumentList ${quotedArgs} -Wait -PassThru `
-    + `-NoNewWindow -RedirectStandardOutput '${stem}.out' -RedirectStandardError '${stem}.err'; `
-    + `Set-Content -Path '${stem}.code' -Value $p.ExitCode`;
+  const script =
+    `$p = Start-Process -FilePath '${command}' -ArgumentList ${quotedArgs} -Wait -PassThru ` +
+    `-NoNewWindow -RedirectStandardOutput '${stem}.out' -RedirectStandardError '${stem}.err'; ` +
+    `Set-Content -Path '${stem}.code' -Value $p.ExitCode`;
 
   return new Promise<Result>(done => {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
@@ -237,7 +223,9 @@ function runThroughConsole({ command, base, args }: {
         readPart({
           stem,
           suffix: "code"
-        }).toString().trim(),
+        })
+          .toString()
+          .trim(),
         DECIMAL
       );
       done({
@@ -268,11 +256,7 @@ function hasWholeFrame(received: Buffer) {
   return hasHeader && received.length >= LENGTH_PREFIX_BYTES + received.readUInt32LE(0);
 }
 
-function runWithPipes({ name, base, item }: {
-  name: Name;
-  base: string;
-  item: Case;
-}) {
+function runWithPipes({ name, base, item }: { name: Name; base: string; item: Case }) {
   const { command, prefix } = IMPLEMENTATIONS[name];
 
   return new Promise<Result>(done => {
@@ -326,11 +310,7 @@ function runWithPipes({ name, base, item }: {
   });
 }
 
-function run({ name, base, item }: {
-  name: Name;
-  base: string;
-  item: Case;
-}) {
+function run({ name, base, item }: { name: Name; base: string; item: Case }) {
   const isConsoleRun = name === "csharp" && item.input === undefined && item.args[0] !== ORIGIN;
   if (isConsoleRun) {
     return runThroughConsole({
@@ -360,10 +340,7 @@ function framed(body: string) {
   return Buffer.concat([lengthOnly(bytes.length), bytes]);
 }
 
-function cliCase({ id, command }: {
-  id: string;
-  command: string;
-}) {
+function cliCase({ id, command }: { id: string; command: string }) {
   return {
     id,
     args: [command],
@@ -372,11 +349,7 @@ function cliCase({ id, command }: {
   } satisfies Case;
 }
 
-function hostCase({ id, input, isWatch = false }: {
-  id: string;
-  input: Buffer | undefined;
-  isWatch?: boolean;
-}) {
+function hostCase({ id, input, isWatch = false }: { id: string; input: Buffer | undefined; isWatch?: boolean }) {
   return {
     id: `host ${id}`,
     args: [ORIGIN],
@@ -404,31 +377,31 @@ const CASES: Case[] = [
   }),
   hostCase({
     id: "version",
-    input: framed("{\"kind\":\"version\"}")
+    input: framed('{"kind":"version"}')
   }),
   hostCase({
     id: "journeys",
-    input: framed("{\"kind\":\"journeys\"}")
+    input: framed('{"kind":"journeys"}')
   }),
   hostCase({
     id: "tips",
-    input: framed("{\"kind\":\"tips\"}")
+    input: framed('{"kind":"tips"}')
   }),
   hostCase({
     id: "journeys Profile 1",
-    input: framed("{\"kind\":\"journeys\",\"profile\":\"Profile 1\"}")
+    input: framed('{"kind":"journeys","profile":"Profile 1"}')
   }),
   hostCase({
     id: "tips Profile 1",
-    input: framed("{\"kind\":\"tips\",\"profile\":\"Profile 1\"}")
+    input: framed('{"kind":"tips","profile":"Profile 1"}')
   }),
   hostCase({
     id: "missing profile",
-    input: framed("{\"kind\":\"journeys\",\"profile\":\"Nope\"}")
+    input: framed('{"kind":"journeys","profile":"Nope"}')
   }),
   hostCase({
     id: "unknown kind",
-    input: framed("{\"kind\":\"dance\"}")
+    input: framed('{"kind":"dance"}')
   }),
   hostCase({
     id: "empty body",
@@ -440,7 +413,7 @@ const CASES: Case[] = [
   }),
   hostCase({
     id: "non-string kind",
-    input: framed("{\"kind\":5}")
+    input: framed('{"kind":5}')
   }),
   hostCase({
     id: "non-object body",
@@ -456,7 +429,7 @@ const CASES: Case[] = [
   }),
   hostCase({
     id: "truncated frame",
-    input: Buffer.concat([lengthOnly(TRUNCATED_LENGTH), Buffer.from("{\"kind\":\"ver")])
+    input: Buffer.concat([lengthOnly(TRUNCATED_LENGTH), Buffer.from('{"kind":"ver')])
   }),
   hostCase({
     id: "truncated header",
@@ -468,7 +441,7 @@ const CASES: Case[] = [
   }),
   hostCase({
     id: "watch handshake",
-    input: framed("{\"kind\":\"watch\"}"),
+    input: framed('{"kind":"watch"}'),
     isWatch: true
   })
 ];
@@ -480,7 +453,9 @@ function logLines(base: string) {
     return [];
   }
 
-  return readFileSync(file, "utf8").split(/\r?\n/).filter(line => line.length > 0);
+  return readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .filter(line => line.length > 0);
 }
 
 function show(buffer: Buffer) {
@@ -495,10 +470,7 @@ function stripTimestamps(lines: string[]) {
   return JSON.stringify(lines.map(line => line.replace(TIMESTAMP, "<ts> ")));
 }
 
-function withoutSandbox({ text, bases }: {
-  text: string;
-  bases: string[];
-}) {
+function withoutSandbox({ text, bases }: { text: string; bases: string[] }) {
   let result = text.replaceAll("\r\n", "\n");
   for (const base of bases) {
     result = result.split(base).join("<sandbox>");
@@ -507,7 +479,12 @@ function withoutSandbox({ text, bases }: {
   return result;
 }
 
-function compare({ item, csharp, node, bases }: {
+function compare({
+  item,
+  csharp,
+  node,
+  bases
+}: {
   item: Case;
   csharp: Result & { logs: string[] };
   node: Result & { logs: string[] };
@@ -518,12 +495,13 @@ function compare({ item, csharp, node, bases }: {
   const isSame = isHost
     ? csharp.stdout.equals(node.stdout)
     : withoutSandbox({
-      text: csharp.stdout.toString("utf8"),
-      bases
-    }) === withoutSandbox({
-      text: node.stdout.toString("utf8"),
-      bases
-    });
+        text: csharp.stdout.toString("utf8"),
+        bases
+      }) ===
+      withoutSandbox({
+        text: node.stdout.toString("utf8"),
+        bases
+      });
   if (!isSame) {
     diffs.push(`stdout\n  csharp: ${show(csharp.stdout)}\n  node  : ${show(node.stdout)}`);
   }
@@ -551,11 +529,7 @@ function compare({ item, csharp, node, bases }: {
   return diffs;
 }
 
-async function runInSandbox({ name, sandbox, item }: {
-  name: Name;
-  sandbox: Sandbox;
-  item: Case;
-}) {
+async function runInSandbox({ name, sandbox, item }: { name: Name; sandbox: Sandbox; item: Case }) {
   const before = logLines(sandbox.base).length;
   const result = await run({
     name,
@@ -573,11 +547,11 @@ async function main() {
   const csharpSandbox = buildSandbox();
   const nodeSandbox = buildSandbox();
   const bases = [csharpSandbox.base, nodeSandbox.base];
-  const rows: Array<{
+  const rows: {
     id: string;
     isPass: boolean;
     detail: string;
-  }> = [];
+  }[] = [];
   for (const item of CASES) {
     const csharp = await runInSandbox({
       name: "csharp",

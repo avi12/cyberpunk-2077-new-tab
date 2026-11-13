@@ -1,13 +1,14 @@
-import { frame } from "../../src/core/native-message.ts";
-import { askRegisteredHostVersion } from "../../src/setup/registered-host.ts";
-import type { HostCommand, HostProcess } from "../../src/setup/registered-host.ts";
-import { createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, test } from "node:test";
 
-const sandboxes: Array<ReturnType<typeof createSandbox>> = [];
+import { frame } from "../../src/core/native-message.ts";
+import { askRegisteredHostVersion } from "../../src/setup/registered-host.ts";
+import type { HostCommand, HostProcess } from "../../src/setup/registered-host.ts";
+import { createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
+
+const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
 afterEach(() => {
   for (const sandbox of sandboxes.splice(0)) {
@@ -121,12 +122,14 @@ test("SU-12 spawns the launcher with host, sends a framed version request, reads
     spawnHost: host.spawnHost
   });
   assert.deepEqual(answer, { version: "9.9.9" });
-  assert.deepEqual(host.commands, [{
-    file: launcher,
-    args: ["host"],
-    isVerbatim: false
-  }]);
-  assert.deepEqual(Buffer.concat(host.written), frame("{\"kind\":\"version\"}"));
+  assert.deepEqual(host.commands, [
+    {
+      file: launcher,
+      args: ["host"],
+      isVerbatim: false
+    }
+  ]);
+  assert.deepEqual(Buffer.concat(host.written), frame('{"kind":"version"}'));
   assert.equal(host.state.isKilled, true);
 });
 
@@ -137,11 +140,13 @@ test("SU-12 a batch file goes through cmd.exe /c", async () => {
     ...options(sandbox),
     spawnHost: host.spawnHost
   });
-  assert.deepEqual(host.commands, [{
-    file: "cmd.exe",
-    args: ["/c", `""${launcher}""`],
-    isVerbatim: true
-  }]);
+  assert.deepEqual(host.commands, [
+    {
+      file: "cmd.exe",
+      args: ["/c", `""${launcher}""`],
+      isVerbatim: true
+    }
+  ]);
 });
 
 test("SU-12 a host that never answers times out and is killed", async () => {
@@ -167,7 +172,7 @@ test("SU-12 answers that are empty, not JSON or without a version", async () => 
   }
   assert.deepEqual(await ask(frame("")), { error: "the host answered nothing" });
   assert.deepEqual(await ask(frame("nope")), { error: "the host answered something that is not a message" });
-  assert.deepEqual(await ask(frame("{\"other\":1}")), {
+  assert.deepEqual(await ask(frame('{"other":1}')), {
     error: "the host answered nothing a version could be read out of"
   });
 });

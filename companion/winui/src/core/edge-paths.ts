@@ -1,7 +1,8 @@
-import { localAppData } from "./identity.ts";
-import { readProfileChoice } from "./profile-choice.ts";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
+
+import { localAppData } from "./identity.ts";
+import { readProfileChoice } from "./profile-choice.ts";
 
 export const JOURNEYS_DATABASE_FILE_NAME = "EdgeJourneys.db";
 
@@ -29,17 +30,17 @@ export function userDataDirectory(env: NodeJS.ProcessEnv = process.env) {
   return path.join(localAppData(env), "Microsoft", "Edge", "User Data");
 }
 
-export function journeysDatabasePath({ profile, userData = userDataDirectory() }: {
+export function journeysDatabasePath({
+  profile,
+  userData = userDataDirectory()
+}: {
   profile: string;
   userData?: string;
 }) {
   return path.join(userData, profile, "EdgeJourneys", JOURNEYS_DATABASE_FILE_NAME);
 }
 
-function copilotTipsPath({ profile, userData = userDataDirectory() }: {
-  profile: string;
-  userData?: string;
-}) {
+function copilotTipsPath({ profile, userData = userDataDirectory() }: { profile: string; userData?: string }) {
   return path.join(userData, profile, "Copilot Tips", COPILOT_TIPS_FILE_NAME);
 }
 
@@ -62,7 +63,10 @@ export function isProfileDirectory(name: string) {
 }
 
 /** The profile directories whose file exists, in the order the file system lists them */
-export function profileDirectoriesWith({ fileFor, userData = userDataDirectory() }: {
+export function profileDirectoriesWith({
+  fileFor,
+  userData = userDataDirectory()
+}: {
   fileFor: (profile: string) => string;
   userData?: string;
 }) {
@@ -75,15 +79,10 @@ export function profileDirectoriesWith({ fileFor, userData = userDataDirectory()
     encoding: "utf8"
   }).filter(entry => entry.isDirectory());
 
-  return entries
-    .map(entry => entry.name)
-    .filter(profile => isProfileDirectory(profile) && isFile(fileFor(profile)));
+  return entries.map(entry => entry.name).filter(profile => isProfileDirectory(profile) && isFile(fileFor(profile)));
 }
 
-function newestProfileWith({ fileFor, userData }: {
-  fileFor: (profile: string) => string;
-  userData: string;
-}) {
+function newestProfileWith({ fileFor, userData }: { fileFor: (profile: string) => string; userData: string }) {
   let newest: ProfileFile | undefined;
   let newestWrittenAt: bigint | undefined;
   for (const profile of profileDirectoriesWith({
@@ -137,41 +136,42 @@ function resolveProfile({
 
   const file = fileFor(named);
 
-  return isFile(file) ? {
-    profile: named,
-    path: file
-  } : newestProfileWith({
-    fileFor,
-    userData
-  });
+  return isFile(file)
+    ? {
+        profile: named,
+        path: file
+      }
+    : newestProfileWith({
+        fileFor,
+        userData
+      });
 }
 
-function resolveIn({ profile, location, pathFor }: {
+function resolveIn({
+  profile,
+  location,
+  pathFor
+}: {
   profile: string;
   location: ProfileLocation;
-  pathFor: (options: {
-    profile: string;
-    userData: string;
-  }) => string;
+  pathFor: (options: { profile: string; userData: string }) => string;
 }) {
   const userData = location.userData ?? userDataDirectory();
 
   return resolveProfile({
     requested: profile,
-    fileFor: name => pathFor({
-      profile: name,
-      userData
-    }),
+    fileFor: name =>
+      pathFor({
+        profile: name,
+        userData
+      }),
     userData,
     choice: choiceOf(location)
   });
 }
 
 /** The profile a journeys read or watch is about, and its database file */
-export function resolveJourneysProfile({ profile, location = {} }: {
-  profile: string;
-  location?: ProfileLocation;
-}) {
+export function resolveJourneysProfile({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   return resolveIn({
     profile,
     location,
@@ -180,10 +180,7 @@ export function resolveJourneysProfile({ profile, location = {} }: {
 }
 
 /** The profile a tips read or watch is about, and its cache file */
-export function resolveTipsProfile({ profile, location = {} }: {
-  profile: string;
-  location?: ProfileLocation;
-}) {
+export function resolveTipsProfile({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   return resolveIn({
     profile,
     location,

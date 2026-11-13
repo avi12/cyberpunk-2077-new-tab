@@ -1,21 +1,16 @@
-import { IDENTITY } from "../../src/core/identity.ts";
-import { frame } from "../../src/core/native-message.ts";
-import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
-import { EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
+
+import { IDENTITY } from "../../src/core/identity.ts";
+import { frame } from "../../src/core/native-message.ts";
+import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "../../src/core/variants.ts";
+import { EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");
 const STAGE = path.join(PROJECT_ROOT, "..", "..", ".output", "companion-winui", "stage-standalone");
@@ -34,25 +29,31 @@ let environment: NodeJS.ProcessEnv = {};
 
 function deleteSubtree() {
   try {
-    execFileSync("reg.exe", ["delete", `HKCU\\${KEY_PREFIX.replace(/\\$/u, "")}`, "/f"], { stdio: ["ignore", "pipe", "pipe"] });
+    execFileSync("reg.exe", ["delete", `HKCU\\${KEY_PREFIX.replace(/\\$/u, "")}`, "/f"], {
+      stdio: ["ignore", "pipe", "pipe"]
+    });
   } catch {
     // never created
   }
 }
 
 function launch(args: string[]) {
-  return spawnSync(path.join(versionFolder, "runtime", "node.exe"), [...NODE_FLAGS, path.join(versionFolder, "dist-app", "main.js"), ...args], {
-    env: {
-      ...environment,
+  return spawnSync(
+    path.join(versionFolder, "runtime", "node.exe"),
+    [...NODE_FLAGS, path.join(versionFolder, "dist-app", "main.js"), ...args],
+    {
+      env: {
+        ...environment,
 
-      WINUI_SVELTE_APP_DIR: versionFolder,
-      WINUI_SVELTE_INSTALL_ROOT: installRoot,
-      CYBER_JOURNEYS_LAUNCHER: path.join(versionFolder, LAUNCHER_FILE_NAME)
-    },
-    encoding: "utf8",
-    timeout: COMMAND_TIMEOUT_MILLISECONDS,
-    windowsHide: true
-  });
+        WINUI_SVELTE_APP_DIR: versionFolder,
+        WINUI_SVELTE_INSTALL_ROOT: installRoot,
+        CYBER_JOURNEYS_LAUNCHER: path.join(versionFolder, LAUNCHER_FILE_NAME)
+      },
+      encoding: "utf8",
+      timeout: COMMAND_TIMEOUT_MILLISECONDS,
+      windowsHide: true
+    }
+  );
 }
 
 function askHost(request: string) {
@@ -71,19 +72,15 @@ function askHost(request: string) {
       resolve({
         stdout: Buffer.concat(chunks),
         code
-      }));
+      })
+    );
     child.stdin.end(frame(request));
   });
 }
 
 describe("the standalone variant installed per user, through the root launcher, in a sandbox", () => {
   before(() => {
-    execFileSync(process.execPath, [
-      ...NODE_FLAGS,
-      "scripts/release-standalone.ts",
-      "--skip-build",
-      "--stage-only"
-    ], {
+    execFileSync(process.execPath, [...NODE_FLAGS, "scripts/release-standalone.ts", "--skip-build", "--stage-only"], {
       cwd: PROJECT_ROOT,
       stdio: ["ignore", "pipe", "pipe"],
       timeout: STAGE_TIMEOUT_MILLISECONDS
@@ -111,7 +108,9 @@ describe("the standalone variant installed per user, through the root launcher, 
   });
 
   test("the payload names its variant and holds the launcher, the runtime and the bundle", () => {
-    assert.deepEqual(JSON.parse(readFileSync(path.join(STAGE, VARIANT_FILE_NAME), "utf8")), { variant: VARIANT.standalone });
+    assert.deepEqual(JSON.parse(readFileSync(path.join(STAGE, VARIANT_FILE_NAME), "utf8")), {
+      variant: VARIANT.standalone
+    });
     assert.ok(existsSync(path.join(STAGE, "runtime", "node.exe")));
     assert.ok(existsSync(path.join(STAGE, "dist-app", "main.js")));
     assert.equal(existsSync(path.join(STAGE, "AppxManifest.xml")), false, "a standalone payload is not a package");
@@ -121,14 +120,25 @@ describe("the standalone variant installed per user, through the root launcher, 
     const installed = launch(["install"]);
     assert.equal(installed.status, 0, installed.stderr);
 
-    const manifestPath = path.join(root, "local", IDENTITY.appDataFolder, IDENTITY.hostFolder, `${IDENTITY.hostName}.json`);
+    const manifestPath = path.join(
+      root,
+      "local",
+      IDENTITY.appDataFolder,
+      IDENTITY.hostFolder,
+      `${IDENTITY.hostName}.json`
+    );
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    assert.equal(manifest.path, launcher, "Edge would spawn the root launcher, which never moves, not the one in a version folder");
+    assert.equal(
+      manifest.path,
+      launcher,
+      "Edge would spawn the root launcher, which never moves, not the one in a version folder"
+    );
     assert.match(
       queryRegistry({
         keyPrefix: KEY_PREFIX,
         key: EDGE_KEY
-      }) ?? "", /\.json/u
+      }) ?? "",
+      /\.json/u
     );
 
     assert.equal(launch(["status"]).status, 0);
@@ -148,7 +158,8 @@ describe("the standalone variant installed per user, through the root launcher, 
       queryRegistry({
         keyPrefix: KEY_PREFIX,
         key: EDGE_KEY
-      }), undefined
+      }),
+      undefined
     );
   });
 

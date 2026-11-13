@@ -1,7 +1,8 @@
+import { install, uninstall } from "winui-svelte/updater";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { selfUpdateSource } from "./self-update.ts";
-import { install, uninstall } from "winui-svelte/updater";
 
 const PUBLISHER = "avi12";
 

@@ -1,7 +1,8 @@
-import { frame, MAXIMUM_MESSAGE_BYTES, readFirstMessage } from "../../src/core/native-message.ts";
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
+
+import { frame, MAXIMUM_MESSAGE_BYTES, readFirstMessage } from "../../src/core/native-message.ts";
 
 function streamOf(...chunks: Buffer[]) {
   const stream = new PassThrough();
@@ -50,7 +51,7 @@ describe("reading one message", () => {
   });
 
   test("a message that arrives in pieces is read again until whole", async () => {
-    const whole = frame("{\"kind\":\"tips\"}");
+    const whole = frame('{"kind":"tips"}');
     const stream = new PassThrough();
     const pending = readFirstMessage(stream);
     for (const byte of whole) {
@@ -58,7 +59,7 @@ describe("reading one message", () => {
       await new Promise(resolve => setImmediate(resolve));
     }
 
-    assert.equal(await pending, "{\"kind\":\"tips\"}");
+    assert.equal(await pending, '{"kind":"tips"}');
   });
 
   test("an empty stream is undefined", async () => {

@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import { buildApp } from "winui-svelte/vite";
 
 // `pnpm build`: the production bundle, one self-contained file per thread:

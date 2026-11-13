@@ -1,5 +1,3 @@
-import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "../src/core/variants.ts";
-import type { Variant } from "../src/core/variants.ts";
 /**
  * The payload both variants ship: the launcher, the pinned `runtime
 ode.exe`, `dist-app\` and `assets\`
@@ -7,17 +5,13 @@ ode.exe`, `dist-app\` and `assets\`
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "../src/core/variants.ts";
+import type { Variant } from "../src/core/variants.ts";
 
 const WINUI_DIRECTORY = fileURLToPath(new URL("../", import.meta.url));
 const COMPANION_DIRECTORY = join(WINUI_DIRECTORY, "..");
@@ -31,11 +25,7 @@ const NODE_VERSION = "26.13.0";
 const NODE_ZIP_SHA256 = "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a";
 const NODE_CACHE = join(process.env["LOCALAPPDATA"] ?? "", "cyber-journeys", "node-cache", `v${NODE_VERSION}`);
 
-export function run({ file, args, cwd }: {
-  file: string;
-  args: string[];
-  cwd?: string;
-}) {
+export function run({ file, args, cwd }: { file: string; args: string[]; cwd?: string }) {
   return execFileSync(file, args, {
     stdio: "inherit",
     ...(cwd === undefined ? {} : { cwd })
@@ -97,7 +87,10 @@ function writeStoreImages(directory: string) {
   const assetsModule = pathToFileURL(join(COMPANION_DIRECTORY, "packaging", "assets.mjs")).href;
   run({
     file: process.execPath,
-    args: ["-e", `import(${JSON.stringify(assetsModule)}).then(module => module.writeAssets(${JSON.stringify(directory)}))`]
+    args: [
+      "-e",
+      `import(${JSON.stringify(assetsModule)}).then(module => module.writeAssets(${JSON.stringify(directory)}))`
+    ]
   });
 }
 
@@ -123,7 +116,11 @@ function payloadIdentity(updateFeedUrl: string) {
 }
 
 /** Copies the payload into `directory`, which is emptied first, and names the variant beside the launcher */
-export async function stagePayload({ directory, variant, updateFeedUrl = "" }: {
+export async function stagePayload({
+  directory,
+  variant,
+  updateFeedUrl = ""
+}: {
   directory: string;
   variant: Variant;
   updateFeedUrl?: string;

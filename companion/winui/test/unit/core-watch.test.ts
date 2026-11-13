@@ -1,3 +1,9 @@
+import assert from "node:assert/strict";
+import { rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import { describe, test } from "node:test";
+
 import { createPresence } from "../../src/core/presence.ts";
 import { runWatch, watchReady, watchSources } from "../../src/core/watch.ts";
 import {
@@ -11,19 +17,18 @@ import {
   writeJourneysDatabase,
   writeTipsCache
 } from "./core-fixtures.ts";
-import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { PassThrough } from "node:stream";
-import { describe, test } from "node:test";
 
 const SETTLE = 60;
 
-const CHANGED_JOURNEYS = "{\"version\":\"1\",\"ok\":true,\"changed\":\"journeys\"}";
+const CHANGED_JOURNEYS = '{"version":"1","ok":true,"changed":"journeys"}';
 
-const CHANGED_TIPS = "{\"version\":\"1\",\"ok\":true,\"changed\":\"tips\"}";
+const CHANGED_TIPS = '{"version":"1","ok":true,"changed":"tips"}';
 
-async function start({ hasTips = true, hasJourneys = true, startWith = "hold" }: {
+async function start({
+  hasTips = true,
+  hasJourneys = true,
+  startWith = "hold"
+}: {
   hasTips?: boolean;
   hasJourneys?: boolean;
   startWith?: "hold" | "await";
@@ -33,10 +38,12 @@ async function start({ hasTips = true, hasJourneys = true, startWith = "hold" }:
     writeJourneysDatabase({
       userData: sandbox.userData,
       profile: "Default",
-      rows: [{
-        timeStamp: timeStampFor(1_700_000_000_000n),
-        journeysData: "{}"
-      }]
+      rows: [
+        {
+          timeStamp: timeStampFor(1_700_000_000_000n),
+          journeysData: "{}"
+        }
+      ]
     });
   }
 
@@ -85,10 +92,7 @@ async function start({ hasTips = true, hasJourneys = true, startWith = "hold" }:
   };
 }
 
-function rewrite({ file, seconds }: {
-  file: string;
-  seconds: number;
-}) {
+function rewrite({ file, seconds }: { file: string; seconds: number }) {
   writeFileSync(file, `{"at":${seconds}}`);
   setModifiedTime({
     file,
@@ -118,10 +122,13 @@ describe("which families are watched", () => {
       location: sandbox.location
     });
 
-    assert.deepEqual(sources.map(source => [source.kind, source.directory]), [
-      ["journeys", path.join(sandbox.userData, "Default", "EdgeJourneys")],
-      ["tips", path.join(sandbox.userData, "Default", "Copilot Tips")]
-    ]);
+    assert.deepEqual(
+      sources.map(source => [source.kind, source.directory]),
+      [
+        ["journeys", path.join(sandbox.userData, "Default", "EdgeJourneys")],
+        ["tips", path.join(sandbox.userData, "Default", "Copilot Tips")]
+      ]
+    );
     sandbox.dispose();
   });
 
@@ -169,7 +176,10 @@ describe("which families are watched", () => {
       location: sandbox.location
     });
 
-    assert.deepEqual(sources.map(source => path.basename(path.dirname(source.directory))), ["Default", "Profile 1"]);
+    assert.deepEqual(
+      sources.map(source => path.basename(path.dirname(source.directory))),
+      ["Default", "Profile 1"]
+    );
     sandbox.dispose();
   });
 
@@ -184,7 +194,7 @@ describe("which families are watched", () => {
         version: "1",
         isStoreBuild: false
       }),
-      "{\"version\":\"1\",\"ok\":false,\"hasEdgeData\":false,\"error\":\"No Edge profile on this machine has anything to watch yet\"}"
+      '{"version":"1","ok":false,"hasEdgeData":false,"error":"No Edge profile on this machine has anything to watch yet"}'
     );
     writeTipsCache({
       userData: sandbox.userData,
@@ -199,7 +209,8 @@ describe("which families are watched", () => {
       }).toJson({
         version: "1",
         isStoreBuild: false
-      }), "{\"version\":\"1\",\"ok\":true,\"watching\":true}"
+      }),
+      '{"version":"1","ok":true,"watching":true}'
     );
     sandbox.dispose();
   });
@@ -225,10 +236,12 @@ describe("the watch session", () => {
     writeJourneysDatabase({
       userData: watch.sandbox.userData,
       profile: "Default",
-      rows: [{
-        timeStamp: timeStampFor(1_700_000_900_000n),
-        journeysData: "{}"
-      }]
+      rows: [
+        {
+          timeStamp: timeStampFor(1_700_000_900_000n),
+          journeysData: "{}"
+        }
+      ]
     });
 
     assert.equal(await waitFor({ isDone: () => watch.messages().length === 1 }), true);
@@ -333,7 +346,7 @@ describe("the watch session", () => {
     writeTipsCache({
       userData: sandbox.userData,
       profile: "Profile 1",
-      text: "{\"a\":1}"
+      text: '{"a":1}'
     });
     setModifiedTime({
       file: tipsFile(sandbox.userData),
@@ -388,7 +401,7 @@ describe("the watch session", () => {
 
     assert.equal(await waitFor({ isDone: () => watch.messages().length === 1 }), true);
     assert.deepEqual(watch.messages(), [
-      "{\"version\":\"1\",\"ok\":false,\"isRunning\":false,\"error\":\"the companion app is not running\"}"
+      '{"version":"1","ok":false,"isRunning":false,"error":"the companion app is not running"}'
     ]);
     assert.ok(watch.log.includes("watch: over - the app stopped"));
     rewrite({
@@ -401,7 +414,7 @@ describe("the watch session", () => {
     await watch.presence.hold(() => {});
 
     assert.equal(await watch.running, 0);
-    assert.deepEqual(watch.messages().slice(1), ["{\"version\":\"1\",\"ok\":true,\"started\":true}"]);
+    assert.deepEqual(watch.messages().slice(1), ['{"version":"1","ok":true,"started":true}']);
     watch.presence.release();
     watch.sandbox.dispose();
   });

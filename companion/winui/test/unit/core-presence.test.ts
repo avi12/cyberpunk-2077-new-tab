@@ -1,13 +1,11 @@
-import { createPresence, PRESENCE_PIPE_NAME } from "../../src/core/presence.ts";
-import { sleep, uniquePipeName, waitFor } from "./core-fixtures.ts";
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, test } from "node:test";
 
-function sendRaw({ pipeName, text }: {
-  pipeName: string;
-  text: string;
-}) {
+import { createPresence, PRESENCE_PIPE_NAME } from "../../src/core/presence.ts";
+import { sleep, uniquePipeName, waitFor } from "./core-fixtures.ts";
+
+function sendRaw({ pipeName, text }: { pipeName: string; text: string }) {
   return new Promise<string>(resolve => {
     const socket = net.connect(pipeName, () => socket.write(text));
     let reply = "";
@@ -85,19 +83,22 @@ describe("the presence pipe", () => {
       await sendRaw({
         pipeName,
         text: "hello"
-      }), ""
+      }),
+      ""
     );
     assert.equal(
       await sendRaw({
         pipeName,
         text: `stop${"x".repeat(100)}`
-      }), ""
+      }),
+      ""
     );
     assert.equal(
       await sendRaw({
         pipeName,
         text: `${"x".repeat(64)}stop`
-      }), ""
+      }),
+      ""
     );
     assert.equal(await presence.isRunning(), true);
     await sleep(50);
@@ -113,13 +114,15 @@ describe("the presence pipe", () => {
       await sendRaw({
         pipeName,
         text: `version${"\0".repeat(60)}`
-      }), ""
+      }),
+      ""
     );
     assert.equal(
       await sendRaw({
         pipeName,
         text: "version"
-      }), "7"
+      }),
+      "7"
     );
     presence.release();
   });
@@ -173,7 +176,7 @@ describe("the presence pipe", () => {
     const { presence } = await started();
     let stops = 0;
     const watching = await presence.watchApp(() => stops++);
-    const ignored = await presence.watchApp(() => stops += 100);
+    const ignored = await presence.watchApp(() => (stops += 100));
     ignored?.close();
     await sleep(50);
 
@@ -196,10 +199,7 @@ describe("the presence pipe", () => {
   });
 });
 
-async function presenceThatSays({ pipeName, answer }: {
-  pipeName: string;
-  answer: string;
-}) {
+async function presenceThatSays({ pipeName, answer }: { pipeName: string; answer: string }) {
   const server = net.createServer(socket => {
     socket.on("error", () => {});
     socket.once("data", () => socket.end(answer));

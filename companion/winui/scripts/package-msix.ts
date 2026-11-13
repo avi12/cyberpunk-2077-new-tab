@@ -1,3 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+
 /**
  * Builds the Store MSIX of Cyber Journeys on winui-svelte (the standalone build is `release-standalone.ts`)
  *
@@ -15,18 +21,6 @@
 import { buildManifest, packageVersion, readManifestValues } from "../package/manifest.ts";
 import { VARIANT } from "../src/core/variants.ts";
 import { build, OUTPUT_DIRECTORY, run, stagePayload } from "./payload.ts";
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync
-} from "node:fs";
-import { join } from "node:path";
-import process from "node:process";
 
 const SDK_BIN = String.raw`C:\Program Files (x86)\Windows Kits\10\bin`;
 const DEPENDENCY_NAME = "Microsoft.WindowsAppRuntime.2";
@@ -65,7 +59,9 @@ async function stage() {
   });
   const manifest = buildManifest(values);
   if (!manifest.includes(`<PackageDependency Name="${DEPENDENCY_NAME}"`)) {
-    throw new Error(`AppxManifest.xml must declare the ${DEPENDENCY_NAME} PackageDependency: the runtime is not bundled`);
+    throw new Error(
+      `AppxManifest.xml must declare the ${DEPENDENCY_NAME} PackageDependency: the runtime is not bundled`
+    );
   }
 
   writeFileSync(join(STAGE_DIRECTORY, "AppxManifest.xml"), manifest, "utf8");
@@ -100,7 +96,9 @@ function sign() {
     args: ["sign", "/fd", "SHA256", "/sha1", thumbprint, MSIX_PATH]
   });
   const certificatePath = join(OUTPUT_DIRECTORY, CERTIFICATE_NAME);
-  powershell(`Export-Certificate -Cert 'Cert:\\CurrentUser\\My\\${thumbprint}' -FilePath '${certificatePath}' | Out-Null`);
+  powershell(
+    `Export-Certificate -Cert 'Cert:\\CurrentUser\\My\\${thumbprint}' -FilePath '${certificatePath}' | Out-Null`
+  );
   console.log(`signed with ${thumbprint}; the certificate is ${certificatePath}`);
 }
 

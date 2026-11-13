@@ -10,7 +10,13 @@ export interface DirectoryWatch {
  * name Windows does not report always matches). Returns undefined, after telling `onProblem`, when
  * the directory cannot be watched.
  */
-export function watchDirectory({ directory, isMatch, onEvent, onProblem, isRecursive = false }: {
+export function watchDirectory({
+  directory,
+  isMatch,
+  onEvent,
+  onProblem,
+  isRecursive = false
+}: {
   directory: string;
   isMatch: (name: string) => boolean;
   onEvent: (eventType: string, name: string) => void;

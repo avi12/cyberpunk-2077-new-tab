@@ -17,7 +17,7 @@ export const RequestKind = {
   watch: "watch"
 } as const;
 
-export type RequestKind = typeof RequestKind[keyof typeof RequestKind];
+export type RequestKind = (typeof RequestKind)[keyof typeof RequestKind];
 
 const REQUEST_KINDS: readonly string[] = Object.values(RequestKind);
 
@@ -38,10 +38,7 @@ export function frame(json: string) {
   return Buffer.concat([header, body]);
 }
 
-function readExactly({ stream, byteCount }: {
-  stream: Readable;
-  byteCount: number;
-}) {
+function readExactly({ stream, byteCount }: { stream: Readable; byteCount: number }) {
   return new Promise<Buffer | undefined>(resolve => {
     function finish(result: Buffer | undefined) {
       stream.off("readable", attempt);

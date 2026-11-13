@@ -10,7 +10,11 @@ export interface StatusPort {
 }
 
 /** Both versions, side by side: the running host is asked rather than assumed, so a mismatch shows */
-export async function runStatus({ output, identity, status }: {
+export async function runStatus({
+  output,
+  identity,
+  status
+}: {
   output: CliOutput;
   identity: CliIdentity;
   status: StatusPort;

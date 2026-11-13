@@ -21,7 +21,12 @@ function extraExtensionIds(args: readonly string[]) {
   return ids;
 }
 
-export function runInstall({ args, output, identity, install }: {
+export function runInstall({
+  args,
+  output,
+  identity,
+  install
+}: {
   args: readonly string[];
   output: CliOutput;
   identity: CliIdentity;
@@ -37,7 +42,11 @@ export function runInstall({ args, output, identity, install }: {
   return 0;
 }
 
-export function runUninstall({ output, identity, install }: {
+export function runUninstall({
+  output,
+  identity,
+  install
+}: {
   output: CliOutput;
   identity: CliIdentity;
   install: InstallCommandPort;

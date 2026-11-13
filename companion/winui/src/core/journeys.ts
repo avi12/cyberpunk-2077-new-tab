@@ -1,3 +1,7 @@
+import { copyFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
 import { resolveJourneysProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
 import { appDataDirectory } from "./identity.ts";
@@ -5,9 +9,6 @@ import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, readRootObject } from "./raw-json.ts";
 import { createScratchCopy } from "./scratch-copy.ts";
-import { copyFileSync, existsSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 
 /** Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch */
 const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
@@ -23,8 +24,7 @@ const MAXIMUM_UNIX_MILLISECONDS = 253_402_300_799_999n;
 
 const DATABASE_FILE_SUFFIXES = ["", "-wal", "-shm"];
 
-const NEWEST_SNAPSHOT_QUERY =
-  "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
+const NEWEST_SNAPSHOT_QUERY = "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
 interface NewestRow {
   timeStamp: bigint;
@@ -44,10 +44,7 @@ function textOf(value: unknown) {
   return value instanceof Uint8Array ? Buffer.from(value).toString("utf8") : "";
 }
 
-function queryNewest({ databasePath, isReadOnly }: {
-  databasePath: string;
-  isReadOnly: boolean;
-}) {
+function queryNewest({ databasePath, isReadOnly }: { databasePath: string; isReadOnly: boolean }) {
   let database: DatabaseSync;
   try {
     database = new DatabaseSync(databasePath, { readOnly: isReadOnly });
@@ -132,10 +129,7 @@ function interpret(row: NewestRow | undefined) {
 }
 
 /** The copy keeps the original's name, because SQLite finds the write-ahead log by deriving it from that */
-function copyDatabase({ databasePath, temporaryDirectory }: {
-  databasePath: string;
-  temporaryDirectory: string;
-}) {
+function copyDatabase({ databasePath, temporaryDirectory }: { databasePath: string; temporaryDirectory: string }) {
   const copyPath = path.join(temporaryDirectory, path.basename(databasePath));
   for (const suffix of DATABASE_FILE_SUFFIXES) {
     if (existsSync(databasePath + suffix)) {
@@ -146,10 +140,7 @@ function copyDatabase({ databasePath, temporaryDirectory }: {
   return copyPath;
 }
 
-function readCopy({ databasePath, directory }: {
-  databasePath: string;
-  directory: string;
-}) {
+function readCopy({ databasePath, directory }: { databasePath: string; directory: string }) {
   try {
     const scratch = createScratchCopy(directory);
     try {
@@ -162,10 +153,12 @@ function readCopy({ databasePath, directory }: {
         isReadOnly: false
       });
 
-      return queried.isOk ? interpret(queried.row) : {
-        snapshot: undefined,
-        error: queried.error
-      };
+      return queried.isOk
+        ? interpret(queried.row)
+        : {
+            snapshot: undefined,
+            error: queried.error
+          };
     } finally {
       scratch.dispose();
     }
@@ -178,10 +171,7 @@ function readCopy({ databasePath, directory }: {
 }
 
 /** The live file read-only first; a copy only when it will not open or read */
-function readNewestSnapshot({ databasePath, directory }: {
-  databasePath: string;
-  directory: string;
-}) {
+function readNewestSnapshot({ databasePath, directory }: { databasePath: string; directory: string }) {
   const live = queryNewest({
     databasePath,
     isReadOnly: true

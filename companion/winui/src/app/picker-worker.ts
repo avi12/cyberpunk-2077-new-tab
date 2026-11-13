@@ -1,6 +1,7 @@
+import { parentPort, workerData } from "node:worker_threads";
+
 import { runPickerWindow } from "../window/picker-window.ts";
 import { createPickerPorts } from "./ports.ts";
-import { parentPort, workerData } from "node:worker_threads";
 
 const FOCUS_MESSAGE = "focus";
 

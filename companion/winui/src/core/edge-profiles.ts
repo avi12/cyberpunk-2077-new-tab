@@ -1,9 +1,10 @@
+import { existsSync, readFileSync } from "node:fs";
+
 import { journeysDatabasePath, localStatePath, profileDirectoriesWith, userDataDirectory } from "./edge-paths.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { isTrueMember, objectMember, readRootObject, textMember } from "./raw-json.ts";
 import type { RawMembers } from "./raw-json.ts";
-import { existsSync, readFileSync } from "node:fs";
 
 export { isChoosable } from "./edge-profile.ts";
 
@@ -16,10 +17,12 @@ function nameOf(profile: RawMembers) {
     members: profile,
     name: "name"
   });
-  if (!isTrueMember({
-    members: profile,
-    name: "is_using_default_name"
-  })) {
+  if (
+    !isTrueMember({
+      members: profile,
+      name: "is_using_default_name"
+    })
+  ) {
     return name;
   }
 
@@ -31,10 +34,7 @@ function nameOf(profile: RawMembers) {
   return isBlank(accountName) ? name : accountName;
 }
 
-function readNames({ userData, directory }: {
-  userData: string;
-  directory: string;
-}) {
+function readNames({ userData, directory }: { userData: string; directory: string }) {
   const names = new Map<string, string>();
   try {
     const file = localStatePath(userData);
@@ -78,10 +78,11 @@ export function profilesWithJourneys({
     directory
   });
   const directories = profileDirectoriesWith({
-    fileFor: profile => journeysDatabasePath({
-      profile,
-      userData
-    }),
+    fileFor: profile =>
+      journeysDatabasePath({
+        profile,
+        userData
+      }),
     userData
   });
 

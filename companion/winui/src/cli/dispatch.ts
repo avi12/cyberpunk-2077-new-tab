@@ -5,14 +5,18 @@ export type CommandHandler = (args: readonly string[]) => Promise<number> | numb
 
 export interface DispatchReport {
   finish(title: string): void;
-  failure(options: {
-    title: string;
-    message: string;
-  }): void;
+  failure(options: { title: string; message: string }): void;
 }
 
 /** Every command is run so that an exception is logged and reported, and the exit code is 1 */
-export async function dispatch({ args, handlers, report, appName, log, isOrigin }: {
+export async function dispatch({
+  args,
+  handlers,
+  report,
+  appName,
+  log,
+  isOrigin
+}: {
   args: readonly string[];
   handlers: Record<Command, CommandHandler>;
   report: DispatchReport;

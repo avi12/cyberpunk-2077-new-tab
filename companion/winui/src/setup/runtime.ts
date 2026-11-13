@@ -1,10 +1,11 @@
+import { spawn } from "node:child_process";
+
 import { writeLog } from "../core/log.ts";
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { readInstall } from "./install.ts";
 import { askRegisteredHostVersion } from "./registered-host.ts";
 import type { AskOptions } from "./registered-host.ts";
-import { spawn } from "node:child_process";
 
 const COMPLETE_MARKER = ".complete";
 const TRAY_ARGUMENT = "tray";
@@ -16,17 +17,11 @@ export interface RuntimePresence {
 }
 
 export type RuntimeOptions = SetupOptions & {
-  startDetached?: (command: {
-    file: string;
-    argument: string;
-  }) => void;
+  startDetached?: (command: { file: string; argument: string }) => void;
   log?: (message: string) => void;
 };
 
-function startDetachedReal({ file, argument }: {
-  file: string;
-  argument: string;
-}) {
+function startDetachedReal({ file, argument }: { file: string; argument: string }) {
   const child = spawn(file, [argument], {
     detached: true,
     stdio: "ignore",

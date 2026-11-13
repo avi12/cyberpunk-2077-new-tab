@@ -1,15 +1,11 @@
-import {
-  APP_DIRECTORY_ENV,
-  IDENTITY_FILE_NAME,
-  STORE_PACKAGE,
-  VARIANT,
-  VARIANT_FILE_NAME
-} from "./variants.ts";
-import type { Variant } from "./variants.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+
 import { z } from "zod";
+
+import { APP_DIRECTORY_ENV, IDENTITY_FILE_NAME, STORE_PACKAGE, VARIANT, VARIANT_FILE_NAME } from "./variants.ts";
+import type { Variant } from "./variants.ts";
 
 const IDENTITY_OVERRIDE_VARIABLE = "CYBER_JOURNEYS_IDENTITY";
 
@@ -40,10 +36,7 @@ const BUNDLE_TO_COMPANION_ROOT = "../../";
 const IS_BUNDLED = !import.meta.url.endsWith(".ts");
 const companionRoot = new URL(IS_BUNDLED ? BUNDLE_TO_COMPANION_ROOT : SOURCE_TO_COMPANION_ROOT, import.meta.url);
 
-function readJson({ root, relativePath }: {
-  root: URL;
-  relativePath: string;
-}) {
+function readJson({ root, relativePath }: { root: URL; relativePath: string }) {
   return JSON.parse(readFileSync(new URL(relativePath, root), "utf8"));
 }
 
@@ -51,34 +44,42 @@ function readJson({ root, relativePath }: {
  * Builds the identity from the repository files; `override` supplies any member a packaged build
  * embeds instead, and a member that is overridden is not read from disk
  */
-export function loadIdentity({ root = companionRoot, override = {}, variant = VARIANT.store }: {
+export function loadIdentity({
+  root = companionRoot,
+  override = {},
+  variant = VARIANT.store
+}: {
   root?: URL;
   override?: IdentityOverride;
   variant?: Variant;
 } = {}) {
   const hasAppIdentity = override.appName !== undefined && override.version !== undefined;
-  const app = hasAppIdentity ? undefined : packageSchema.parse(
-    readJson({
-      root,
-      relativePath: "package.json"
-    })
-  );
-  const store = override.displayName === undefined
-    ? storeIdentitySchema.parse(
-      readJson({
-        root,
-        relativePath: "packaging/store-identity.json"
-      })
-    )
-    : undefined;
-  const extension = override.extensionId === undefined
-    ? extensionIdentitySchema.parse(
-      readJson({
-        root,
-        relativePath: "../extension-identity.json"
-      })
-    )
-    : undefined;
+  const app = hasAppIdentity
+    ? undefined
+    : packageSchema.parse(
+        readJson({
+          root,
+          relativePath: "package.json"
+        })
+      );
+  const store =
+    override.displayName === undefined
+      ? storeIdentitySchema.parse(
+          readJson({
+            root,
+            relativePath: "packaging/store-identity.json"
+          })
+        )
+      : undefined;
+  const extension =
+    override.extensionId === undefined
+      ? extensionIdentitySchema.parse(
+          readJson({
+            root,
+            relativePath: "../extension-identity.json"
+          })
+        )
+      : undefined;
 
   return {
     appName: override.appName ?? app?.name ?? "",

@@ -2,10 +2,7 @@
 export const INSTALL_SCRIPT_NAME = "Install-CyberJourneys.ps1";
 
 /** Downloads the newest release of the feed, unpacks it into `app-x.y.z` under the install root and registers it */
-export function buildInstallScript({ feedUrl, launcherName }: {
-  feedUrl: string;
-  launcherName: string;
-}) {
+export function buildInstallScript({ feedUrl, launcherName }: { feedUrl: string; launcherName: string }) {
   return `# Installs Cyber Journeys for the current user: no administrator rights, no certificate
 # It downloads the newest release from the update feed, unpacks it under %LOCALAPPDATA%Cyber Journeys,
 # adds an entry to Settings, Apps (so Uninstall removes it again) and a Start menu shortcut, and connects Edge
