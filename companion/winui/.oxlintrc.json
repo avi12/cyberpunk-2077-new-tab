@@ -5,7 +5,18 @@
     "naming/convention": [
       "error",
       {
-        "fileOverrides": [{ "reason": "lint-staged keys are file globs", "files": ["lint-staged.config.js"] }]
+        "fileOverrides": [
+          {
+            "reason": "lint-staged keys are file globs",
+            "files": ["lint-staged.config.js"]
+          }
+        ],
+        "allowedNames": [
+          {
+            "reason": "The member name of Chrome and Edge's native messaging host manifest, spelled as the browser reads it",
+            "names": ["allowed_origins"]
+          }
+        ]
       }
     ]
   },
