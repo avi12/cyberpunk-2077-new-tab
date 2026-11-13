@@ -106,7 +106,7 @@ function setUp({
     createTray(trayOptions) {
       events.push(`icon:${trayOptions.tooltip}`);
       menu = trayOptions.menu;
-      onclick = trayOptions.onclick;
+      onclick = trayOptions.ondoubleclick;
       return {
         notify: balloon => balloons.push(balloon),
         remove: () => events.push("remove")
@@ -175,7 +175,7 @@ describe("the tray", () => {
     assert.ok(setup.events.includes("quit"));
   });
 
-  test("a left click opens the picker once", async () => {
+  test("a double click opens the picker once", async () => {
     const { options, events, click } = setUp();
     await startTray(options);
     click();

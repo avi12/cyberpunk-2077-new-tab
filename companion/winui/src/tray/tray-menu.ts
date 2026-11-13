@@ -74,6 +74,7 @@ export function createTrayMenu(context: TrayMenuContext) {
       id: "profiles",
       label: MENU_LABELS.PROFILES,
       icon: iconOf("open"),
+      isBold: true,
       isVisible: () => context.isProfileChoiceOffered(),
       onselect: context.openProfiles
     },

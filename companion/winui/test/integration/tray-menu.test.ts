@@ -80,7 +80,7 @@ async function runTrayIn({
     },
     createTray(options) {
       menu = options.menu;
-      click = options.onclick;
+      click = options.ondoubleclick;
       return {
         notify: balloon => balloons.push(balloon),
         remove: () => undefined

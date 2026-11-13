@@ -86,6 +86,15 @@ describe("the tray menu", () => {
     assert.equal(shown.label, "Open");
   });
 
+  test("the Open row is the bold default item", () => {
+    const line = lineOf({
+      lines: setUp().lines,
+      id: "profiles"
+    });
+    assert.ok("isBold" in line);
+    assert.equal(line.isBold, true);
+  });
+
   test("start with Windows is checked from the flag when Windows does not manage it", () => {
     const line = lineOf({
       lines: setUp({ isStarting: true }).lines,

@@ -48,15 +48,15 @@ const ANNOUNCEMENTS = {
 export type TrayFactory = (options: {
   icon: string;
   tooltip: string;
-  onclick(): void;
+  ondoubleclick(): void;
   menu: readonly MenuItem<TrayMenuId>[];
 }) => TrayHandle;
 
-function createRealTray({ icon, tooltip, onclick, menu }: Parameters<TrayFactory>[0]) {
+function createRealTray({ icon, tooltip, ondoubleclick, menu }: Parameters<TrayFactory>[0]) {
   return createStandaloneTray({
     icon,
     tooltip,
-    onclick,
+    ondoubleclick,
     menu,
     colorScheme: MenuColorScheme.SYSTEM,
     extras: [balloons, menuIcons]
@@ -231,7 +231,7 @@ export async function startTray(options: TrayOptions) {
   tray = createTray({
     icon: options.iconPath,
     tooltip: identity.displayName,
-    onclick: openProfiles,
+    ondoubleclick: openProfiles,
     menu: createTrayMenu({
       status: () => install.read().describe(),
       version: identity.version,
