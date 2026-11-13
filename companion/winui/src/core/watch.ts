@@ -71,7 +71,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
           name,
           prefix: JOURNEYS_DATABASE_FILE_NAME
         }),
-      fingerprint: () => newestSnapshotTime(profile, location)
+      fingerprint: () => newestSnapshotTime({ profile, location })
     });
   }
 
@@ -85,7 +85,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
       kind: RequestKind.TIPS,
       directory: path.dirname(tips.path),
       isMatch: name => name.toLowerCase() === COPILOT_TIPS_FILE_NAME.toLowerCase(),
-      fingerprint: () => BigInt(Math.trunc(tipsCachedAt(profile, location) * MICROSECONDS_PER_MILLISECOND))
+      fingerprint: () => BigInt(Math.trunc(tipsCachedAt({ profile, location }) * MICROSECONDS_PER_MILLISECOND))
     });
   }
 
@@ -119,7 +119,7 @@ function sourceKey(source: Source) {
 export async function runWatch(options: WatchOptions) {
   const { stdin, stdout, presence, profile, location = {} } = options;
   const directory = location.appDataDirectory ?? appDataDirectory();
-  const log = options.log ?? (message => writeLog(message, { directory }));
+  const log = options.log ?? (message => writeLog({ message, directory }));
   const answerOptions = {
     version: options.version ?? IDENTITY.version,
     isStoreBuild: options.isStoreBuild ?? IDENTITY.isStoreBuild
@@ -317,7 +317,7 @@ function ignoreResult(_result: "port" | "app") {}
 
 /** A message on the wire is a message to read, not to act on: the only thing worth knowing is that stdin ended */
 async function drainUntilClosed(stdin: Readable) {
-  while ((await readFirstMessage(stdin)) !== undefined) {
+  while ((await readFirstMessage({ stream: stdin })) !== undefined) {
     // Reading is the whole of it
   }
 }

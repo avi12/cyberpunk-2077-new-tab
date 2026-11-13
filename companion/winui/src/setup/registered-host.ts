@@ -132,7 +132,7 @@ function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutM
     });
     host.stdin.on("error", () => undefined);
     host.stdin.write(frame(VERSION_REQUEST));
-    readFirstMessage(host.stdout)
+    readFirstMessage({ stream: host.stdout })
       .then(
         reply => {
           resolve(versionFrom(reply));
@@ -152,8 +152,13 @@ function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutM
  * it its version; answers with the version or the reason it could not be
  * asked, within five seconds, and always stops the host afterwards
  */
-// eslint-disable-next-line no-restricted-syntax -- the public signature the plan fixes
-export async function askRegisteredHostVersion(manifestPath: string, options: AskOptions = {}) {
+export async function askRegisteredHostVersion({
+  manifestPath,
+  options = {}
+}: {
+  manifestPath: string;
+  options?: AskOptions;
+}) {
   const resolved = registeredLauncher({
     manifestPath,
     options

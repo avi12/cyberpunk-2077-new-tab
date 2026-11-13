@@ -10,8 +10,7 @@ import { rawArrayMember, rawTextMember, readRootObject } from "./raw-json.ts";
 const BYTE_ORDER_MARK = /^﻿/;
 
 /** When Edge last wrote the tips cache, which is the whole of telling whether the tips moved; 0 where there is none */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function tipsCachedAt(profile: string, location: ProfileLocation = {}) {
+export function tipsCachedAt({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   const candidate = resolveTipsProfile({
     profile,
     location
@@ -29,8 +28,7 @@ export function tipsCachedAt(profile: string, location: ProfileLocation = {}) {
 }
 
 /** Always answers; a refusal is a result, not an exception */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function readTips(profile: string, location: ProfileLocation = {}) {
+export function readTips({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   const candidate = resolveTipsProfile({
     profile,
     location
@@ -64,7 +62,10 @@ export function readTips(profile: string, location: ProfileLocation = {}) {
       });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    writeLog(`tips: could not be read - ${message}`, { directory: location.appDataDirectory ?? appDataDirectory() });
+    writeLog({
+      message: `tips: could not be read - ${message}`,
+      directory: location.appDataDirectory ?? appDataDirectory()
+    });
 
     return Answer.refusal(`Edge's Copilot tips cache could not be read - ${message}`);
   }

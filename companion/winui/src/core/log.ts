@@ -39,17 +39,15 @@ function rotateWhenFull(file: string) {
 }
 
 /** Appends `yyyy-MM-dd HH:mm:ss  message` in local time; rotates at 256 KiB to `.log.1`; never throws */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function writeLog(
-  message: string,
-  {
-    directory = appDataDirectory(),
-    now = () => new Date()
-  }: {
-    directory?: string;
-    now?: () => Date;
-  } = {}
-) {
+export function writeLog({
+  message,
+  directory = appDataDirectory(),
+  now = () => new Date()
+}: {
+  message: string;
+  directory?: string;
+  now?: () => Date;
+}) {
   try {
     mkdirSync(directory, { recursive: true });
     const file = logFilePath(directory);

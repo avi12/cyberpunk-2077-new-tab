@@ -75,8 +75,13 @@ function readExactly({ stream, byteCount }: { stream: Readable; byteCount: numbe
 }
 
 /** Exactly one message, or undefined when the stream ends or its length is negative or over the limit */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export async function readFirstMessage(stream: Readable, limit = MAXIMUM_MESSAGE_BYTES) {
+export async function readFirstMessage({
+  stream,
+  limit = MAXIMUM_MESSAGE_BYTES
+}: {
+  stream: Readable;
+  limit?: number;
+}) {
   const header = await readExactly({
     stream,
     byteCount: LENGTH_PREFIX_BYTES

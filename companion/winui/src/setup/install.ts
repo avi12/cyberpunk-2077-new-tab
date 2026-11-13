@@ -110,5 +110,5 @@ export function remove(options: SetupOptions = {}) {
     context.fs.rmSync(context.manifestPath);
   }
 
-  setStartWithWindows(false, options);
+  setStartWithWindows({ isEnabled: false, options });
 }

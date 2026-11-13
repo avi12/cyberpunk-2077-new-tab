@@ -19,8 +19,7 @@ export function isStartWithWindowsEnabled(options: SetupOptions = {}) {
  * Turns the login entry on or off for an unpackaged build and answers with
  * what the registry says afterwards; packaged, nothing is written
  */
-// eslint-disable-next-line no-restricted-syntax -- the public signature the plan fixes
-export function setStartWithWindows(isEnabled: boolean, options: SetupOptions = {}) {
+export function setStartWithWindows({ isEnabled, options = {} }: { isEnabled: boolean; options?: SetupOptions }) {
   const context = resolveContext(options);
   if (context.isPackaged) {
     return isStartWithWindowsEnabled(options);

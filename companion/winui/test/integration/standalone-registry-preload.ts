@@ -13,7 +13,6 @@ const REGISTRY_TOOL = "reg.exe";
 const TARGET_ARGUMENT = 1;
 const original = childProcess.execFileSync;
 
-// eslint-disable-next-line no-restricted-syntax -- it replaces execFileSync, whose signature is fixed
 function guardedExecFileSync(file: string, args: readonly string[] = [], options?: ExecFileSyncOptions) {
   const isRegistry = file.toLowerCase() === REGISTRY_TOOL;
   if (!isRegistry) {

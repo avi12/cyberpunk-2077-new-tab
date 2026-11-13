@@ -78,13 +78,13 @@ export function createHandlers({
   const executablePath = launcherPath();
 
   async function askVersionOf(manifestPath: string) {
-    const answer = await askRegisteredHostVersion(manifestPath);
+    const answer = await askRegisteredHostVersion({ manifestPath });
     return "version" in answer ? { version: answer.version } : { error: "error" in answer ? answer.error : "" };
   }
 
   const readPort = {
-    journeys: () => readJourneys(""),
-    tips: () => readTips("")
+    journeys: () => readJourneys({ profile: "" }),
+    tips: () => readTips({ profile: "" })
   };
 
   function openPickerWindow() {
@@ -148,7 +148,7 @@ export function createHandlers({
       }
 
       if (launchState().isRestarted) {
-        writeLog("started again after an update");
+        writeLog({ message: "started again after an update" });
       }
 
       return runTray({

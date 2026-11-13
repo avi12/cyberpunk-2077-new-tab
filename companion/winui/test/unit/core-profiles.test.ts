@@ -159,7 +159,7 @@ describe("the profile choice", () => {
     const sandbox = createSandbox();
 
     assert.equal(readProfileChoice(sandbox.appData), "");
-    writeProfileChoice("Profile 1", sandbox.appData);
+    writeProfileChoice({ profile: "Profile 1", directory: sandbox.appData });
 
     assert.equal(readFileSync(path.join(sandbox.appData, "profile"), "utf8"), "Profile 1");
     writeFileSync(path.join(sandbox.appData, "profile"), "  Profile 1 \r\n");
@@ -185,27 +185,33 @@ describe("the profile choice", () => {
 
   test("a choice among several profiles that still exists holds", () => {
     const sandbox = createSandbox();
-    writeProfileChoice("Profile 1", sandbox.appData);
+    writeProfileChoice({ profile: "Profile 1", directory: sandbox.appData });
 
-    assert.equal(settleProfileChoice([profile("Default"), profile("Profile 1")], sandbox.appData), "Profile 1");
+    assert.equal(
+      settleProfileChoice({ profiles: [profile("Default"), profile("Profile 1")], directory: sandbox.appData }),
+      "Profile 1"
+    );
     assert.equal(readProfileChoice(sandbox.appData), "Profile 1");
     sandbox.dispose();
   });
 
   test("a choice for a profile that is gone is cleared and read as none", () => {
     const sandbox = createSandbox();
-    writeProfileChoice("Profile 3", sandbox.appData);
+    writeProfileChoice({ profile: "Profile 3", directory: sandbox.appData });
 
-    assert.equal(settleProfileChoice([profile("Default"), profile("Profile 1")], sandbox.appData), "");
+    assert.equal(
+      settleProfileChoice({ profiles: [profile("Default"), profile("Profile 1")], directory: sandbox.appData }),
+      ""
+    );
     assert.equal(readProfileChoice(sandbox.appData), "");
     sandbox.dispose();
   });
 
   test("a choice when only one profile is left is cleared", () => {
     const sandbox = createSandbox();
-    writeProfileChoice("Default", sandbox.appData);
+    writeProfileChoice({ profile: "Default", directory: sandbox.appData });
 
-    assert.equal(settleProfileChoice([profile("Default")], sandbox.appData), "");
+    assert.equal(settleProfileChoice({ profiles: [profile("Default")], directory: sandbox.appData }), "");
     assert.equal(existsSync(path.join(sandbox.appData, "profile")), false);
     sandbox.dispose();
   });
@@ -213,7 +219,10 @@ describe("the profile choice", () => {
   test("no stored choice settles to none without touching anything", () => {
     const sandbox = createSandbox();
 
-    assert.equal(settleProfileChoice([profile("Default"), profile("Profile 1")], sandbox.appData), "");
+    assert.equal(
+      settleProfileChoice({ profiles: [profile("Default"), profile("Profile 1")], directory: sandbox.appData }),
+      ""
+    );
     sandbox.dispose();
   });
 
@@ -234,7 +243,8 @@ describe("watching for profiles to change", () => {
     const sandbox = createSandbox();
 
     assert.equal(
-      watchProfiles(() => {}, {
+      watchProfiles({
+        onChanged: () => {},
         userData: path.join(sandbox.root, "absent"),
         appDataDirectory: sandbox.appData
       }),
@@ -246,10 +256,7 @@ describe("watching for profiles to change", () => {
   test("a profile directory created, a database created and Local State written each call back", async () => {
     const sandbox = createSandbox();
     let calls = 0;
-    const watching = watchProfiles(() => calls++, {
-      ...sandbox.location,
-      settleMilliseconds
-    });
+    const watching = watchProfiles({ onChanged: () => calls++, ...sandbox.location, settleMilliseconds });
 
     mkdirSync(path.join(sandbox.userData, "Profile 4"));
     assert.equal(await waitFor({ isDone: () => calls === 1 }), true);
@@ -269,10 +276,7 @@ describe("watching for profiles to change", () => {
   test("a burst of events is one call after the quiet spell", async () => {
     const sandbox = createSandbox();
     let calls = 0;
-    const watching = watchProfiles(() => calls++, {
-      ...sandbox.location,
-      settleMilliseconds: 150
-    });
+    const watching = watchProfiles({ onChanged: () => calls++, ...sandbox.location, settleMilliseconds: 150 });
     for (let i = 1; i <= 5; i++) {
       mkdirSync(path.join(sandbox.userData, `Profile ${i}`));
       await sleep(10);
@@ -290,10 +294,7 @@ describe("watching for profiles to change", () => {
   test("an unrelated file in User Data does not call back, and closing stops everything", async () => {
     const sandbox = createSandbox();
     let calls = 0;
-    const watching = watchProfiles(() => calls++, {
-      ...sandbox.location,
-      settleMilliseconds
-    });
+    const watching = watchProfiles({ onChanged: () => calls++, ...sandbox.location, settleMilliseconds });
     writeFileSync(path.join(sandbox.userData, "Variations"), "x");
     await sleep(300);
 

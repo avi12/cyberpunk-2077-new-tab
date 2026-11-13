@@ -24,20 +24,25 @@ export function readProfileChoice(directory = appDataDirectory()) {
 
     return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   } catch (error) {
-    writeLog(`profile choice: could not be read - ${errorMessage(error)}`, { directory });
+    writeLog({ message: `profile choice: could not be read - ${errorMessage(error)}`, directory });
 
     return "";
   }
 }
 
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function writeProfileChoice(profile: string, directory = appDataDirectory()) {
+export function writeProfileChoice({
+  profile,
+  directory = appDataDirectory()
+}: {
+  profile: string;
+  directory?: string;
+}) {
   try {
     mkdirSync(directory, { recursive: true });
     writeFileSync(choiceFile(directory), profile, "utf8");
-    writeLog(`profile choice: ${profile}`, { directory });
+    writeLog({ message: `profile choice: ${profile}`, directory });
   } catch (error) {
-    writeLog(`profile choice: could not be written - ${errorMessage(error)}`, { directory });
+    writeLog({ message: `profile choice: could not be written - ${errorMessage(error)}`, directory });
   }
 }
 
@@ -46,16 +51,21 @@ export function clearProfileChoice(directory = appDataDirectory()) {
     const file = choiceFile(directory);
     if (existsSync(file)) {
       rmSync(file);
-      writeLog("profile choice: cleared - reading whichever profile Edge wrote to last", { directory });
+      writeLog({ message: "profile choice: cleared - reading whichever profile Edge wrote to last", directory });
     }
   } catch (error) {
-    writeLog(`profile choice: could not be cleared - ${errorMessage(error)}`, { directory });
+    writeLog({ message: `profile choice: could not be cleared - ${errorMessage(error)}`, directory });
   }
 }
 
 /** The stored choice if it still holds, else "" and the stale choice is cleared */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function settleProfileChoice(profiles: readonly EdgeProfile[], directory = appDataDirectory()) {
+export function settleProfileChoice({
+  profiles,
+  directory = appDataDirectory()
+}: {
+  profiles: readonly EdgeProfile[];
+  directory?: string;
+}) {
   const chosen = readProfileChoice(directory);
   const isChosenLengthIs0 = chosen.length === 0;
   if (isChosenLengthIs0) {

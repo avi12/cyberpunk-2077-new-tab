@@ -180,7 +180,7 @@ function readNewestSnapshot({ databasePath, directory }: { databasePath: string;
     return interpret(live.row);
   }
 
-  writeLog(`journeys: the live database would not open, reading a copy - ${live.error}`, { directory });
+  writeLog({ message: `journeys: the live database would not open, reading a copy - ${live.error}`, directory });
 
   return readCopy({
     databasePath,
@@ -189,8 +189,7 @@ function readNewestSnapshot({ databasePath, directory }: { databasePath: string;
 }
 
 /** Always answers; a refusal is a result, not an exception */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function readJourneys(profile: string, location: ProfileLocation = {}) {
+export function readJourneys({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   const directory = location.appDataDirectory ?? appDataDirectory();
   const candidate = resolveJourneysProfile({
     profile,
@@ -207,7 +206,7 @@ export function readJourneys(profile: string, location: ProfileLocation = {}) {
   });
   const isErrorLengthAbove0 = error.length > 0;
   if (isErrorLengthAbove0) {
-    writeLog(`journeys: could not be read - ${error}`, { directory });
+    writeLog({ message: `journeys: could not be read - ${error}`, directory });
 
     return Answer.refusal(`Edge's journeys database could not be read - ${error}`);
   }
@@ -231,8 +230,7 @@ export function readJourneys(profile: string, location: ProfileLocation = {}) {
  * The raw time_stamp of the newest snapshot and nothing else, from the live file only; 0n for every
  * way of not being able to tell. The watch compares it to learn whether Edge wrote a journey
  */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function newestSnapshotTime(profile: string, location: ProfileLocation = {}) {
+export function newestSnapshotTime({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
   const candidate = resolveJourneysProfile({
     profile,
     location

@@ -45,15 +45,15 @@ describe("reading one message", () => {
   test("reads the first message and leaves the rest", async () => {
     const stream = streamOf(Buffer.concat([frame("first"), frame("second")]));
 
-    assert.equal(await readFirstMessage(stream), "first");
-    assert.equal(await readFirstMessage(stream), "second");
-    assert.equal(await readFirstMessage(stream), undefined);
+    assert.equal(await readFirstMessage({ stream }), "first");
+    assert.equal(await readFirstMessage({ stream }), "second");
+    assert.equal(await readFirstMessage({ stream }), undefined);
   });
 
   test("a message that arrives in pieces is read again until whole", async () => {
     const whole = frame('{"kind":"tips"}');
     const stream = new PassThrough();
-    const pending = readFirstMessage(stream);
+    const pending = readFirstMessage({ stream });
     for (const byte of whole) {
       stream.write(Buffer.from([byte]));
       await new Promise(resolve => setImmediate(resolve));
@@ -63,23 +63,23 @@ describe("reading one message", () => {
   });
 
   test("an empty stream is undefined", async () => {
-    assert.equal(await readFirstMessage(streamOf()), undefined);
+    assert.equal(await readFirstMessage({ stream: streamOf() }), undefined);
   });
 
   test("a stream that ends inside the header is undefined", async () => {
-    assert.equal(await readFirstMessage(streamOf(Buffer.from([5, 0]))), undefined);
+    assert.equal(await readFirstMessage({ stream: streamOf(Buffer.from([5, 0])) }), undefined);
   });
 
   test("a stream that ends inside the body is undefined", async () => {
-    assert.equal(await readFirstMessage(streamOf(lengthHeader(10), Buffer.from("abc"))), undefined);
+    assert.equal(await readFirstMessage({ stream: streamOf(lengthHeader(10), Buffer.from("abc")) }), undefined);
   });
 
   test("a zero length is an empty message", async () => {
-    assert.equal(await readFirstMessage(streamOf(lengthHeader(0))), "");
+    assert.equal(await readFirstMessage({ stream: streamOf(lengthHeader(0)) }), "");
   });
 
   test("a negative length is undefined", async () => {
-    assert.equal(await readFirstMessage(streamOf(lengthHeader(-1), Buffer.from("x"))), undefined);
+    assert.equal(await readFirstMessage({ stream: streamOf(lengthHeader(-1), Buffer.from("x")) }), undefined);
   });
 
   test("a length over the 64 MiB limit is undefined and its body is never waited for", async () => {
@@ -87,7 +87,7 @@ describe("reading one message", () => {
     const stream = new PassThrough();
     stream.write(lengthHeader(MAXIMUM_MESSAGE_BYTES + 1));
 
-    assert.equal(await readFirstMessage(stream), undefined);
+    assert.equal(await readFirstMessage({ stream }), undefined);
   });
 
   test("a length exactly at the limit is accepted as a length", async () => {
@@ -95,16 +95,16 @@ describe("reading one message", () => {
     stream.write(lengthHeader(8));
     stream.write(Buffer.from("12345678"));
 
-    assert.equal(await readFirstMessage(stream, 8), "12345678");
+    assert.equal(await readFirstMessage({ stream, limit: 8 }), "12345678");
   });
 
   test("a custom limit refuses a longer message", async () => {
-    assert.equal(await readFirstMessage(streamOf(frame("123456789")), 8), undefined);
+    assert.equal(await readFirstMessage({ stream: streamOf(frame("123456789")), limit: 8 }), undefined);
   });
 
   test("multi-byte UTF-8 split across chunks decodes whole", async () => {
     const bytes = frame("שלום");
 
-    assert.equal(await readFirstMessage(streamOf(bytes.subarray(0, 5), bytes.subarray(5))), "שלום");
+    assert.equal(await readFirstMessage({ stream: streamOf(bytes.subarray(0, 5), bytes.subarray(5)) }), "שלום");
   });
 });

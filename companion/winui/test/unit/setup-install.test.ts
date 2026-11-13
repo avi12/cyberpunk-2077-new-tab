@@ -190,7 +190,6 @@ test("HM-1 HM-2 HM-3 the manifest is the exact document with members in order an
       description: "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab",
       path: plainExecutable,
       type: "stdio",
-      // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
       allowed_origins: [`chrome-extension://${TEST_IDENTITY.extensionId}/`]
     },
     null,

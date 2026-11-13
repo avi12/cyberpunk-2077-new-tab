@@ -102,7 +102,7 @@ export function isInsidePackage(options: SetupOptions = {}) {
  */
 export async function handOver({ presence, ...options }: RuntimeOptions & { presence: RuntimePresence }) {
   const context = resolveContext(options);
-  const log = options.log ?? writeLog;
+  const log = options.log ?? (message => writeLog({ message }));
   const startDetached = options.startDetached ?? startDetachedReal;
   const running = await runningVersion(presence);
   const isCurrent = running === context.identity.version;
@@ -137,7 +137,7 @@ export function takeOverFromPackage(options: RuntimeOptions = {}) {
     return;
   }
 
-  const log = options.log ?? writeLog;
+  const log = options.log ?? (message => writeLog({ message }));
   const startDetached = options.startDetached ?? startDetachedReal;
   log(`a newer build is installed - handing back to ${alias}`);
   startDetached({
@@ -148,6 +148,6 @@ export function takeOverFromPackage(options: RuntimeOptions = {}) {
 
 /** The version the registered host reports, or an empty string when there is nothing to ask */
 export async function installedVersion(options: AskOptions = {}) {
-  const answer = await askRegisteredHostVersion(readInstall(options).registeredManifestPath, options);
+  const answer = await askRegisteredHostVersion({ manifestPath: readInstall(options).registeredManifestPath, options });
   return "version" in answer ? answer.version : "";
 }

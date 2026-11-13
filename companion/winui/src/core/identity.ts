@@ -147,7 +147,6 @@ export function appDataDirectory(env: NodeJS.ProcessEnv = process.env) {
 }
 
 /** `%LOCALAPPDATA%\Microsoft\WindowsApps\<alias>` */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function aliasPath(alias: string, env: NodeJS.ProcessEnv = process.env) {
+export function aliasPath({ alias, env = process.env }: { alias: string; env?: NodeJS.ProcessEnv }) {
   return path.join(localAppData(env), "Microsoft", "WindowsApps", alias);
 }

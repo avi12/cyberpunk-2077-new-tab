@@ -156,7 +156,6 @@ function expectedManifest(sandbox: Sandbox) {
       description: MANIFEST_DESCRIPTION,
       path: sandbox.executablePath,
       type: "stdio",
-      // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
       allowed_origins: [`chrome-extension://${IDENTITY.extensionId}/`]
     },
     null,

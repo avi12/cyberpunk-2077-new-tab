@@ -82,14 +82,19 @@ function options(sandbox: ReturnType<typeof createSandbox>) {
 
 test("SU-12 nothing registered", async () => {
   const { sandbox } = setup();
-  assert.deepEqual(await askRegisteredHostVersion("", options(sandbox)), { error: "nothing is registered with Edge" });
+  assert.deepEqual(await askRegisteredHostVersion({ manifestPath: "", options: options(sandbox) }), {
+    error: "nothing is registered with Edge"
+  });
 });
 
 test("SU-12 the manifest is gone", async () => {
   const { sandbox } = setup();
-  assert.deepEqual(await askRegisteredHostVersion(join(sandbox.root, "nope.json"), options(sandbox)), {
-    error: "the registered manifest is gone"
-  });
+  assert.deepEqual(
+    await askRegisteredHostVersion({ manifestPath: join(sandbox.root, "nope.json"), options: options(sandbox) }),
+    {
+      error: "the registered manifest is gone"
+    }
+  );
 });
 
 test("SU-12 the manifest names no launcher", async () => {
@@ -98,7 +103,7 @@ test("SU-12 the manifest names no launcher", async () => {
     path: manifestPath,
     content: "{}"
   });
-  assert.deepEqual(await askRegisteredHostVersion(manifestPath, options(sandbox)), {
+  assert.deepEqual(await askRegisteredHostVersion({ manifestPath, options: options(sandbox) }), {
     error: "the registered manifest names no launcher"
   });
 });
@@ -110,7 +115,7 @@ test("SU-12 the launcher is gone", async () => {
     path: manifestPath,
     content: JSON.stringify({ path: missing })
   });
-  assert.deepEqual(await askRegisteredHostVersion(manifestPath, options(sandbox)), {
+  assert.deepEqual(await askRegisteredHostVersion({ manifestPath, options: options(sandbox) }), {
     error: `the launcher it names is gone - ${missing}`
   });
 });
@@ -118,9 +123,12 @@ test("SU-12 the launcher is gone", async () => {
 test("SU-12 spawns the launcher with host, sends a framed version request, reads the version, kills it", async () => {
   const { sandbox, launcher, manifestPath } = setup();
   const host = fakeHost(() => frame(JSON.stringify({ version: "9.9.9" })));
-  const answer = await askRegisteredHostVersion(manifestPath, {
-    ...options(sandbox),
-    spawnHost: host.spawnHost
+  const answer = await askRegisteredHostVersion({
+    manifestPath,
+    options: {
+      ...options(sandbox),
+      spawnHost: host.spawnHost
+    }
   });
   assert.deepEqual(answer, { version: "9.9.9" });
   assert.deepEqual(host.commands, [
@@ -137,9 +145,12 @@ test("SU-12 spawns the launcher with host, sends a framed version request, reads
 test("SU-12 a batch file goes through cmd.exe /c", async () => {
   const { sandbox, launcher, manifestPath } = setup("host.CMD");
   const host = fakeHost(() => frame(JSON.stringify({ version: "1" })));
-  await askRegisteredHostVersion(manifestPath, {
-    ...options(sandbox),
-    spawnHost: host.spawnHost
+  await askRegisteredHostVersion({
+    manifestPath,
+    options: {
+      ...options(sandbox),
+      spawnHost: host.spawnHost
+    }
   });
   assert.deepEqual(host.commands, [
     {
@@ -153,10 +164,13 @@ test("SU-12 a batch file goes through cmd.exe /c", async () => {
 test("SU-12 a host that never answers times out and is killed", async () => {
   const { sandbox, manifestPath } = setup();
   const host = fakeHost(() => undefined);
-  const answer = await askRegisteredHostVersion(manifestPath, {
-    ...options(sandbox),
-    spawnHost: host.spawnHost,
-    timeoutMilliseconds: 40
+  const answer = await askRegisteredHostVersion({
+    manifestPath,
+    options: {
+      ...options(sandbox),
+      spawnHost: host.spawnHost,
+      timeoutMilliseconds: 40
+    }
   });
   assert.deepEqual(answer, { error: "the host did not answer within 40ms" });
   assert.equal(host.state.isKilled, true);
@@ -165,10 +179,13 @@ test("SU-12 a host that never answers times out and is killed", async () => {
 test("SU-12 answers that are empty, not JSON or without a version", async () => {
   const { sandbox, manifestPath } = setup();
   function ask(reply: Buffer | undefined) {
-    return askRegisteredHostVersion(manifestPath, {
-      ...options(sandbox),
-      spawnHost: fakeHost(() => reply).spawnHost,
-      timeoutMilliseconds: 200
+    return askRegisteredHostVersion({
+      manifestPath,
+      options: {
+        ...options(sandbox),
+        spawnHost: fakeHost(() => reply).spawnHost,
+        timeoutMilliseconds: 200
+      }
     });
   }
   assert.deepEqual(await ask(frame("")), { error: "the host answered nothing" });
@@ -180,10 +197,13 @@ test("SU-12 answers that are empty, not JSON or without a version", async () => 
 
 test("SU-12 a host that will not start", async () => {
   const { sandbox, manifestPath } = setup();
-  const answer = await askRegisteredHostVersion(manifestPath, {
-    ...options(sandbox),
-    spawnHost() {
-      throw new Error("spawn");
+  const answer = await askRegisteredHostVersion({
+    manifestPath,
+    options: {
+      ...options(sandbox),
+      spawnHost() {
+        throw new Error("spawn");
+      }
     }
   });
   assert.deepEqual(answer, { error: "the host would not start" });

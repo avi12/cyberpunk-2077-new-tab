@@ -30,7 +30,7 @@ const EXIT_CODE = IS_LIFECYCLE
       }),
       report,
       appName: IDENTITY.appName,
-      log: message => writeLog(message),
+      log: message => writeLog({ message }),
       isOrigin
     });
 await settled();

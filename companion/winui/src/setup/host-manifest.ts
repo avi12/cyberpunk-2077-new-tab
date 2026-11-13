@@ -29,7 +29,6 @@ export function writeHostManifest({
     description: HOST_DESCRIPTION,
     path: hostEntry,
     type: "stdio",
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- the manifest's own member name
     allowed_origins: extensionIds.map(extensionId => `${ORIGIN_PREFIX}${extensionId}/`)
   };
   fs.writeFileSync(filePath, `${JSON.stringify(document, null, 2)}\n`, { encoding: "utf8" });

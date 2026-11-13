@@ -27,19 +27,17 @@ function isNamed({ name, expected }: { name: string; expected: string }) {
  * Calls `onChanged` after a 400 ms quiet spell once a profile appeared, vanished, was renamed or
  * gained or lost a journeys database; undefined where there is no Edge folder to watch
  */
-// eslint-disable-next-line no-restricted-syntax -- the signature is fixed by docs/parity-plan.md
-export function watchProfiles(
-  onChanged: () => void,
-  {
-    userData = userDataDirectory(),
-    appDataDirectory: directory = appDataDirectory(),
-    settleMilliseconds = SETTLE_MILLISECONDS
-  }: {
-    userData?: string;
-    appDataDirectory?: string;
-    settleMilliseconds?: number;
-  } = {}
-) {
+export function watchProfiles({
+  onChanged,
+  userData = userDataDirectory(),
+  appDataDirectory: directory = appDataDirectory(),
+  settleMilliseconds = SETTLE_MILLISECONDS
+}: {
+  onChanged: () => void;
+  userData?: string;
+  appDataDirectory?: string;
+  settleMilliseconds?: number;
+}) {
   if (!existsSync(userData)) {
     return undefined;
   }
@@ -50,7 +48,7 @@ export function watchProfiles(
   });
 
   function onProblem(message: string) {
-    writeLog(`profiles: ${message}`, { directory });
+    writeLog({ message: `profiles: ${message}`, directory });
   }
 
   function restartOn(expected: string) {
