@@ -148,6 +148,9 @@ export function takeOverFromPackage(options: RuntimeOptions = {}) {
 
 /** The version the registered host reports, or an empty string when there is nothing to ask */
 export async function installedVersion(options: AskOptions = {}) {
-  const answer = await askRegisteredHostVersion({ manifestPath: readInstall(options).registeredManifestPath, options });
+  const answer = await askRegisteredHostVersion({
+    manifestPath: readInstall(options).registeredManifestPath,
+    options
+  });
   return "version" in answer ? answer.version : "";
 }

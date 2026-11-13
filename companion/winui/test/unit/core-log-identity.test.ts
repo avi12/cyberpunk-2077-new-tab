@@ -18,8 +18,16 @@ describe("log format and rotation", () => {
   test("a line is local time, two spaces, the message, a newline", () => {
     const sandbox = createSandbox();
     const now = new Date(2026, 0, 5, 7, 8, 9);
-    writeLog({ message: "hello", directory: sandbox.appData, now: () => now });
-    writeLog({ message: "again", directory: sandbox.appData, now: () => now });
+    writeLog({
+      message: "hello",
+      directory: sandbox.appData,
+      now: () => now
+    });
+    writeLog({
+      message: "again",
+      directory: sandbox.appData,
+      now: () => now
+    });
 
     assert.equal(
       readFileSync(logFilePath(sandbox.appData), "utf8"),
@@ -31,7 +39,10 @@ describe("log format and rotation", () => {
   test("the directory is created when missing", () => {
     const sandbox = createSandbox();
     const nested = path.join(sandbox.root, "a", "b");
-    writeLog({ message: "x", directory: nested });
+    writeLog({
+      message: "x",
+      directory: nested
+    });
 
     assert.equal(existsSync(logFilePath(nested)), true);
     sandbox.dispose();
@@ -42,7 +53,10 @@ describe("log format and rotation", () => {
     const file = logFilePath(sandbox.appData);
     writeFileSync(`${file}.1`, "ancient");
     writeFileSync(file, "x".repeat(256 * 1024));
-    writeLog({ message: "fresh", directory: sandbox.appData });
+    writeLog({
+      message: "fresh",
+      directory: sandbox.appData
+    });
 
     assert.equal(statSync(`${file}.1`).size, 256 * 1024);
     assert.match(readFileSync(file, "utf8"), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d {2}fresh\n$/);
@@ -53,7 +67,10 @@ describe("log format and rotation", () => {
     const sandbox = createSandbox();
     const file = logFilePath(sandbox.appData);
     writeFileSync(file, "x".repeat(256 * 1024 - 1));
-    writeLog({ message: "more", directory: sandbox.appData });
+    writeLog({
+      message: "more",
+      directory: sandbox.appData
+    });
 
     assert.equal(existsSync(`${file}.1`), false);
     sandbox.dispose();
@@ -64,7 +81,12 @@ describe("log format and rotation", () => {
     const blocker = path.join(sandbox.root, "blocker");
     writeFileSync(blocker, "");
 
-    assert.doesNotThrow(() => writeLog({ message: "x", directory: blocker }));
+    assert.doesNotThrow(() =>
+      writeLog({
+        message: "x",
+        directory: blocker
+      })
+    );
     sandbox.dispose();
   });
 });
@@ -107,6 +129,12 @@ describe("identity", () => {
     const env = { LOCALAPPDATA: "C:\\Users\\x\\AppData\\Local" };
 
     assert.equal(appDataDirectory(env), "C:\\Users\\x\\AppData\\Local\\Cyber Journeys");
-    assert.equal(aliasPath({ alias: "a.exe", env }), "C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps\\a.exe");
+    assert.equal(
+      aliasPath({
+        alias: "a.exe",
+        env
+      }),
+      "C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps\\a.exe"
+    );
   });
 });

@@ -95,11 +95,23 @@ describe("reading one message", () => {
     stream.write(lengthHeader(8));
     stream.write(Buffer.from("12345678"));
 
-    assert.equal(await readFirstMessage({ stream, limit: 8 }), "12345678");
+    assert.equal(
+      await readFirstMessage({
+        stream,
+        limit: 8
+      }),
+      "12345678"
+    );
   });
 
   test("a custom limit refuses a longer message", async () => {
-    assert.equal(await readFirstMessage({ stream: streamOf(frame("123456789")), limit: 8 }), undefined);
+    assert.equal(
+      await readFirstMessage({
+        stream: streamOf(frame("123456789")),
+        limit: 8
+      }),
+      undefined
+    );
   });
 
   test("multi-byte UTF-8 split across chunks decodes whole", async () => {

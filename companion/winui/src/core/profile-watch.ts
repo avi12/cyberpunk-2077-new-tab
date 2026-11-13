@@ -48,7 +48,10 @@ export function watchProfiles({
   });
 
   function onProblem(message: string) {
-    writeLog({ message: `profiles: ${message}`, directory });
+    writeLog({
+      message: `profiles: ${message}`,
+      directory
+    });
   }
 
   function restartOn(expected: string) {

@@ -24,7 +24,10 @@ export function readProfileChoice(directory = appDataDirectory()) {
 
     return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   } catch (error) {
-    writeLog({ message: `profile choice: could not be read - ${errorMessage(error)}`, directory });
+    writeLog({
+      message: `profile choice: could not be read - ${errorMessage(error)}`,
+      directory
+    });
 
     return "";
   }
@@ -40,9 +43,15 @@ export function writeProfileChoice({
   try {
     mkdirSync(directory, { recursive: true });
     writeFileSync(choiceFile(directory), profile, "utf8");
-    writeLog({ message: `profile choice: ${profile}`, directory });
+    writeLog({
+      message: `profile choice: ${profile}`,
+      directory
+    });
   } catch (error) {
-    writeLog({ message: `profile choice: could not be written - ${errorMessage(error)}`, directory });
+    writeLog({
+      message: `profile choice: could not be written - ${errorMessage(error)}`,
+      directory
+    });
   }
 }
 
@@ -51,10 +60,16 @@ export function clearProfileChoice(directory = appDataDirectory()) {
     const file = choiceFile(directory);
     if (existsSync(file)) {
       rmSync(file);
-      writeLog({ message: "profile choice: cleared - reading whichever profile Edge wrote to last", directory });
+      writeLog({
+        message: "profile choice: cleared - reading whichever profile Edge wrote to last",
+        directory
+      });
     }
   } catch (error) {
-    writeLog({ message: `profile choice: could not be cleared - ${errorMessage(error)}`, directory });
+    writeLog({
+      message: `profile choice: could not be cleared - ${errorMessage(error)}`,
+      directory
+    });
   }
 }
 

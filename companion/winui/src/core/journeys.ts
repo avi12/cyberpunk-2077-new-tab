@@ -180,7 +180,10 @@ function readNewestSnapshot({ databasePath, directory }: { databasePath: string;
     return interpret(live.row);
   }
 
-  writeLog({ message: `journeys: the live database would not open, reading a copy - ${live.error}`, directory });
+  writeLog({
+    message: `journeys: the live database would not open, reading a copy - ${live.error}`,
+    directory
+  });
 
   return readCopy({
     databasePath,
@@ -206,7 +209,10 @@ export function readJourneys({ profile, location = {} }: { profile: string; loca
   });
   const isErrorLengthAbove0 = error.length > 0;
   if (isErrorLengthAbove0) {
-    writeLog({ message: `journeys: could not be read - ${error}`, directory });
+    writeLog({
+      message: `journeys: could not be read - ${error}`,
+      directory
+    });
 
     return Answer.refusal(`Edge's journeys database could not be read - ${error}`);
   }

@@ -13,7 +13,9 @@ const REGISTRY_TOOL = "reg.exe";
 const TARGET_ARGUMENT = 1;
 const original = childProcess.execFileSync;
 
-function guardedExecFileSync(file: string, args: readonly string[] = [], options?: ExecFileSyncOptions) {
+function guardedExecFileSync(
+  ...[file, args = [], options]: [file: string, args?: readonly string[], options?: ExecFileSyncOptions]
+) {
   const isRegistry = file.toLowerCase() === REGISTRY_TOOL;
   if (!isRegistry) {
     return original(file, args, options);

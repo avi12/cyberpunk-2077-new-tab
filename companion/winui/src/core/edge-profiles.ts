@@ -59,7 +59,10 @@ function readNames({ userData, directory }: { userData: string; directory: strin
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    writeLog({ message: `profiles: names could not be read - ${message}`, directory });
+    writeLog({
+      message: `profiles: names could not be read - ${message}`,
+      directory
+    });
   }
 
   return names;

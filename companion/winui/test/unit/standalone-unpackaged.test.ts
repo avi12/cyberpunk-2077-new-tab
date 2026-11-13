@@ -155,7 +155,10 @@ describe("the standalone folder, unpackaged", () => {
 
   test("SA-3 the Run value is the quoted launcher and the word tray", () => {
     const { memory, launcher, options } = unzippedFolder();
-    setStartWithWindows({ isEnabled: true, options });
+    setStartWithWindows({
+      isEnabled: true,
+      options
+    });
     assert.equal(memory.registry.readValue(RUN_KEY, "Cyber Journeys"), `"${launcher}" tray`);
   });
 
@@ -195,7 +198,10 @@ describe("the standalone folder, unpackaged", () => {
       content: "keep"
     });
     perform(options);
-    setStartWithWindows({ isEnabled: true, options });
+    setStartWithWindows({
+      isEnabled: true,
+      options
+    });
     remove(options);
     assert.equal(memory.defaults.has(EDGE_KEY), false);
     assert.equal(memory.registry.readValue(RUN_KEY, "Cyber Journeys"), undefined);

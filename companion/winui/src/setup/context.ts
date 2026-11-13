@@ -61,6 +61,10 @@ export function resolveContext(options: SetupOptions = {}) {
     sourceDirectory: env[APP_DIRECTORY_ENV] ?? dirname(executablePath),
     isInsidePackage,
     isPackaged: isInsidePackage || isInsideCopy,
-    aliasPathOf: (alias: string) => aliasPath({ alias, env })
+    aliasPathOf: (alias: string) =>
+      aliasPath({
+        alias,
+        env
+      })
   };
 }

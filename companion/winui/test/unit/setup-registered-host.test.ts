@@ -82,15 +82,24 @@ function options(sandbox: ReturnType<typeof createSandbox>) {
 
 test("SU-12 nothing registered", async () => {
   const { sandbox } = setup();
-  assert.deepEqual(await askRegisteredHostVersion({ manifestPath: "", options: options(sandbox) }), {
-    error: "nothing is registered with Edge"
-  });
+  assert.deepEqual(
+    await askRegisteredHostVersion({
+      manifestPath: "",
+      options: options(sandbox)
+    }),
+    {
+      error: "nothing is registered with Edge"
+    }
+  );
 });
 
 test("SU-12 the manifest is gone", async () => {
   const { sandbox } = setup();
   assert.deepEqual(
-    await askRegisteredHostVersion({ manifestPath: join(sandbox.root, "nope.json"), options: options(sandbox) }),
+    await askRegisteredHostVersion({
+      manifestPath: join(sandbox.root, "nope.json"),
+      options: options(sandbox)
+    }),
     {
       error: "the registered manifest is gone"
     }
@@ -103,9 +112,15 @@ test("SU-12 the manifest names no launcher", async () => {
     path: manifestPath,
     content: "{}"
   });
-  assert.deepEqual(await askRegisteredHostVersion({ manifestPath, options: options(sandbox) }), {
-    error: "the registered manifest names no launcher"
-  });
+  assert.deepEqual(
+    await askRegisteredHostVersion({
+      manifestPath,
+      options: options(sandbox)
+    }),
+    {
+      error: "the registered manifest names no launcher"
+    }
+  );
 });
 
 test("SU-12 the launcher is gone", async () => {
@@ -115,9 +130,15 @@ test("SU-12 the launcher is gone", async () => {
     path: manifestPath,
     content: JSON.stringify({ path: missing })
   });
-  assert.deepEqual(await askRegisteredHostVersion({ manifestPath, options: options(sandbox) }), {
-    error: `the launcher it names is gone - ${missing}`
-  });
+  assert.deepEqual(
+    await askRegisteredHostVersion({
+      manifestPath,
+      options: options(sandbox)
+    }),
+    {
+      error: `the launcher it names is gone - ${missing}`
+    }
+  );
 });
 
 test("SU-12 spawns the launcher with host, sends a framed version request, reads the version, kills it", async () => {

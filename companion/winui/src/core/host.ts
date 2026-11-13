@@ -50,7 +50,15 @@ function textOf(value: unknown) {
 
 function readOrRefuse({ kind, profile, location }: { kind: string; profile: string; location: ProfileLocation }) {
   try {
-    return kind === RequestKind.JOURNEYS ? readJourneys({ profile, location }) : readTips({ profile, location });
+    return kind === RequestKind.JOURNEYS
+      ? readJourneys({
+          profile,
+          location
+        })
+      : readTips({
+          profile,
+          location
+        });
   } catch (error) {
     return Answer.refusal(error instanceof Error ? error.message : String(error));
   }
@@ -109,7 +117,13 @@ function write({ stdout, bytes }: { stdout: Writable; bytes: Buffer }) {
 export async function runHost(options: HostOptions) {
   const { stdin, stdout, presence, location = {} } = options;
   const directory = location.appDataDirectory ?? appDataDirectory();
-  const log = options.log ?? (message => writeLog({ message, directory }));
+  const log =
+    options.log ??
+    (message =>
+      writeLog({
+        message,
+        directory
+      }));
   stdout.on("error", () => {});
 
   const request = parseRequest(await readFirstMessage({ stream: stdin }));

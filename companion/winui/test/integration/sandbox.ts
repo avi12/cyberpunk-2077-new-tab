@@ -178,7 +178,11 @@ export function createSandbox({
   }
 
   const logPort: LogPort = {
-    write: message => writeLog({ message, directory: appData }),
+    write: message =>
+      writeLog({
+        message,
+        directory: appData
+      }),
     filePath: () => logFilePath(appData)
   };
 
@@ -196,7 +200,11 @@ export function createSandbox({
   const startupPort: StartupPort = {
     isEnabled: () => isStartWithWindowsEnabled(setupOptions),
     isManagedByWindows: () => isStartManagedByWindows(setupOptions),
-    set: isEnabled => setStartWithWindows({ isEnabled, options: setupOptions })
+    set: isEnabled =>
+      setStartWithWindows({
+        isEnabled,
+        options: setupOptions
+      })
   };
 
   const profilesPort: ProfilesPort = {
@@ -206,10 +214,23 @@ export function createSandbox({
         appDataDirectory: appData
       }),
     isChoosable,
-    settle: profiles => settleProfileChoice({ profiles, directory: appData }),
-    write: directory => writeProfileChoice({ profile: directory, directory: appData }),
+    settle: profiles =>
+      settleProfileChoice({
+        profiles,
+        directory: appData
+      }),
+    write: directory =>
+      writeProfileChoice({
+        profile: directory,
+        directory: appData
+      }),
     clear: () => clearProfileChoice(appData),
-    watch: onChanged => watchProfiles({ onChanged, userData, appDataDirectory: appData })
+    watch: onChanged =>
+      watchProfiles({
+        onChanged,
+        userData,
+        appDataDirectory: appData
+      })
   };
 
   function directoryExists(directory: string) {
