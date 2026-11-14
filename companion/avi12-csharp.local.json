@@ -12,5 +12,13 @@
       "severity": "none",
       "reason": "the XAML compiler makes the window and the app class public, so they cannot be internal"
     }
+  },
+  "files": {
+    "dotnet/src/Platform/Interop.cs": {
+      "IDE1006": {
+        "severity": "none",
+        "reason": "the structs and signatures mirror windows.h, so their fields keep the Win32 names (hThread, cbSize, lpszClassName) that the documentation and every other binding use"
+      }
+    }
   }
 }

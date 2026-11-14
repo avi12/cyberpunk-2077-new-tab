@@ -711,6 +711,10 @@ dotnet_diagnostic.MA0016.severity = none
 # RCS1075: the two empty catch clauses are best-effort cleanup (the log writer cannot log its own failure, and a folder still in use is not this run's business), each with its reason beside it
 dotnet_diagnostic.RCS1075.severity = none
 
+[dotnet/src/Platform/Interop.cs]
+# IDE1006: the structs and signatures mirror windows.h, so their fields keep the Win32 names (hThread, cbSize, lpszClassName) that the documentation and every other binding use
+dotnet_diagnostic.IDE1006.severity = none
+
 # Generated code (the XAML compiler, source generators) answers to nobody; the banned API analyzer does not skip it
 [**/obj/**.cs]
 generated_code = true
