@@ -23,7 +23,7 @@ This repository is the closed half of a pair. It is checked out as `companion/` 
 GPL-3 and is where the extension lives. On disk the two are one tree; in git they are two
 repositories, and only this one is private.
 
-The build depends on that arrangement in one place: the csproj reads `extension-identity.json` from
+The build depends on that arrangement in one place: `winui/` reads `extension-identity.json` from
 the directory above this repository, because the extension owns its own identity and both sides need
 it. Built anywhere else, that path finds nothing.
 
@@ -34,10 +34,10 @@ they exchange one JSON object over stdio and neither is linked into the other.
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one
   this app is built or tested against.
-- **Nothing else.** The app is published self-contained: the .NET runtime and the Windows App SDK
-  travel with it, so there is nothing to install before it starts. SQLite comes from
-  `winsqlite3.dll`, which is already in System32.
-- **The .NET 10 SDK** to build it, which a reader never needs.
+- **Nothing else.** The Store package carries its own pinned Node, and Windows App Runtime comes as a
+  declared dependency the Store installs. SQLite is Node's own `node:sqlite`.
+- **Node, pnpm and the Rust toolchain** to build it, which a reader never needs: the launcher is a
+  small Rust program, the app is TypeScript on [winui-svelte](https://github.com/avi12/winui-svelte).
 
 ## Use
 
@@ -136,8 +136,8 @@ infostealer does, and heuristics do not read intent.
 
 What the app does **not** do is the rest of that shape. It opens no socket - there is no HTTP stack,
 no TLS and no DNS resolver in it, so there is nowhere for anything to be sent. The only code it loads
-is its own: the .NET runtime and the Windows App SDK published beside it, from its own directory,
-with no interpreter, no `eval`, no download step and no plugin path. It writes to exactly one folder
+is its own: the pinned Node and the bundle published beside it, from its own directory,
+running only that bundle, with no `eval`, no download step and no plugin path. It writes to exactly one folder
 and one registry key, both named in the package manifest.
 
 Everything it writes lives in one place:
@@ -165,55 +165,20 @@ about.
 
 ## Layout
 
-Grouped by the question each folder answers, rather than by what kind of thing is in it.
+The app is `winui/`, a Node app on winui-svelte; its own contributor rules are in
+[winui/CLAUDE.md](winui/CLAUDE.md)
 
-| File | Role |
+| Path | Role |
 | ---- | ---- |
-| `dotnet/App.xaml` | The application definition, which has to sit here and not in `Ui/` - see the csproj |
-| `dotnet/src/Program.cs` | The front door: which of the words it was given, and what that runs |
-
-**`Journeys/` - the feature, and what carries it to the extension**
-
-| File | Role |
-| ---- | ---- |
-| `Host.cs` | The native messaging endpoint Edge spawns - one request in, one answer out |
-| `NativeMessage.cs` | The wire: the framing, and the names that may be asked for |
-| `Journeys.cs` | The journeys database read, the only heavy work here |
-| `Sqlite.cs` | Windows' own SQLite, reached by P/Invoke, so no library is carried |
-| `Tips.cs` | The tips cache read |
-| `Payload.cs` | One answer, built in the order it is written, and whether it worked |
-| `Presence.cs` | The pipe that says the app is running, and takes a stop |
-
-**`Setup/` - how the app gets onto the machine and off it again**
-
-| File | Role |
-| ---- | ---- |
-| `Install.cs` | Registration, unregistration, and reading back what Edge would find |
-| `HostManifest.cs` | The document Edge reads to find the app - written here, read back here |
-| `RegisteredHost.cs` | Spawning the registered host the way Edge does, to ask which build it is |
-| `Startup.cs` | The "Start with Windows" entry, written and read back |
-| `Identity.cs` | Host name, where the app writes, and the extension it serves |
-| `Licence.Free.cs` / `Licence.Store.cs` | The one file the Store build swaps, and nothing else |
-
-**`Platform/` - machine-facing, and not about journeys**
-
-| File | Role |
-| ---- | ---- |
-| `EdgePaths.cs` | Where Edge keeps its profiles, and the key it reads host manifests from |
-| `EdgeProfiles.cs` | Which profiles have Copilot Journeys, and what their owner calls them |
-| `ProfileChoice.cs` | The profile the reader picked, when they picked one |
-| `ProfileWatch.cs` | Telling the app when that set of profiles has moved under it |
-| `Runtime.cs` | Running from a copy outside the package, so an update never waits |
-| `Interop.cs` | The Win32 surface the tray and the message boxes are made of |
-| `Json.cs` | Just enough JSON to read and write those, so no library is carried |
-| `Report.cs` | Saying something to whoever ran this - their console, or a message box |
-| `Log.cs` | One line per thing worth knowing later, in the one writable directory |
-
-**`Ui/` - everything on screen, whether or not it is WinUI**
-
-| File | Role |
-| ---- | ---- |
-| `Tray.cs` | The resident app and its right-click menu, drawn straight on Win32 |
-| `ProfileWindow.xaml` / `.xaml.cs` | The profile picker |
-| `WindowChrome.cs` | The dressing that makes a window look like Windows' own |
-| `packaging/` | The MSIX build - `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |
+| `winui/src/main.ts` | The front door: which of the words it was given, and what that runs |
+| `winui/src/cli/` | The command line: `install`, `uninstall`, `status`, `start`, `stop`, `run`, `read`, `read-tips` |
+| `winui/src/core/` | The feature: the native messaging host and its wire, the journeys and tips read, the presence pipe, the profiles and the choice, the watch, the log |
+| `winui/src/setup/` | How the app gets onto the machine: registration, the host manifest, the registered host, startup, the hand-over, self-update |
+| `winui/src/tray/` | The resident tray and its menu |
+| `winui/src/ui/`, `winui/src/window/` | The profile picker, a Svelte window in a process of its own |
+| `winui/src-tauri/launcher/` | The Rust launcher that is the package's executable: it starts Node with the same arguments |
+| `winui/package/` | The `AppxManifest.xml` the package is built from |
+| `winui/scripts/` | The build, the MSIX, the standalone release and `parity/run.ts` |
+| `winui/docs/` | The packaging notes, the standalone variant, the parity plan, report and matrix |
+| `packaging/` | What the extension checkout calls: `pnpm journeys` and `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |
+| `dotnet/` | The C# build this app replaced, kept as the fallback until the real-machine checklist in [winui/docs/packaging.md](winui/docs/packaging.md) is ticked; the parity matrix is `winui/docs/parity-matrix.md` |

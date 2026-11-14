@@ -8,6 +8,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "node packaging/companion.mjs status",
-    "package": "node packaging/build.mjs"
+    "package": "node packaging/build.mjs",
+    "lint": "pnpm --dir winui lint",
+    "test": "pnpm --dir winui test"
   }
 }
