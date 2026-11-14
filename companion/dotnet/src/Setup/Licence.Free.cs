@@ -12,10 +12,9 @@ namespace CyberJourneys;
 /// be handed to somebody does not contain the checking code at all - there is nothing dormant in it
 /// to switch on, and nothing to switch off.
 /// </summary>
-internal static class Licence
-{
-    /// <summary>What `status` prints, so which build this is never has to be guessed from behaviour.</summary>
-    public const bool IsChecked = false;
+internal static class Licence {
+  /// <summary>What `status` prints, so which build this is never has to be guessed from behaviour.</summary>
+  public const bool IsChecked = false;
 
-    public static Payload Mark(Payload answer) => answer;
+  public static Payload Mark(Payload answer) => answer;
 }
