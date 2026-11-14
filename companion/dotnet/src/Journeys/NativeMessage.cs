@@ -1,4 +1,4 @@
-using System;
+using System.Buffers.Binary;
 using System.IO;
 using System.Text;
 
@@ -54,13 +54,13 @@ internal static class NativeMessage
         return body is null ? null : Encoding.UTF8.GetString(body);
     }
 
-    private static byte[] LittleEndianLength(int length) =>
-    [
-        (byte)length,
-        (byte)(length >> 8),
-        (byte)(length >> 16),
-        (byte)(length >> 24)
-    ];
+    private static byte[] LittleEndianLength(int length)
+    {
+        var bytes = new byte[LengthPrefixBytes];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, length);
+
+        return bytes;
+    }
 
     /// <summary>A pipe hands over what it has, not what was asked for, so a short read is read again.</summary>
     private static byte[]? ReadExactly(Stream input, int byteCount)

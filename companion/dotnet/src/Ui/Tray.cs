@@ -21,6 +21,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Tray
 {
+    private const int ApplicationIconResource = 32512;
     private const string WindowClassName = "CyberJourneysTray";
 
     /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
@@ -548,6 +549,6 @@ internal static class Tray
     {
         var extracted = Interop.ExtractIconW(Interop.GetModuleHandleW(null), Identity.ExecutablePath, 0);
 
-        return extracted is 0 or 1 ? Interop.LoadIconW(0, 32512) : extracted;
+        return extracted is 0 or 1 ? Interop.LoadIconW(0, ApplicationIconResource) : extracted;
     }
 }

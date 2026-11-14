@@ -15,6 +15,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Json
 {
+    private const int HexDigitsInEscape = 4;
     private const string NullLiteral = "null";
     private const string TrueLiteral = "true";
     private const string EmptyArrayLiteral = "[]";
@@ -254,11 +255,11 @@ internal static class Json
             }
 
             builder.Append((char)int.Parse(
-                rawString.AsSpan(index + 1, 4),
+                rawString.AsSpan(index + 1, HexDigitsInEscape),
                 NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture
             ));
-            index += 4;
+            index += HexDigitsInEscape;
         }
 
         return builder.ToString();
