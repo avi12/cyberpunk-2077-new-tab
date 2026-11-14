@@ -16,11 +16,11 @@ internal sealed class Payload
     /// this, so nothing breaks; `isRunning` is the marker a newer one reads to word it correctly - a
     /// host that answered at all is proof the app is installed, it is only switched off.
     /// </summary>
-    const string NotRunningError = "the companion app is not running";
+    private const string NotRunningError = "the companion app is not running";
 
-    readonly List<string> members = [];
+    private readonly List<string> members = [];
 
-    Payload(bool isOk, string error)
+    private Payload(bool isOk, string error)
     {
         IsOk = isOk;
         Error = error;

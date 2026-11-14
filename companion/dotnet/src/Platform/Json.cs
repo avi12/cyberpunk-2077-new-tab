@@ -15,15 +15,15 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Json
 {
-    const string NullLiteral = "null";
-    const string TrueLiteral = "true";
-    const string EmptyArrayLiteral = "[]";
-    const int IndentWidth = 2;
+    private const string NullLiteral = "null";
+    private const string TrueLiteral = "true";
+    private const string EmptyArrayLiteral = "[]";
+    private const int IndentWidth = 2;
 
     /// <summary>How deep a document may nest before it is refused rather than taking the stack out.</summary>
-    const int MaximumDepth = 64;
+    private const int MaximumDepth = 64;
 
-    static readonly Dictionary<string, string> NoMembers = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> NoMembers = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The members of a document's root object, each mapped to its raw text. A document whose root is
@@ -86,7 +86,7 @@ internal static class Json
         return raw.Length > 0 && raw[0] == '[' ? raw : EmptyArrayLiteral;
     }
 
-    static string RawMember(Dictionary<string, string> members, string name)
+    private static string RawMember(Dictionary<string, string> members, string name)
         => members.TryGetValue(name, out var raw) ? raw : "";
 
     /// <summary>One `"name":value` pair, where the value is already JSON.</summary>
@@ -112,7 +112,7 @@ internal static class Json
     /// than returned, because all but a handful of characters are themselves - and returning a string
     /// for each of those is one allocation per character of every string this app writes.
     /// </summary>
-    static void AppendEscaped(StringBuilder builder, char character)
+    private static void AppendEscaped(StringBuilder builder, char character)
     {
         var escape = character switch
         {
@@ -187,7 +187,7 @@ internal static class Json
     }
 
     /// <summary>An empty object or array stays on its one line, as JSON.stringify leaves it.</summary>
-    static int AppendOpening(StringBuilder builder, string json, int index, ref int depth)
+    private static int AppendOpening(StringBuilder builder, string json, int index, ref int depth)
     {
         var next = NextMeaningful(json, index + 1);
         if (next < json.Length && json[next] is '}' or ']')
@@ -203,10 +203,10 @@ internal static class Json
         return index;
     }
 
-    static StringBuilder AppendLineStart(StringBuilder builder, int depth)
+    private static StringBuilder AppendLineStart(StringBuilder builder, int depth)
         => builder.Append('\n').Append(' ', depth * IndentWidth);
 
-    static int NextMeaningful(string json, int index)
+    private static int NextMeaningful(string json, int index)
     {
         while (index < json.Length && IsWhitespace(json[index]))
         {
@@ -216,7 +216,7 @@ internal static class Json
         return index;
     }
 
-    static int EndOfString(string json, int index)
+    private static int EndOfString(string json, int index)
     {
         for (var scan = index + 1; scan < json.Length; scan++)
         {
@@ -235,7 +235,7 @@ internal static class Json
         throw new FormatException("a JSON string was never closed");
     }
 
-    static string Unescape(string rawString)
+    private static string Unescape(string rawString)
     {
         var builder = new StringBuilder(rawString.Length);
         for (var index = 1; index < rawString.Length - 1; index++)
@@ -264,7 +264,7 @@ internal static class Json
         return builder.ToString();
     }
 
-    static char Unescaped(char escape) => escape switch
+    private static char Unescaped(char escape) => escape switch
     {
         'n' => '\n',
         'r' => '\r',
@@ -274,13 +274,13 @@ internal static class Json
         _ => escape
     };
 
-    static bool IsWhitespace(char character) => character is ' ' or '\t' or '\n' or '\r';
+    private static bool IsWhitespace(char character) => character is ' ' or '\t' or '\n' or '\r';
 
     /// <summary>A walk through one document, handing back the text each value was written as.</summary>
-    sealed class Cursor(string text)
+    private sealed class Cursor(string text)
     {
-        int index;
-        int depth;
+        private int index;
+        private int depth;
 
         public bool IsNext(char expected)
         {
@@ -292,10 +292,12 @@ internal static class Json
         public void ExpectEnd()
         {
             SkipWhitespace();
-            if (index < text.Length)
+            if (index >= text.Length)
             {
-                throw Malformed();
+                return;
             }
+
+            throw Malformed();
         }
 
         public Dictionary<string, string> ReadObjectMembers()
@@ -350,7 +352,7 @@ internal static class Json
             SkipLiteral();
         }
 
-        string ReadValue()
+        private string ReadValue()
         {
             SkipWhitespace();
             var start = index;
@@ -359,7 +361,7 @@ internal static class Json
             return text[start..index];
         }
 
-        void SkipObject()
+        private void SkipObject()
         {
             Enter();
             Expect('{');
@@ -383,7 +385,7 @@ internal static class Json
             }
         }
 
-        void SkipArray()
+        private void SkipArray()
         {
             Enter();
             Expect('[');
@@ -406,7 +408,7 @@ internal static class Json
         }
 
         /// <summary>Whatever ends the entry: the closing bracket, or the comma before the next one.</summary>
-        char TakeSeparator(char closing)
+        private char TakeSeparator(char closing)
         {
             SkipWhitespace();
             var separator = Take();
@@ -418,7 +420,7 @@ internal static class Json
             return separator;
         }
 
-        string ReadStringSpan()
+        private string ReadStringSpan()
         {
             SkipWhitespace();
             var start = index;
@@ -439,7 +441,7 @@ internal static class Json
             }
         }
 
-        void SkipLiteral()
+        private void SkipLiteral()
         {
             var start = index;
             while (index < text.Length && IsLiteral(text[index]))
@@ -447,16 +449,18 @@ internal static class Json
                 index++;
             }
 
-            if (index == start)
+            if (index != start)
             {
-                throw Malformed();
+                return;
             }
+
+            throw Malformed();
         }
 
-        static bool IsLiteral(char character)
+        private static bool IsLiteral(char character)
             => character is >= '0' and <= '9' or >= 'a' and <= 'z' or '-' or '+' or '.' or 'E';
 
-        void SkipWhitespace()
+        private void SkipWhitespace()
         {
             while (index < text.Length && IsWhitespace(text[index]))
             {
@@ -464,7 +468,7 @@ internal static class Json
             }
         }
 
-        char Take()
+        private char Take()
         {
             if (index >= text.Length)
             {
@@ -474,26 +478,30 @@ internal static class Json
             return text[index++];
         }
 
-        void Expect(char expected)
+        private void Expect(char expected)
         {
             SkipWhitespace();
-            if (Take() != expected)
+            if (Take() == expected)
             {
-                throw Malformed();
+                return;
             }
+
+            throw Malformed();
         }
 
-        void Enter()
+        private void Enter()
         {
             depth++;
-            if (depth > MaximumDepth)
+            if (depth <= MaximumDepth)
             {
-                throw new FormatException($"JSON nested deeper than {MaximumDepth} levels");
+                return;
             }
+
+            throw new FormatException($"JSON nested deeper than {MaximumDepth} levels");
         }
 
-        void Leave() => depth--;
+        private void Leave() => depth--;
 
-        FormatException Malformed() => new($"malformed JSON at offset {index}");
+        private FormatException Malformed() => new($"malformed JSON at offset {index}");
     }
 }

@@ -11,18 +11,18 @@ namespace CyberJourneys;
 internal static class Journeys
 {
     /// <summary>Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch.</summary>
-    const long FiletimeUnixOffsetMilliseconds = 11_644_473_600_000;
+    private const long FiletimeUnixOffsetMilliseconds = 11_644_473_600_000;
 
-    const long MicrosecondsPerMillisecond = 1000;
+    private const long MicrosecondsPerMillisecond = 1000;
 
-    const string NewestSnapshotQuery =
+    private const string NewestSnapshotQuery =
         "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
     /// <summary>A copied database is recovered from its log before it reads, and recovery is a write.</summary>
-    const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
+    private const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
 
     /// <summary>The write-ahead log and shared-memory sidecars; only the database itself is required.</summary>
-    static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
+    private static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
 
     /// <summary>Always answers - a refusal is a result, not an exception.</summary>
     public static Payload Read(string profile)
@@ -96,7 +96,7 @@ internal static class Journeys
     /// The copy is worth avoiding: measured here, it is 52 MB and about two thirds of what answering
     /// Edge costs.
     /// </summary>
-    static (Snapshot? Snapshot, string Error) ReadNewestSnapshot(string databasePath)
+    private static (Snapshot? Snapshot, string Error) ReadNewestSnapshot(string databasePath)
     {
         if (TryRead(databasePath, SqliteInterop.OpenReadOnly, out var live, out var liveError))
         {
@@ -116,7 +116,7 @@ internal static class Journeys
     /// machine where something is watching, the refusal lands on whichever of them it reaches first,
     /// and either way the answer a caller needs is the same sentence.
     /// </summary>
-    static (Snapshot? Snapshot, string Error) ReadCopy(string databasePath)
+    private static (Snapshot? Snapshot, string Error) ReadCopy(string databasePath)
     {
         try
         {
@@ -140,7 +140,7 @@ internal static class Journeys
     /// anything - a database that opens and answers "no rows" is read, and is not worth copying to
     /// ask again.
     /// </summary>
-    static bool TryRead(string databasePath, int flags, out Snapshot? snapshot, out string error)
+    private static bool TryRead(string databasePath, int flags, out Snapshot? snapshot, out string error)
     {
         snapshot = null;
         error = "";
@@ -174,7 +174,7 @@ internal static class Journeys
     /// is a copy that cannot replay the log beside it - and what is read back is then whatever was
     /// last checkpointed rather than what Edge has written.
     /// </summary>
-    static string CopyDatabase(string databasePath, string temporaryDirectory)
+    private static string CopyDatabase(string databasePath, string temporaryDirectory)
     {
         var copyPath = Path.Combine(temporaryDirectory, Path.GetFileName(databasePath));
         foreach (var suffix in DatabaseFileSuffixes)
@@ -189,13 +189,13 @@ internal static class Journeys
     }
 
     /// <summary>The same shape `Date.prototype.toISOString` gives, which is what the extension parses.</summary>
-    static string IsoTime(long milliseconds) => DateTimeOffset
+    private static string IsoTime(long milliseconds) => DateTimeOffset
         .FromUnixTimeMilliseconds(milliseconds)
         .UtcDateTime
         .ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
     /// <summary>`Journeys` is the array as Edge wrote it, never re-serialized.</summary>
-    readonly record struct Snapshot(string Journeys, string SnapshotTime);
+    private readonly record struct Snapshot(string Journeys, string SnapshotTime);
 }
 
 /// <summary>
@@ -219,11 +219,11 @@ internal sealed class ScratchCopy : IDisposable
     /// most stealer-shaped thing this app does, and a new random directory under `%TEMP%` every time
     /// is the least allowable shape it could have had.
     /// </summary>
-    const string ScratchFolder = "snapshot";
+    private const string ScratchFolder = "snapshot";
 
-    const string LeaseFileName = "reading";
+    private const string LeaseFileName = "reading";
 
-    readonly FileStream lease;
+    private readonly FileStream lease;
 
     public string DirectoryPath { get; }
 
@@ -247,7 +247,7 @@ internal sealed class ScratchCopy : IDisposable
         Delete(DirectoryPath);
     }
 
-    static void RemoveAbandonedCopies(string root)
+    private static void RemoveAbandonedCopies(string root)
     {
         if (!Directory.Exists(root))
         {
@@ -269,7 +269,7 @@ internal sealed class ScratchCopy : IDisposable
     /// A lease that opens is a lease nobody holds, and a directory with no lease in it is one being
     /// made right now - the only two answers, and the second is the one worth leaving alone.
     /// </summary>
-    static bool IsAbandoned(string directory)
+    private static bool IsAbandoned(string directory)
     {
         var leasePath = Path.Combine(directory, LeaseFileName);
         if (!File.Exists(leasePath))
@@ -294,7 +294,7 @@ internal sealed class ScratchCopy : IDisposable
     }
 
     /// <summary>A directory that outlives its read costs a few kilobytes; a throw here costs the answer.</summary>
-    static void Delete(string path)
+    private static void Delete(string path)
     {
         try
         {

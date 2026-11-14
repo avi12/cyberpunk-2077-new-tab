@@ -14,13 +14,13 @@ namespace CyberJourneys;
 /// </summary>
 internal static class NativeMessage
 {
-    const int LengthPrefixBytes = 4;
+    private const int LengthPrefixBytes = 4;
 
     /// <summary>
     /// A length no real message reaches. Chromium caps what it sends far below this; the cap is here
     /// so a stray byte on the wire cannot ask for a gigabyte of memory.
     /// </summary>
-    const int MaximumMessageBytes = 64 * 1024 * 1024;
+    private const int MaximumMessageBytes = 64 * 1024 * 1024;
 
     public static void Write(Stream output, string json)
     {
@@ -54,7 +54,7 @@ internal static class NativeMessage
         return body is null ? null : Encoding.UTF8.GetString(body);
     }
 
-    static byte[] LittleEndianLength(int length) =>
+    private static byte[] LittleEndianLength(int length) =>
     [
         (byte)length,
         (byte)(length >> 8),
@@ -63,7 +63,7 @@ internal static class NativeMessage
     ];
 
     /// <summary>A pipe hands over what it has, not what was asked for, so a short read is read again.</summary>
-    static byte[]? ReadExactly(Stream input, int byteCount)
+    private static byte[]? ReadExactly(Stream input, int byteCount)
     {
         var buffer = new byte[byteCount];
         var filled = 0;

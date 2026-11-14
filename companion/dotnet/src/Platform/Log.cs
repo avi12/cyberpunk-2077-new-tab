@@ -22,9 +22,9 @@ internal static class Log
     /// and a new one starts. Two files, never three, so recent history survives and the pair stays
     /// bounded.
     /// </summary>
-    const long MaximumLogBytes = 256 * 1024;
+    private const long MaximumLogBytes = 256 * 1024;
 
-    static readonly string PreviousFilePath = FilePath + ".1";
+    private static readonly string PreviousFilePath = FilePath + ".1";
 
     /// <summary>
     /// Written synchronously on purpose: the host answers and exits in the same breath, and a queued
@@ -44,7 +44,7 @@ internal static class Log
         }
     }
 
-    static void RotateWhenFull()
+    private static void RotateWhenFull()
     {
         var current = new FileInfo(FilePath);
         if (!current.Exists || current.Length < MaximumLogBytes)
@@ -61,5 +61,5 @@ internal static class Log
     /// stamp that follows the reader's locale does neither. Local time rather than UTC, because the
     /// question asked of this file is always "what happened when I was there".
     /// </summary>
-    static string Timestamp() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    private static string Timestamp() => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 }

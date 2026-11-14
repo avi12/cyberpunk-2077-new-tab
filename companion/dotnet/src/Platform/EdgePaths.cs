@@ -37,9 +37,9 @@ internal static class EdgePaths
     /// <summary>Everything Edge records about its profiles that is not inside one of them.</summary>
     public const string LocalStateFileName = "Local State";
 
-    const string DefaultProfileDirectory = "Default";
+    private const string DefaultProfileDirectory = "Default";
 
-    const string NumberedProfilePrefix = "Profile ";
+    private const string NumberedProfilePrefix = "Profile ";
 
     /// <summary>Edge's user-data root, the directory holding one folder per browser profile.</summary>
     public static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
@@ -101,7 +101,7 @@ internal static class EdgePaths
     /// Only the newest is ever wanted, so the directories are walked once and the best one kept -
     /// ordering them all to then look at the first was work thrown away.
     /// </summary>
-    static ProfileFile? NewestProfileWith(Func<string, string> fileForProfile)
+    private static ProfileFile? NewestProfileWith(Func<string, string> fileForProfile)
     {
         ProfileFile? newest = null;
         var newestWrittenAt = DateTime.MinValue;
@@ -126,7 +126,7 @@ internal static class EdgePaths
     /// Spelled out rather than matched with a pattern: a regular expression for two shapes this
     /// simple would carry the whole engine into a binary that has no other use for one.
     /// </summary>
-    static bool IsProfileDirectory(string name)
+    private static bool IsProfileDirectory(string name)
     {
         if (name == DefaultProfileDirectory)
         {

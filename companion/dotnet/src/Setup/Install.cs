@@ -41,7 +41,7 @@ internal static class Install
     /// The file Windows started, asked of the process rather than of the assembly: a native build has
     /// no assembly on disk to have a location at all, and the reflection answer is an empty string.
     /// </summary>
-    static string ExecutablePath => Environment.ProcessPath ?? "";
+    private static string ExecutablePath => Environment.ProcessPath ?? "";
 
     /// <summary>
     /// The permanent extension id is the only origin that normally matters. Extra ids are for a
@@ -105,19 +105,21 @@ internal static class Install
         );
     }
 
-    static string RegisteredManifestPath()
+    private static string RegisteredManifestPath()
     {
         using var key = Registry.CurrentUser.OpenSubKey(EdgePaths.NativeMessagingSubKey);
 
         return key?.GetValue("") as string ?? "";
     }
 
-    static void DeleteIfPresent(string filePath)
+    private static void DeleteIfPresent(string filePath)
     {
-        if (File.Exists(filePath))
+        if (!File.Exists(filePath))
         {
-            File.Delete(filePath);
+            return;
         }
+
+        File.Delete(filePath);
     }
 }
 

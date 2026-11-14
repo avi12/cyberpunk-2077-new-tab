@@ -19,7 +19,7 @@ internal static class Host
     /// A request naming nothing is asking for journeys, because for a while that was all there was
     /// to ask for - an extension older than this app must keep working against it.
     /// </summary>
-    const string DefaultKind = RequestKind.Journeys;
+    private const string DefaultKind = RequestKind.Journeys;
 
     public static int Run()
     {
@@ -53,7 +53,7 @@ internal static class Host
         return answer.IsAppStopped ? Watch.AwaitApp() : 0;
     }
 
-    static Dictionary<string, string> ReadRequest()
+    private static Dictionary<string, string> ReadRequest()
     {
         var request = NativeMessage.ReadFirst(Console.OpenStandardInput());
 
@@ -61,7 +61,7 @@ internal static class Host
     }
 
     /// <summary>The request is a stranger's JSON, so anything unreadable in it asks for the default.</summary>
-    static Dictionary<string, string> ReadObjectOrNothing(string json)
+    private static Dictionary<string, string> ReadObjectOrNothing(string json)
     {
         try
         {
@@ -73,7 +73,7 @@ internal static class Host
         }
     }
 
-    static Payload AnswerFor(string kind, string profile)
+    private static Payload AnswerFor(string kind, string profile)
     {
         if (!RequestKind.IsKnown(kind))
         {
@@ -106,7 +106,7 @@ internal static class Host
         return ReadOrRefuse(kind, profile);
     }
 
-    static Payload ReadOrRefuse(string kind, string profile)
+    private static Payload ReadOrRefuse(string kind, string profile)
     {
         try
         {

@@ -24,7 +24,7 @@ namespace CyberJourneys;
 internal static class Runtime
 {
     /// <summary>Old versions are only in the way, and only once nothing is running from them.</summary>
-    const string AppFolder = "app";
+    private const string AppFolder = "app";
 
     /// <summary>
     /// The directory Windows installs packages into, as it appears inside a path. Two files ask "did
@@ -44,9 +44,9 @@ internal static class Runtime
     public static bool IsInsidePackage =>
         Identity.ExecutablePath.Contains(PackagedAppsSegment, StringComparison.OrdinalIgnoreCase);
 
-    static string CopyDirectory => Path.Combine(VersionsDirectory, Identity.Version);
+    private static string CopyDirectory => Path.Combine(VersionsDirectory, Identity.Version);
 
-    static string CopyPath => Path.Combine(CopyDirectory, Path.GetFileName(Identity.ExecutablePath));
+    private static string CopyPath => Path.Combine(CopyDirectory, Path.GetFileName(Identity.ExecutablePath));
 
     /// <summary>
     /// Written last, once every file is across. The executable arriving is not the copy being
@@ -54,7 +54,7 @@ internal static class Runtime
     /// complete and starts into a missing dependency. This file existing is the only thing that means
     /// "all of it is here".
     /// </summary>
-    static string CopyCompletedPath => Path.Combine(CopyDirectory, ".complete");
+    private static string CopyCompletedPath => Path.Combine(CopyDirectory, ".complete");
 
     /// <summary>
     /// Hands the tray over to a copy of this build outside the package and returns immediately.
@@ -93,7 +93,7 @@ internal static class Runtime
     /// keeps the cost of a launch at nothing and pays it only when the Store has handed over a new
     /// one.
     /// </summary>
-    static string EnsureCopy()
+    private static string EnsureCopy()
     {
         if (File.Exists(CopyCompletedPath))
         {
@@ -118,7 +118,7 @@ internal static class Runtime
     /// runs in the launcher, ahead of the tray, and a second process there is a second thing that can
     /// fail on a machine nobody is watching.
     /// </summary>
-    static void CopyTree(string source, string destination)
+    private static void CopyTree(string source, string destination)
     {
         Directory.CreateDirectory(destination);
 
@@ -171,7 +171,7 @@ internal static class Runtime
     /// refuses to be deleted, which is the right answer rather than something to work around - the
     /// next handover will find it gone.
     /// </summary>
-    static void RemoveOtherVersions()
+    private static void RemoveOtherVersions()
     {
         if (!Directory.Exists(VersionsDirectory))
         {

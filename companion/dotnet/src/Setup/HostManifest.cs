@@ -18,7 +18,7 @@ namespace CyberJourneys;
 internal static class HostManifest
 {
     /// <summary>The member naming the executable Edge spawns, which is the only one ever read back.</summary>
-    const string HostEntryMember = "path";
+    private const string HostEntryMember = "path";
 
     /// <summary>
     /// How Chromium spells an extension, on both sides of one handshake: it is the prefix written

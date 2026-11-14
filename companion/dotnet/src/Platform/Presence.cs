@@ -23,15 +23,15 @@ namespace CyberJourneys;
 internal static class Presence
 {
     /// <summary>Derived from the host name, so the app is never called two different things.</summary>
-    const string PipeName = Identity.HostName + ".presence";
+    private const string PipeName = Identity.HostName + ".presence";
 
     /// <summary>A pipe that exists answers in about a millisecond, so a wait this long has already failed.</summary>
-    const int AnswerTimeoutMilliseconds = 500;
+    private const int AnswerTimeoutMilliseconds = 500;
 
     /// <summary>Long enough for a cold start to claim the pipe or a tray to let go of it, short enough to never feel stuck.</summary>
-    const int SettleTimeoutMilliseconds = 5000;
+    private const int SettleTimeoutMilliseconds = 5000;
 
-    const int SettlePollMilliseconds = 100;
+    private const int SettlePollMilliseconds = 100;
 
     internal const string StopRequest = "stop";
     internal const string StopAcknowledged = "stopping";
@@ -56,12 +56,12 @@ internal static class Presence
     /// host left listening for it hears the start as it happens. Local to the session, like the pipe's
     /// owner is.
     /// </summary>
-    static readonly string StartedEventName = $@"Local\{Identity.HostName}.started";
+    private static readonly string StartedEventName = $@"Local\{Identity.HostName}.started";
 
     /// <summary>A request is one short word; anything longer is not one and is read as a probe.</summary>
-    const int RequestBufferBytes = 64;
+    private const int RequestBufferBytes = 64;
 
-    static readonly UTF8Encoding Wire = new(false);
+    private static readonly UTF8Encoding Wire = new(false);
 
     /// <summary>
     /// Every way of not being answered - no pipe, an error, a timeout - is false, because none of
@@ -121,18 +121,18 @@ internal static class Presence
         }
     }
 
-    static NamedPipeServerStream? server;
+    private static NamedPipeServerStream? server;
 
     /// <summary>Held for as long as presence is, so the signal it carries lives exactly as long as the app.</summary>
-    static EventWaitHandle? started;
+    private static EventWaitHandle? started;
 
-    static Action? stopRequested;
+    private static Action? stopRequested;
 
     /// <summary>
     /// Read on the accepting thread and written by whoever releases, so the write is published
     /// rather than left to a compiler that can see no reason to.
     /// </summary>
-    static volatile bool isReleased;
+    private static volatile bool isReleased;
 
     /// <summary>
     /// The version of the app that holds the pipe, or nothing at all when nothing holds it - which
@@ -163,7 +163,7 @@ internal static class Presence
     }
 
     /// <summary>One question, one connection, one answer, and nothing to say for every way of failing.</summary>
-    static string Ask(string request)
+    private static string Ask(string request)
     {
         try
         {
@@ -271,7 +271,7 @@ internal static class Presence
         server.Dispose();
     }
 
-    static void Accept()
+    private static void Accept()
     {
         while (!isReleased)
         {
@@ -301,9 +301,9 @@ internal static class Presence
     /// the one instance closing, and every wait on it fails straight away until it is disconnected:
     /// a loop at a full core, and an app nobody can reach.
     /// </summary>
-    static void Reset() => Interop.DisconnectNamedPipe(server!.SafePipeHandle);
+    private static void Reset() => Interop.DisconnectNamedPipe(server!.SafePipeHandle);
 
-    static void Serve()
+    private static void Serve()
     {
         var request = ReadWord(server!);
         if (request == VersionRequest)
@@ -336,7 +336,7 @@ internal static class Presence
     /// One short word, or nothing. A probe connects and leaves without saying anything, which reads
     /// here as an empty word - the only thing worth reading off a connection is a stop request.
     /// </summary>
-    static string ReadWord(PipeStream pipe)
+    private static string ReadWord(PipeStream pipe)
     {
         var buffer = new byte[RequestBufferBytes];
         var read = pipe.Read(buffer, 0, buffer.Length);
@@ -344,7 +344,7 @@ internal static class Presence
         return read <= 0 ? "" : Wire.GetString(buffer, 0, read);
     }
 
-    static void WriteWord(PipeStream pipe, string word)
+    private static void WriteWord(PipeStream pipe, string word)
     {
         var bytes = Wire.GetBytes(word);
         pipe.Write(bytes, 0, bytes.Length);

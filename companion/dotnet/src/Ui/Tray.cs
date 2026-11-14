@@ -21,36 +21,36 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Tray
 {
-    const string WindowClassName = "CyberJourneysTray";
+    private const string WindowClassName = "CyberJourneysTray";
 
     /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
-    const string WindowsStartupSettings = "ms-settings:startupapps";
+    private const string WindowsStartupSettings = "ms-settings:startupapps";
 
     /// <summary>The message the shell sends this window when the icon is clicked.</summary>
-    const uint TrayCallback = Interop.WmApp + 1;
+    private const uint TrayCallback = Interop.WmApp + 1;
 
     /// <summary>Posted to the window when the stop arrives on the presence thread instead of the mouse.</summary>
-    const uint QuitRequest = Interop.WmApp + 2;
+    private const uint QuitRequest = Interop.WmApp + 2;
 
     /// <summary>Posted when the update check, which runs on a timer's thread, has found a newer build.</summary>
-    const uint UpdateFound = Interop.WmApp + 3;
+    private const uint UpdateFound = Interop.WmApp + 3;
 
     /// <summary>
     /// How often the package is asked whether it has been updated underneath this app. A browser
     /// checks its extensions about this often and for the same reason: an update nobody is waiting
     /// for should cost nothing and be noticed anyway.
     /// </summary>
-    static readonly TimeSpan UpdateCheckEvery = TimeSpan.FromHours(6);
+    private static readonly TimeSpan UpdateCheckEvery = TimeSpan.FromHours(6);
 
     /// <summary>
     /// The first check is not at startup. A package that has just handed over is answering its own
     /// question, and a machine that has just been switched on has better things to do.
     /// </summary>
-    static readonly TimeSpan FirstUpdateCheckAfter = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan FirstUpdateCheckAfter = TimeSpan.FromMinutes(2);
 
-    const uint IconId = 1;
+    private const uint IconId = 1;
 
-    static class Item
+    private static class Item
     {
         public const nuint Status = 1;
         public const nuint Reconnect = 2;
@@ -63,13 +63,13 @@ internal static class Tray
     }
 
     /// <summary>Registered by name, so the shell can tell this app to put its icon back.</summary>
-    static uint taskbarCreated;
+    private static uint taskbarCreated;
 
-    static nint window;
+    private static nint window;
 
-    static nint icon;
+    private static nint icon;
 
-    static Timer? updateTimer;
+    private static Timer? updateTimer;
 
     /// <summary>
     /// Watching the profiles for as long as the app runs, for one job: putting the stored choice back
@@ -78,14 +78,14 @@ internal static class Tray
     /// a choice pointing at a profile that is gone would otherwise sit in the file until somebody
     /// happened to open the picker.
     /// </summary>
-    static ProfileWatch? profileWatch;
+    private static ProfileWatch? profileWatch;
 
     /// <summary>
     /// Read once and then remembered. The menu asks for it every time it opens, and the only thing
     /// that moves it while the app is running is the app itself - so it is written back here rather
     /// than read out of the registry again.
     /// </summary>
-    static bool isStartingWithWindows;
+    private static bool isStartingWithWindows;
 
     /// <summary>
     /// Starts the resident app and does not return until it is stopped, whether the reader quit it
@@ -134,7 +134,7 @@ internal static class Tray
     /// after a purchase, and it is the one moment a reader finds out whether what they paid for is
     /// working - a failure they never see is a failure they cannot act on.
     /// </summary>
-    static void ConnectIfNeeded()
+    private static void ConnectIfNeeded()
     {
         if (Install.Read().IsInstalled)
         {
@@ -154,7 +154,7 @@ internal static class Tray
     /// the caller's, because a first launch and a reconnect are two different pieces of news; the
     /// failure wording is the error's, because there is nothing better to say than what went wrong.
     /// </summary>
-    static void Announce((bool IsConnected, string Detail) attempt, string logged, string title, string body)
+    private static void Announce((bool IsConnected, string Detail) attempt, string logged, string title, string body)
     {
         if (!attempt.IsConnected)
         {
@@ -172,9 +172,9 @@ internal static class Tray
     /// A stop arrives on the presence thread, and a window belongs to the thread that made it - so
     /// the quit is posted back to that thread rather than done where the news happened to arrive.
     /// </summary>
-    static void RequestQuit() => Interop.PostMessageW(window, QuitRequest, 0, 0);
+    private static void RequestQuit() => Interop.PostMessageW(window, QuitRequest, 0, 0);
 
-    static unsafe nint CreateHiddenWindow()
+    private static unsafe nint CreateHiddenWindow()
     {
         var instance = Interop.GetModuleHandleW(null);
         var windowClass = new Interop.WindowClass
@@ -191,7 +191,7 @@ internal static class Tray
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    static nint WindowProcedure(nint sender, uint message, nint wParam, nint lParam)
+    private static nint WindowProcedure(nint sender, uint message, nint wParam, nint lParam)
     {
         if (message == taskbarCreated)
         {
@@ -248,7 +248,7 @@ internal static class Tray
     /// opens. That is also the only arrangement in which a double click can mean anything: a menu is
     /// modal, so a single click that opened one would swallow the second click before it arrived.
     /// </summary>
-    static bool IsMenuGesture(uint mouseMessage) =>
+    private static bool IsMenuGesture(uint mouseMessage) =>
         mouseMessage is Interop.WmRightButtonUp or Interop.WmContextMenu;
 
     /// <summary>
@@ -256,10 +256,10 @@ internal static class Tray
     /// click on a tray icon is what most people try first - and the picker refuses to open twice, so
     /// the two clicks of a double are one window either way.
     /// </summary>
-    static bool IsOpenGesture(uint mouseMessage) =>
+    private static bool IsOpenGesture(uint mouseMessage) =>
         mouseMessage is Interop.WmLeftButtonUp or Interop.WmLeftButtonDoubleClick;
 
-    static void ShowMenu()
+    private static void ShowMenu()
     {
         MenuTheme.Follow();
         var menu = Interop.CreatePopupMenu();
@@ -302,7 +302,7 @@ internal static class Tray
     /// rather than claiming a tick it cannot read or offering one it cannot untick. Unpackaged there
     /// is no startup task and the `Run` key is the whole of it, so it is the checkbox it looks like.
     /// </summary>
-    static void AppendStartupItem(nint menu)
+    private static void AppendStartupItem(nint menu)
     {
         if (Startup.IsManagedByWindows)
         {
@@ -328,7 +328,7 @@ internal static class Tray
     /// Asked every time the menu opens, like the status line above it: profiles are made and deleted
     /// in another program, and the answer is one directory listing.
     /// </summary>
-    static void AppendProfilesItem(nint menu)
+    private static void AppendProfilesItem(nint menu)
     {
         if (IsProfileChoiceOffered)
         {
@@ -346,7 +346,7 @@ internal static class Tray
     }
 
     /// <summary>Whether there is more than one profile to read, which is the whole of having a choice.</summary>
-    static bool IsProfileChoiceOffered => EdgeProfiles.IsChoosable(EdgeProfiles.WithJourneys());
+    private static bool IsProfileChoiceOffered => EdgeProfiles.IsChoosable(EdgeProfiles.WithJourneys());
 
     /// <summary>
     /// A separate process, because this one has no WinUI in it and cannot grow any: a message loop
@@ -358,7 +358,7 @@ internal static class Tray
     /// menu already says the same thing in a greyed row; this is the answer to the click that does
     /// not go through the menu.
     /// </summary>
-    static void OpenProfiles()
+    private static void OpenProfiles()
     {
         if (!IsProfileChoiceOffered)
         {
@@ -373,7 +373,7 @@ internal static class Tray
         Shell.Start(Identity.ExecutablePath, Command.Profiles);
     }
 
-    static void Act(nuint item)
+    private static void Act(nuint item)
     {
         switch (item)
         {
@@ -404,7 +404,7 @@ internal static class Tray
         }
     }
 
-    static void Quit()
+    private static void Quit()
     {
         updateTimer?.Dispose();
         profileWatch?.Dispose();
@@ -421,7 +421,7 @@ internal static class Tray
     /// Only a packaged app has anything to check: a copy run out of a checkout is the newest build
     /// there is by definition.
     /// </summary>
-    static void WatchForUpdates()
+    private static void WatchForUpdates()
     {
         if (!Install.IsPackaged)
         {
@@ -435,7 +435,7 @@ internal static class Tray
     /// Runs on the timer's own thread, so what it finds is posted to the window rather than acted on
     /// where it was found - starting a process that will stop this one is the message loop's business.
     /// </summary>
-    static void CheckForUpdate()
+    private static void CheckForUpdate()
     {
         var installed = Runtime.InstalledVersion();
         if (installed.Length == 0 || installed == Identity.Version)
@@ -449,20 +449,20 @@ internal static class Tray
     /// <summary>
     /// The same sentence `status` prints, asked of the state rather than written again here.
     /// </summary>
-    static string StatusLine() => Install.Read().Describe();
+    private static string StatusLine() => Install.Read().Describe();
 
     /// <summary>
     /// The same work the package's reconnect entry point does, and for the same reason: an update
     /// moves the app, and the executable Edge was pointed at no longer points anywhere.
     /// </summary>
-    static void Reconnect() => Announce(
+    private static void Reconnect() => Announce(
         Install.TryPerform(),
         "reconnected to Edge",
         "Reconnected to Edge",
         "an open new tab picks it up within a few seconds"
     );
 
-    static void ToggleStartup()
+    private static void ToggleStartup()
     {
         if (Startup.IsManagedByWindows)
         {
@@ -483,7 +483,7 @@ internal static class Tray
         }
     }
 
-    static void OpenLogs()
+    private static void OpenLogs()
     {
         if (File.Exists(Log.FilePath))
         {
@@ -503,7 +503,7 @@ internal static class Tray
         Notify("No logs yet", $"nothing has been written to {Log.FilePath}");
     }
 
-    static void AddIcon()
+    private static void AddIcon()
     {
         var data = IconData(Interop.NifIcon | Interop.NifMessage | Interop.NifTip);
         data.hIcon = icon;
@@ -514,13 +514,13 @@ internal static class Tray
         Interop.Shell_NotifyIconW(Interop.NimAdd, ref data);
     }
 
-    static void RemoveIcon()
+    private static void RemoveIcon()
     {
         var data = IconData(0);
         Interop.Shell_NotifyIconW(Interop.NimDelete, ref data);
     }
 
-    static void Notify(string title, string body)
+    private static void Notify(string title, string body)
     {
         var data = IconData(Interop.NifInfo);
         data.szInfoTitle = title;
@@ -528,7 +528,7 @@ internal static class Tray
         Interop.Shell_NotifyIconW(Interop.NimModify, ref data);
     }
 
-    static Interop.NotifyIconData IconData(uint flags) => new()
+    private static Interop.NotifyIconData IconData(uint flags) => new()
     {
         cbSize = Marshal.SizeOf<Interop.NotifyIconData>(),
         hWnd = window,
@@ -544,7 +544,7 @@ internal static class Tray
     /// icon rather than an app that will not start: an icon is how the reader finds it, not what
     /// makes it work.
     /// </summary>
-    static nint LoadIcon()
+    private static nint LoadIcon()
     {
         var extracted = Interop.ExtractIconW(Interop.GetModuleHandleW(null), Identity.ExecutablePath, 0);
 

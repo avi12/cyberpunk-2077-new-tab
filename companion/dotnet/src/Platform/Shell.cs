@@ -71,7 +71,7 @@ internal static class Shell
         );
     }
 
-    static unsafe bool StartUnderExplorer(string executable, string argument)
+    private static unsafe bool StartUnderExplorer(string executable, string argument)
     {
         var isExplorerFound = Interop.GetWindowThreadProcessId(Interop.GetShellWindow(), out var explorerId) != 0;
         var explorer = isExplorerFound ? Interop.OpenProcess(Interop.ProcessCreateProcess, false, explorerId) : 0;
@@ -144,7 +144,7 @@ internal static class Shell
         }
     }
 
-    static void Start(ProcessStartInfo start, string described)
+    private static void Start(ProcessStartInfo start, string described)
     {
         try
         {

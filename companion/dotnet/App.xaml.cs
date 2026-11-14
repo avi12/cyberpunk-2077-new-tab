@@ -11,8 +11,9 @@ namespace CyberJourneys;
 /// </summary>
 public partial class App : Application
 {
-    Window? window;
+    private Window? window;
 
+    /// <inheritdoc/>
     public App()
     {
         InitializeComponent();
@@ -21,6 +22,7 @@ public partial class App : Application
         UnhandledException += (_, e) => Log.Write($"picker: {e.Message}");
     }
 
+    /// <inheritdoc/>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new ProfileWindow();

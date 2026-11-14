@@ -19,13 +19,13 @@ namespace CyberJourneys;
 internal sealed class ProfileWatch : IDisposable
 {
     /// <summary>Edge rewrites a file by replacing it, which is two or three events for one change.</summary>
-    static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(400);
 
-    readonly FileSystemWatcher[] watchers;
+    private readonly FileSystemWatcher[] watchers;
 
-    readonly Timer settle;
+    private readonly Timer settle;
 
-    ProfileWatch(FileSystemWatcher[] watchers, Timer settle)
+    private ProfileWatch(FileSystemWatcher[] watchers, Timer settle)
     {
         this.watchers = watchers;
         this.settle = settle;
@@ -76,7 +76,7 @@ internal sealed class ProfileWatch : IDisposable
     /// Every kind of change is the same word to whoever asked - something moved, look again - so all
     /// four events go to one place, and the watch's own failure goes to the log instead.
     /// </summary>
-    static void Subscribe(FileSystemWatcher watcher, Timer settle)
+    private static void Subscribe(FileSystemWatcher watcher, Timer settle)
     {
         watcher.Created += (_, _) => Restart(settle);
         watcher.Deleted += (_, _) => Restart(settle);
@@ -88,14 +88,14 @@ internal sealed class ProfileWatch : IDisposable
         watcher.EnableRaisingEvents = true;
     }
 
-    static FileSystemWatcher Watch(string filter, NotifyFilters notify, bool isRecursive) => new(EdgePaths.UserDataDirectory, filter)
+    private static FileSystemWatcher Watch(string filter, NotifyFilters notify, bool isRecursive) => new(EdgePaths.UserDataDirectory, filter)
     {
         NotifyFilter = notify,
         IncludeSubdirectories = isRecursive
     };
 
     /// <summary>The burst restarts the clock, so the caller is told once, after it has stopped.</summary>
-    static void Restart(Timer settle) => settle.Change(SettleFor, Timeout.InfiniteTimeSpan);
+    private static void Restart(Timer settle) => settle.Change(SettleFor, Timeout.InfiniteTimeSpan);
 
     public void Dispose()
     {

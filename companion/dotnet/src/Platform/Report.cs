@@ -16,25 +16,27 @@ namespace CyberJourneys;
 internal static class Report
 {
     /// <summary>`AttachConsole`'s way of naming the console of whoever started this process.</summary>
-    const int ParentProcess = -1;
+    private const int ParentProcess = -1;
 
-    static readonly List<string> Lines = [];
+    private static readonly List<string> Lines = [];
 
-    static bool? isConsoleAttached;
+    private static bool? isConsoleAttached;
 
     /// <summary>
     /// Asked once and remembered, and asked late: the native messaging host writes binary answers to
     /// the stdout Edge handed it and must never go looking for a console at all.
     /// </summary>
-    static bool IsConsoleAttached => isConsoleAttached ??= Attach();
+    private static bool IsConsoleAttached => isConsoleAttached ??= Attach();
 
     public static void Line(string text)
     {
         Lines.Add(text);
-        if (IsConsoleAttached)
+        if (!IsConsoleAttached)
         {
-            Console.Out.WriteLine(text);
+            return;
         }
+
+        Console.Out.WriteLine(text);
     }
 
     /// <summary>
@@ -74,7 +76,7 @@ internal static class Report
     /// startup that answer is "nowhere" - so the streams are rebuilt over the handles the attach
     /// just produced, or everything written after it would go into the same nowhere.
     /// </summary>
-    static bool Attach()
+    private static bool Attach()
     {
         if (!Interop.AttachConsole(ParentProcess))
         {

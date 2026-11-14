@@ -25,7 +25,7 @@ internal static class ProfileChoice
     /// </summary>
     public const string FileName = "profile";
 
-    static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, FileName);
+    private static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, FileName);
 
     /// <summary>
     /// The chosen profile directory, or nothing where there is no choice to honour. Unreadable is
@@ -108,7 +108,7 @@ internal static class ProfileChoice
         return chosen;
     }
 
-    static bool Holds(IReadOnlyList<EdgeProfile> profiles, string directory)
+    private static bool Holds(IReadOnlyList<EdgeProfile> profiles, string directory)
     {
         foreach (var profile in profiles)
         {

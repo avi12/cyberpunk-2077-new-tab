@@ -17,15 +17,15 @@ namespace CyberJourneys;
 /// </summary>
 internal static class EdgeProfiles
 {
-    const string ProfileMember = "profile";
+    private const string ProfileMember = "profile";
 
-    const string InfoCacheMember = "info_cache";
+    private const string InfoCacheMember = "info_cache";
 
-    const string NameMember = "name";
+    private const string NameMember = "name";
 
-    const string IsDefaultNameMember = "is_using_default_name";
+    private const string IsDefaultNameMember = "is_using_default_name";
 
-    const string AccountFirstNameMember = "edge_account_first_name";
+    private const string AccountFirstNameMember = "edge_account_first_name";
 
     /// <summary>
     /// Every profile with journeys, in the order Edge files them, each carrying the name its owner
@@ -55,7 +55,7 @@ internal static class EdgeProfiles
     /// unreadable here is no names rather than no profiles: this app has never needed `Local State`
     /// to do its work, and a browser that changed the shape of it should cost a label, not a feature.
     /// </summary>
-    static Dictionary<string, string> ReadNames()
+    private static Dictionary<string, string> ReadNames()
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -95,7 +95,7 @@ internal static class EdgeProfiles
     /// switcher shows the signed-in account's first name instead. Reading the field alone would put
     /// a word in front of somebody that nothing in their browser ever says.
     /// </summary>
-    static string? NameOf(Dictionary<string, string> profile)
+    private static string? NameOf(Dictionary<string, string> profile)
     {
         var name = Json.TextMember(profile, NameMember);
         if (!Json.IsTrueMember(profile, IsDefaultNameMember))

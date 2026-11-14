@@ -36,53 +36,53 @@ internal sealed class Watch : IDisposable
     /// The two words the wire carries, read by `features/companion/watch.ts`: the answer that says
     /// the watch is up, and the member every push after it names the changed family in.
     /// </summary>
-    const string WatchingMember = "watching";
+    private const string WatchingMember = "watching";
 
-    const string ChangedMember = "changed";
+    private const string ChangedMember = "changed";
 
     /// <summary>The word for the app coming back, which the extension answers by opening a fresh watch.</summary>
-    const string StartedMember = "started";
+    private const string StartedMember = "started";
 
     /// <summary>Edge replaces a file rather than editing it, so one write arrives as two or three events.</summary>
-    static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(700);
+    private static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(700);
 
     /// <summary>
     /// What a family being watched is: the directory its file is written in, the names within it
     /// worth waking for, and the one value that says the family actually moved.
     /// </summary>
-    readonly record struct Source(string Kind, string Directory, string Filter, Func<long> Fingerprint);
+    private readonly record struct Source(string Kind, string Directory, string Filter, Func<long> Fingerprint);
 
-    static readonly Stream Output = Console.OpenStandardOutput();
+    private static readonly Stream Output = Console.OpenStandardOutput();
 
     /// <summary>
     /// The port closing, which outlasts any one watch: the same process can watch, lose its app and
     /// wait for it, and stdin has exactly one reader across all of that.
     /// </summary>
-    static readonly ManualResetEventSlim PortClosed = new(false);
+    private static readonly ManualResetEventSlim PortClosed = new(false);
 
-    static int isListeningForClose;
+    private static int isListeningForClose;
 
-    readonly List<FileSystemWatcher> watchers = [];
+    private readonly List<FileSystemWatcher> watchers = [];
 
-    readonly Dictionary<string, long> seen = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> seen = new(StringComparer.Ordinal);
 
-    readonly Source[] sources;
+    private readonly Source[] sources;
 
-    readonly Timer settle;
+    private readonly Timer settle;
 
     /// <summary>
     /// One lock over both writing and checking. File events arrive on whatever thread the runtime
     /// has spare, and two messages interleaved on stdout is not a message - the framing is a length
     /// and then exactly that many bytes.
     /// </summary>
-    readonly object gate = new();
+    private readonly Lock gate = new();
 
     /// <summary>The app being quit, which is the one way a watch ends while the port stays - see `WaitUntilOver`.</summary>
-    readonly ManualResetEventSlim appStopped = new(false);
+    private readonly ManualResetEventSlim appStopped = new(false);
 
-    bool isOver;
+    private bool isOver;
 
-    Watch(Source[] sources)
+    private Watch(Source[] sources)
     {
         this.sources = sources;
         settle = new Timer(_ => Check(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -154,7 +154,7 @@ internal sealed class Watch : IDisposable
     /// Each is waited for on a thread of its own, so neither wait is sitting behind the other: a
     /// read that may never return, and a process that may run all day.
     /// </summary>
-    void WaitUntilOver()
+    private void WaitUntilOver()
     {
         new Thread(EndWhenAppStops)
         {
@@ -165,7 +165,7 @@ internal sealed class Watch : IDisposable
     }
 
     /// <summary>Started once per process, whichever wait gets there first.</summary>
-    static void ListenForClose()
+    private static void ListenForClose()
     {
         if (Interlocked.Exchange(ref isListeningForClose, 1) == 1)
         {
@@ -190,7 +190,7 @@ internal sealed class Watch : IDisposable
     /// moment ago - `Host` asked before this watch was allowed at all - so an unanswered pipe here
     /// is far more likely a busy one than an app that has gone.
     /// </summary>
-    void EndWhenAppStops()
+    private void EndWhenAppStops()
     {
         using var app = Presence.RunningProcess();
         if (app is null)
@@ -216,7 +216,7 @@ internal sealed class Watch : IDisposable
     /// A message on the wire is a message to read, not to act on: the watch takes no requests, and
     /// the only thing worth knowing about stdin is that it ended.
     /// </summary>
-    static void DrainUntilClosed()
+    private static void DrainUntilClosed()
     {
         var input = Console.OpenStandardInput();
         while (NativeMessage.ReadFirst(input) is not null)
@@ -233,7 +233,7 @@ internal sealed class Watch : IDisposable
     /// extension would be answered about - including the one the reader picked in the tray. The two
     /// can settle on different profiles, exactly as two reads can.
     /// </summary>
-    static Source[] Sources(string profile)
+    private static Source[] Sources(string profile)
     {
         List<Source> found = [];
         var journeys = DirectoryHolding(profile, EdgePaths.JourneysDatabasePath);
@@ -266,7 +266,7 @@ internal sealed class Watch : IDisposable
     }
 
     /// <summary>The directory a family's file is in, or nothing where no profile has one yet.</summary>
-    static string DirectoryHolding(string profile, Func<string, string> fileForProfile)
+    private static string DirectoryHolding(string profile, Func<string, string> fileForProfile)
     {
         if (EdgePaths.ResolveProfile(profile, fileForProfile) is not { } candidate)
         {
@@ -280,7 +280,7 @@ internal sealed class Watch : IDisposable
     /// Starts watching, and remembers where each family stands before it does - so the first thing
     /// Edge writes afterwards is a change, and what it had already written is not.
     /// </summary>
-    void Arm()
+    private void Arm()
     {
         foreach (var source in sources)
         {
@@ -295,7 +295,7 @@ internal sealed class Watch : IDisposable
         Log.Write($"watch: holding - {string.Join(", ", Names())}");
     }
 
-    IEnumerable<string> Names()
+    private IEnumerable<string> Names()
     {
         foreach (var source in sources)
         {
@@ -308,7 +308,7 @@ internal sealed class Watch : IDisposable
     /// costs a line in the log and nothing else: the extension still has its own clock, and the next
     /// new tab still reads for itself.
     /// </summary>
-    void Add(string directory, string filter)
+    private void Add(string directory, string filter)
     {
         try
         {
@@ -331,7 +331,7 @@ internal sealed class Watch : IDisposable
     }
 
     /// <summary>The burst restarts the clock, so the check happens once, after Edge has finished writing.</summary>
-    void Restart() => settle.Change(SettleFor, Timeout.InfiniteTimeSpan);
+    private void Restart() => settle.Change(SettleFor, Timeout.InfiniteTimeSpan);
 
     /// <summary>
     /// What changed, if anything. Every family is asked rather than the one whose file woke this,
@@ -341,7 +341,7 @@ internal sealed class Watch : IDisposable
     /// exactly as it was rather than reported as changed. It answers on the next write, and a push
     /// sends the extension into a read that would hit the same lock.
     /// </summary>
-    void Check()
+    private void Check()
     {
         lock (gate)
         {
@@ -381,7 +381,7 @@ internal sealed class Watch : IDisposable
     /// port stays open to say when the app is back; the reason is what the reader is shown when they
     /// next open a tab, and it agrees with this.
     /// </summary>
-    void End(Payload reason)
+    private void End(Payload reason)
     {
         isOver = true;
         Send(reason);
@@ -392,7 +392,7 @@ internal sealed class Watch : IDisposable
     /// A push, framed and marked exactly like an answer - it goes down the same pipe to the same
     /// reader, and a version on one message and not the next is a shape nobody can parse twice.
     /// </summary>
-    static void Send(Payload payload)
+    private static void Send(Payload payload)
     {
         try
         {

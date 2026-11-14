@@ -27,26 +27,27 @@ public sealed partial class ProfileWindow : Window
     /// The height is only where it starts: the window is taken to the height of its list as soon as
     /// there is one, and again every time the list changes. See `WindowChrome.FitToContent`.
     /// </summary>
-    static readonly SizeInt32 WindowSize = new(620, 420);
+    private static readonly SizeInt32 WindowSize = new(620, 420);
 
     /// <summary>Past this the list scrolls, rather than a window opening taller than the screen.</summary>
-    const int MaximumHeightPixels = 900;
+    private const int MaximumHeightPixels = 900;
 
     /// <summary>Segoe Fluent's contact and people glyphs: one profile, and whichever one is in use.</summary>
-    const string OneProfileGlyph = "";
+    private const string OneProfileGlyph = "";
 
-    const string AutomaticGlyph = "";
+    private const string AutomaticGlyph = "";
 
-    readonly DispatcherQueue dispatcher;
+    private readonly DispatcherQueue dispatcher;
 
-    readonly ProfileWatch? watch;
+    private readonly ProfileWatch? watch;
 
     /// <summary>
     /// Raised by the radio buttons as the list is rebuilt, which is the same event a person clicking
     /// one raises. Set while rebuilding so the rebuild does not write a choice nobody made.
     /// </summary>
-    bool isRebuilding;
+    private bool isRebuilding;
 
+    /// <inheritdoc/>
     public ProfileWindow()
     {
         InitializeComponent();
@@ -71,7 +72,7 @@ public sealed partial class ProfileWindow : Window
     /// The whole list, every time, from what is on disk right now. Rebuilding rather than patching is
     /// what keeps the rows and the stored choice from drifting: both come out of the same read.
     /// </summary>
-    void Build()
+    private void Build()
     {
         var profiles = EdgeProfiles.WithJourneys();
         var chosen = ProfileChoice.Settle(profiles);
@@ -96,13 +97,13 @@ public sealed partial class ProfileWindow : Window
     /// shape it will be - which is a window sized to a list that no longer exists. Low priority is
     /// after the layout pass that makes them real.
     /// </summary>
-    void Fit() => dispatcher.TryEnqueue(
+    private void Fit() => dispatcher.TryEnqueue(
         DispatcherQueuePriority.Low,
         () => WindowChrome.FitToContent(this, Root, WindowSize.Width, MaximumHeightPixels)
     );
 
     /// <summary>The automatic row first, then one per profile in the order Edge files them.</summary>
-    void FillList(IReadOnlyList<EdgeProfile> profiles, string chosen)
+    private void FillList(IReadOnlyList<EdgeProfile> profiles, string chosen)
     {
         ProfileList.Children.Add(AutomaticCard(chosen.Length == 0));
         foreach (var profile in profiles)
@@ -116,7 +117,7 @@ public sealed partial class ProfileWindow : Window
     /// it does rather than for being the absence of something, since that is how it behaves - the
     /// profile Edge wrote to last is the one being browsed.
     /// </summary>
-    SettingsCard AutomaticCard(bool isChosen) => Card(
+    private SettingsCard AutomaticCard(bool isChosen) => Card(
         "Whichever profile I used last",
         "Follows Edge as you switch profiles",
         AutomaticGlyph,
@@ -124,7 +125,7 @@ public sealed partial class ProfileWindow : Window
         ProfileChoice.Clear
     );
 
-    SettingsCard ProfileCard(EdgeProfile profile, bool isChosen) => Card(
+    private SettingsCard ProfileCard(EdgeProfile profile, bool isChosen) => Card(
         profile.Name,
         profile.Directory,
         OneProfileGlyph,
@@ -137,7 +138,7 @@ public sealed partial class ProfileWindow : Window
     /// and the control on the right. The whole card is the click target, so the radio is something to
     /// read rather than something to hit.
     /// </summary>
-    SettingsCard Card(string header, string description, string glyph, bool isChosen, Action choose)
+    private SettingsCard Card(string header, string description, string glyph, bool isChosen, Action choose)
     {
         var radio = new RadioButton
         {
@@ -149,10 +150,12 @@ public sealed partial class ProfileWindow : Window
         };
         radio.Checked += (_, _) =>
         {
-            if (!isRebuilding)
+            if (isRebuilding)
             {
-                choose();
+                return;
             }
+
+            choose();
         };
 
         var card = new SettingsCard

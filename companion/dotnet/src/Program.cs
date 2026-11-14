@@ -30,15 +30,15 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Program
 {
-    const string ExtensionIdFlag = "--extension-id";
+    private const string ExtensionIdFlag = "--extension-id";
 
     /// <summary>
     /// Local to the session, so two people signed into the same machine each get their own picker -
     /// they have their own Edge profiles and their own choice to make.
     /// </summary>
-    static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
+    private static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
 
-    static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal)
     {
         [Command.Host] = _ => CyberJourneys.Host.Run(),
         [Command.Install] = RunInstall,
@@ -56,7 +56,7 @@ internal static class Program
     };
 
     [STAThread]
-    static int Main(string[] arguments)
+    private static int Main(string[] arguments)
     {
         var command = CommandFrom(arguments);
 
@@ -83,7 +83,7 @@ internal static class Program
     /// generated entry point the csproj suppresses, which is the only reason it is spelled out here
     /// rather than being a line. It returns when the window closes.
     /// </summary>
-    static int RunProfiles()
+    private static int RunProfiles()
     {
         // One window, however many clicks asked for it. A tray icon takes a double click as two
         // single ones and the second arrives while the first window is still starting, so the guard
@@ -117,7 +117,7 @@ internal static class Program
     /// a message-only window nobody can see - and the host Edge spawns has none either, so whatever
     /// has one is the picker.
     /// </summary>
-    static void FocusOpenPicker()
+    private static void FocusOpenPicker()
     {
         var self = Environment.ProcessId;
         var running = Process.GetProcessesByName(Identity.AppName);
@@ -158,7 +158,7 @@ internal static class Program
     /// it, so a bare launch that meant `status` would run the registered host, which is this same
     /// executable, which would mean `status` again. That loop was measured at 1,871 processes.
     /// </summary>
-    static string CommandFrom(string[] arguments)
+    private static string CommandFrom(string[] arguments)
     {
         if (arguments.Length == 0)
         {
@@ -172,7 +172,7 @@ internal static class Program
         return HostManifest.IsOrigin(arguments[0]) ? Command.Host : arguments[0];
     }
 
-    static int RunOrReport(string command, Func<int> run)
+    private static int RunOrReport(string command, Func<int> run)
     {
         try
         {
@@ -190,7 +190,7 @@ internal static class Program
         }
     }
 
-    static int RunInstall(string[] arguments)
+    private static int RunInstall(string[] arguments)
     {
         var installed = Install.Perform(ExtraExtensionIds(arguments));
         Report.Line($"{Identity.AppName} {Identity.Version} is connected to Edge");
@@ -203,7 +203,7 @@ internal static class Program
         return 0;
     }
 
-    static IEnumerable<string> ExtraExtensionIds(string[] arguments)
+    private static IEnumerable<string> ExtraExtensionIds(string[] arguments)
     {
         for (var i = 0; i < arguments.Length - 1; i++)
         {
@@ -214,7 +214,7 @@ internal static class Program
         }
     }
 
-    static int RunUninstall()
+    private static int RunUninstall()
     {
         Install.Remove();
         Report.Line($"{Identity.AppName} is disconnected from Edge");
@@ -227,7 +227,7 @@ internal static class Program
     /// from the Store, the registered executable belongs to whatever build is installed - so the
     /// running host is asked rather than assumed, and a mismatch is there to be seen.
     /// </summary>
-    static int RunStatus()
+    private static int RunStatus()
     {
         var state = Install.Read();
         var isAppRunning = Presence.IsRunning();
@@ -271,7 +271,7 @@ internal static class Program
     /// this console's pipes and hold them open for as long as it ran, which reads to whoever is
     /// waiting on the command as a `start` that never finishes.
     /// </summary>
-    static int RunStart()
+    private static int RunStart()
     {
         if (Presence.IsRunning())
         {
@@ -292,7 +292,7 @@ internal static class Program
         return 0;
     }
 
-    static int RunStop()
+    private static int RunStop()
     {
         if (!Presence.IsRunning())
         {
@@ -317,7 +317,7 @@ internal static class Program
     }
 
     /// <summary>The app minus the tray icon: what a person runs to keep it alive without one.</summary>
-    static int RunInConsole()
+    private static int RunInConsole()
     {
         var stopped = new ManualResetEventSlim(false);
         if (!Presence.Hold(stopped.Set))
@@ -339,7 +339,7 @@ internal static class Program
     /// UTF-8, and a bare newline: what Edge stored is full of text no code page holds, and this is
     /// output someone is going to pipe into a file or a diff.
     /// </summary>
-    static int Print(Payload payload)
+    private static int Print(Payload payload)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
         Report.Line(payload.ToIndentedJson());

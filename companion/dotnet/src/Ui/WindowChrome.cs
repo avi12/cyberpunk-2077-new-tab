@@ -79,14 +79,14 @@ internal static class WindowChrome
     /// What the window is beyond the panel inside it - the resize border, top and bottom. Asked of
     /// the window rather than assumed, because it is a theme's decision and not ours.
     /// </summary>
-    static double ChromeHeightPixels(Window window)
+    private static double ChromeHeightPixels(Window window)
         => window.AppWindow.Size.Height - window.AppWindow.ClientSize.Height;
 
     /// <summary>
     /// Opened where the eye already is, rather than at whatever cascade position Windows picked. The
     /// work area and not the whole screen, so it never opens under the taskbar.
     /// </summary>
-    static void CenterOnScreen(AppWindow appWindow)
+    private static void CenterOnScreen(AppWindow appWindow)
     {
         var display = DisplayArea.GetFromWindowId(appWindow.Id, DisplayAreaFallback.Nearest);
         if (display is null)

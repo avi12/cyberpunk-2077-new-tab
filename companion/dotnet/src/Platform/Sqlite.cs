@@ -30,7 +30,7 @@ internal static class SqliteInterop
 
     public const int OpenCreate = 0x00000004;
 
-    const string Library = "winsqlite3.dll";
+    private const string Library = "winsqlite3.dll";
 
     [DllImport(Library, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Cdecl)]
     public static extern int Open(byte[] utf8FilePath, out IntPtr database, int flags, IntPtr virtualFileSystem);
@@ -100,7 +100,7 @@ internal static class SqliteInterop
 
 internal sealed class SqliteDatabase : IDisposable
 {
-    IntPtr handle;
+    private IntPtr handle;
 
     public SqliteDatabase(string filePath, int flags)
     {
@@ -149,7 +149,7 @@ internal sealed class SqliteDatabase : IDisposable
 
 internal sealed class SqliteStatement(IntPtr preparedStatement) : IDisposable
 {
-    IntPtr handle = preparedStatement;
+    private IntPtr handle = preparedStatement;
 
     /// <summary>True while there is a row to read out of the columns.</summary>
     public bool Step() => SqliteInterop.Step(handle) == SqliteInterop.Row;

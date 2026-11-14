@@ -15,7 +15,7 @@ namespace CyberJourneys;
 internal static class RegisteredHost
 {
     /// <summary>Long enough for a cold start behind an app execution alias, short enough to never feel stuck.</summary>
-    const int ReplyTimeoutMilliseconds = 5000;
+    private const int ReplyTimeoutMilliseconds = 5000;
 
     /// <summary>The version it reported, or the reason it could not be asked - never both, never neither.</summary>
     public static (string Version, string Error) AskVersion(string registeredManifestPath)
@@ -47,7 +47,7 @@ internal static class RegisteredHost
     }
 
     /// <summary>What Edge would run, read out of the registered manifest rather than recomputed here.</summary>
-    static (string Launcher, string Error) RegisteredLauncher(string manifestPath)
+    private static (string Launcher, string Error) RegisteredLauncher(string manifestPath)
     {
         if (manifestPath.Length == 0)
         {
@@ -83,7 +83,7 @@ internal static class RegisteredHost
     /// build of this app registered one - so whatever the manifest names is started the way its own
     /// kind is started, rather than the way this build happens to write them today.
     /// </summary>
-    static Process? Start(string launcher)
+    private static Process? Start(string launcher)
     {
         var isBatch = launcher.EndsWith(".bat", StringComparison.OrdinalIgnoreCase)
             || launcher.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase);
@@ -114,7 +114,7 @@ internal static class RegisteredHost
     /// read runs on its own thread rather than a task, so a host that says nothing at all is walked
     /// away from instead of waited on.
     /// </summary>
-    static (string Version, string Error) ReadReply(Process host)
+    private static (string Version, string Error) ReadReply(Process host)
     {
         var reply = "";
         var reader = new System.Threading.Thread(() => reply = NativeMessage.ReadFirst(host.StandardOutput.BaseStream) ?? "")
@@ -131,7 +131,7 @@ internal static class RegisteredHost
         return VersionFrom(reply);
     }
 
-    static (string Version, string Error) VersionFrom(string reply)
+    private static (string Version, string Error) VersionFrom(string reply)
     {
         if (reply.Length == 0)
         {

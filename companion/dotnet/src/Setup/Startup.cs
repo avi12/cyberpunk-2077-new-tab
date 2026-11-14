@@ -18,10 +18,10 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Startup
 {
-    const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>What the entry is called in Task Manager's startup list, so it reads as the app.</summary>
-    static string ValueName => Identity.DisplayName;
+    private static string ValueName => Identity.DisplayName;
 
     /// <summary>
     /// Whether the login entry is Windows' to keep rather than this app's. Packaged it is, and the
@@ -65,5 +65,5 @@ internal static class Startup
         return IsEnabled;
     }
 
-    static string StartCommand() => $"\"{Environment.ProcessPath ?? ""}\" {Command.Tray}";
+    private static string StartCommand() => $"\"{Environment.ProcessPath ?? ""}\" {Command.Tray}";
 }
