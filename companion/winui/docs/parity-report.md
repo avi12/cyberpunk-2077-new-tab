@@ -1,5 +1,7 @@
 # Parity report: C# companion against the Node port
 
+The report of the last run of the parity script, which was removed with `companion/dotnet`; it stays as the record
+
 Run with `node --disable-warning=ExperimentalWarning scripts/parity/run.ts`; it builds two identical sandboxes (copies of Avi's real `Default` Journeys database and tips cache, a second profile `Profile 1` with a newer mtime, a `Local State` with `profile.info_cache`), points `LOCALAPPDATA` at each, runs both implementations on the same inputs and diffs stdout bytes, exit code, stderr and the new lines of `Cyber Journeys\companion.log` (timestamp stripped)
 
 Result: 21 cases, 21 PASS (after the fix below; before it, `read` and `read-tips` were DIFF)

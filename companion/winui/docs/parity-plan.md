@@ -1,5 +1,7 @@
 # Parity plan: Cyber Journeys on winui-svelte replaces the C# companion
 
+The plan the port was built from; `companion/dotnet` and the parity script were removed once the port was accepted, git history before the removal holds them
+
 Goal: the Node + winui-svelte app does exactly what `companion/dotnet` does, so a
 Store user who updates sees and gets the same behaviour; the C# build stays in
 `companion/dotnet` as the fallback until a real machine confirms parity

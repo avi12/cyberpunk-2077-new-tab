@@ -181,4 +181,3 @@ The app is `winui/`, a Node app on winui-svelte; its own contributor rules are i
 | `winui/scripts/` | The build, the MSIX, the standalone release and `parity/run.ts` |
 | `winui/docs/` | The packaging notes, the standalone variant, the parity plan, report and matrix |
 | `packaging/` | What the extension checkout calls: `pnpm journeys` and `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |
-| `dotnet/` | The C# build this app replaced, kept as the fallback until the real-machine checklist in [winui/docs/packaging.md](winui/docs/packaging.md) is ticked; the parity matrix is `winui/docs/parity-matrix.md` |

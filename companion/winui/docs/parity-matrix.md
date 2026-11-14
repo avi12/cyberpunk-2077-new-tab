@@ -1,5 +1,7 @@
 # Parity matrix: C# companion (`dotnet/`) against the winui-svelte app (`winui/`)
 
+The C# app was removed after this matrix was accepted; it lists what it did
+
 Every user-visible feature and behaviour of the C# app, with the state in the port
 
 - Covered: same behaviour, with the evidence named
