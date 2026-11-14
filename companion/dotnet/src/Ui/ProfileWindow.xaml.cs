@@ -47,6 +47,7 @@ public sealed partial class ProfileWindow : Window
     /// </summary>
     private bool isRebuilding;
 
+    /// <summary>Builds the window from its markup and fills the profile list.</summary>
     public ProfileWindow()
     {
         InitializeComponent();
