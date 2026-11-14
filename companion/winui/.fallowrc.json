@@ -6,6 +6,7 @@
     "scripts/build-app.ts",
     "scripts/package-msix.ts",
     "scripts/release-standalone.ts",
+    "scripts/stage-checkout.ts",
     "infra/gcp/server/main.ts",
     "test/**/*.test.ts",
     "eslint.config.js",
