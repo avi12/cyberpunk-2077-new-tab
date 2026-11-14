@@ -1,0 +1,12 @@
+{
+  "diagnostics": {
+    "CA1031": {
+      "severity": "none",
+      "reason": "every catch of Exception sits at a boundary where the host, the tray or the installer must survive a failure of Edge's profile files, the file system or the shell, and each one logs or deliberately ignores it"
+    },
+    "RCS1075": {
+      "severity": "none",
+      "reason": "the two empty catch clauses are best-effort cleanup (the log writer cannot log its own failure, and a folder still in use is not this run's business), each with its reason beside it"
+    }
+  }
+}

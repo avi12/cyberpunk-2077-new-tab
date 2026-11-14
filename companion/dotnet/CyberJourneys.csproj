@@ -50,28 +50,6 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
-    <!--
-      The lint gate, such as it is: the .NET analysers at their recommended set, plus the code style
-      in `.editorconfig` checked at build rather than only in an editor. `dotnet build` is then the
-      whole of "did I break a convention", with nothing extra to install and no second tool to keep
-      in step.
-
-      Warnings and not errors, deliberately. A half-written function with an unused using in it
-      should still run - the gate is there to be read before a commit, not to stop the loop.
-    -->
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>Recommended</AnalysisMode>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!--
-      Only here because "remove the unused using" refuses to run on a build without it. Nothing reads
-      the XML it produces, and the missing-doc-comment warning it brings with it is switched off: the
-      comments in here are for whoever opens the file, not for a generated reference nobody asked for.
-    -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- The window procedure is a function pointer, which is the one thing here that needs it. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>CyberJourneys</RootNamespace>
