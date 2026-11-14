@@ -7,6 +7,10 @@
     "RCS1075": {
       "severity": "none",
       "reason": "the two empty catch clauses are best-effort cleanup (the log writer cannot log its own failure, and a folder still in use is not this run's business), each with its reason beside it"
+    },
+    "CA1515": {
+      "severity": "none",
+      "reason": "the XAML compiler makes the window and the app class public, so they cannot be internal"
     }
   }
 }

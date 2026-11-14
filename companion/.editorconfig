@@ -16,14 +16,31 @@ trim_trailing_whitespace = false
 indent_size = 2
 
 [*.cs]
+indent_style = space
+indent_size = 2
+tab_width = 2
+max_line_length = 100
+csharp_new_line_before_open_brace = none
+csharp_new_line_before_else = false
+csharp_new_line_before_catch = false
+csharp_new_line_before_finally = false
+csharp_preserve_single_line_blocks = false
+csharp_space_after_comma = true
+csharp_space_before_comma = false
+csharp_space_after_dot = false
+csharp_space_before_dot = false
+csharp_space_after_semicolon_in_for_statement = true
+csharp_space_before_semicolon_in_for_statement = false
+csharp_space_between_method_call_name_and_opening_parenthesis = false
+csharp_space_between_method_declaration_name_and_open_parenthesis = false
+csharp_space_between_square_brackets = false
+csharp_space_before_open_square_brackets = false
+csharp_indent_case_contents_when_block = false
+csharp_preferred_modifier_order = public,protected,internal,private,new,abstract,virtual,override,sealed,static,readonly,extern,unsafe,volatile,async:warning
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_using_directive_placement = outside_namespace:warning
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
-csharp_new_line_before_open_brace = all
-csharp_new_line_before_else = true
-csharp_new_line_before_catch = true
-csharp_new_line_before_finally = true
 csharp_new_line_before_members_in_object_initializers = true
 csharp_new_line_before_members_in_anonymous_types = true
 csharp_new_line_between_query_expression_clauses = true
@@ -32,7 +49,6 @@ csharp_indent_switch_labels = true
 csharp_indent_labels = one_less_than_current
 csharp_indent_block_contents = true
 csharp_indent_braces = false
-csharp_indent_case_contents_when_block = true
 csharp_space_after_cast = false
 csharp_space_after_keywords_in_control_flow_statements = true
 csharp_space_between_parentheses = false
@@ -44,7 +60,6 @@ csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
 csharp_space_between_method_call_parameter_list_parentheses = false
 csharp_space_between_method_call_empty_parameter_list_parentheses = false
 csharp_preserve_single_line_statements = false
-csharp_preserve_single_line_blocks = true
 csharp_prefer_braces = true:warning
 csharp_style_var_when_type_is_apparent = true:warning
 csharp_style_var_for_built_in_types = true:silent
@@ -86,7 +101,7 @@ dotnet_style_predefined_type_for_locals_parameters_members = true:warning
 dotnet_style_predefined_type_for_member_access = true:warning
 
 # Types, members and namespaces are PascalCase, the language's own case
-dotnet_naming_symbols.types_are_pascal.applicable_kinds = namespace, class, struct, enum, delegate, event, method, property
+dotnet_naming_symbols.types_are_pascal.applicable_kinds = namespace, class, struct, enum, delegate, event, method, property, local_function
 dotnet_naming_symbols.types_are_pascal.applicable_accessibilities = *
 dotnet_naming_style.pascal.capitalization = pascal_case
 dotnet_naming_rule.types_are_pascal.symbols = types_are_pascal
@@ -106,15 +121,14 @@ dotnet_naming_style.t_prefixed.required_prefix = T
 dotnet_naming_rule.type_parameters_are_t_prefixed.symbols = type_parameters_are_t_prefixed
 dotnet_naming_rule.type_parameters_are_t_prefixed.style = t_prefixed
 dotnet_naming_rule.type_parameters_are_t_prefixed.severity = warning
-# A constant is PascalCase: CONSTANT_CASE is the only shouting in a language where PascalCase is the convention
-dotnet_naming_symbols.constants_are_pascal.applicable_kinds = field
-dotnet_naming_symbols.constants_are_pascal.applicable_accessibilities = *
-dotnet_naming_symbols.constants_are_pascal.required_modifiers = const
-dotnet_naming_style.pascal_constant.capitalization = pascal_case
-dotnet_naming_rule.constants_are_pascal.symbols = constants_are_pascal
-dotnet_naming_rule.constants_are_pascal.style = pascal_constant
-dotnet_naming_rule.constants_are_pascal.severity = warning
-# A static readonly field is a constant that needed a constructor to build, so it is named like one
+# A field other callers can see is PascalCase, like a property
+dotnet_naming_symbols.visible_fields_are_pascal.applicable_kinds = field
+dotnet_naming_symbols.visible_fields_are_pascal.applicable_accessibilities = public, protected, protected_internal
+dotnet_naming_style.pascal.capitalization = pascal_case
+dotnet_naming_rule.visible_fields_are_pascal.symbols = visible_fields_are_pascal
+dotnet_naming_rule.visible_fields_are_pascal.style = pascal
+dotnet_naming_rule.visible_fields_are_pascal.severity = warning
+# A static readonly field is built by a constructor, so it is a value, not a constant; it is PascalCase
 dotnet_naming_symbols.static_readonly_are_pascal.applicable_kinds = field
 dotnet_naming_symbols.static_readonly_are_pascal.applicable_accessibilities = *
 dotnet_naming_symbols.static_readonly_are_pascal.required_modifiers = static, readonly
@@ -122,13 +136,22 @@ dotnet_naming_style.pascal_static.capitalization = pascal_case
 dotnet_naming_rule.static_readonly_are_pascal.symbols = static_readonly_are_pascal
 dotnet_naming_rule.static_readonly_are_pascal.style = pascal_static
 dotnet_naming_rule.static_readonly_are_pascal.severity = warning
-# Fields, locals and parameters are camelCase with no underscore or s_ prefix
-dotnet_naming_symbols.everything_else_is_camel.applicable_kinds = field, local, parameter, local_function
+# Private and internal fields, locals and parameters are camelCase with no underscore or s_ prefix
+dotnet_naming_symbols.everything_else_is_camel.applicable_kinds = field, local, parameter
 dotnet_naming_symbols.everything_else_is_camel.applicable_accessibilities = *
 dotnet_naming_style.camel.capitalization = camel_case
 dotnet_naming_rule.everything_else_is_camel.symbols = everything_else_is_camel
 dotnet_naming_rule.everything_else_is_camel.style = camel
 dotnet_naming_rule.everything_else_is_camel.severity = warning
+# A constant is CONSTANT_CASE, the house rule and Google's
+dotnet_naming_symbols.constants_are_screaming_snake.applicable_kinds = field, local
+dotnet_naming_symbols.constants_are_screaming_snake.applicable_accessibilities = *
+dotnet_naming_symbols.constants_are_screaming_snake.required_modifiers = const
+dotnet_naming_style.screaming_snake_case.capitalization = all_upper
+dotnet_naming_style.screaming_snake_case.word_separator = _
+dotnet_naming_rule.constants_are_screaming_snake.symbols = constants_are_screaming_snake
+dotnet_naming_rule.constants_are_screaming_snake.style = screaming_snake_case
+dotnet_naming_rule.constants_are_screaming_snake.severity = warning
 
 # SonarAnalyzer.CSharp is referenced for S107, S109, S134, S1135 only; its other rules overlap the IDE, CA, Roslynator and Meziantou rules, which stay the owner of each rule
 dotnet_diagnostic.S100.severity = none
@@ -675,6 +698,16 @@ dotnet_diagnostic.MA0004.severity = none
 dotnet_diagnostic.MA0006.severity = none
 # MA0051: CA1502 owns the size limit by cyclomatic complexity; a line count punishes a long switch or a table that is no harder to read
 dotnet_diagnostic.MA0051.severity = none
+# CA1515: the XAML compiler makes the window and the app class public, so they cannot be internal
+dotnet_diagnostic.CA1515.severity = none
+# CA1707: CONSTANT_CASE is the house constant style and needs underscores; IDE1006 checks the case of every name
+dotnet_diagnostic.CA1707.severity = none
+# MA0011: CA1305 owns the missing IFormatProvider rule
+dotnet_diagnostic.MA0011.severity = none
+# MA0046: Action and Action<T> events are the house shape for in-process notifications; sender and event args belong to events a framework raises
+dotnet_diagnostic.MA0046.severity = none
+# MA0016: it targets a library surface; a concrete array or list in an application type is a choice, not an API leak, and WinUI forces those types public
+dotnet_diagnostic.MA0016.severity = none
 # RCS1075: the two empty catch clauses are best-effort cleanup (the log writer cannot log its own failure, and a folder still in use is not this run's business), each with its reason beside it
 dotnet_diagnostic.RCS1075.severity = none
 
