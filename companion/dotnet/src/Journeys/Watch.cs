@@ -35,12 +35,12 @@ internal sealed class Watch : IDisposable {
   /// The two words the wire carries, read by `features/companion/watch.ts`: the answer that says
   /// the watch is up, and the member every push after it names the changed family in.
   /// </summary>
-  private const string WatchingMember = "watching";
+  private const string WATCHING_MEMBER = "watching";
 
-  private const string ChangedMember = "changed";
+  private const string CHANGED_MEMBER = "changed";
 
   /// <summary>The word for the app coming back, which the extension answers by opening a fresh watch.</summary>
-  private const string StartedMember = "started";
+  private const string STARTED_MEMBER = "started";
 
   /// <summary>Edge replaces a file rather than editing it, so one write arrives as two or three events.</summary>
   private static readonly TimeSpan SettleFor = TimeSpan.FromMilliseconds(700);
@@ -95,7 +95,7 @@ internal sealed class Watch : IDisposable {
   /// covers that case, and the file appearing is found by the next read either way.
   /// </summary>
   public static Payload Ready(string profile) => Sources(profile).Length > 0
-      ? Payload.Success().AddBoolean(WatchingMember, true)
+      ? Payload.Success().AddBoolean(WATCHING_MEMBER, true)
       : Payload.NothingToRead("No Edge profile on this machine has anything to watch yet");
 
   /// <summary>
@@ -133,7 +133,7 @@ internal sealed class Watch : IDisposable {
     }
 
     Log.Write("watch: the app started");
-    Send(Payload.Success().AddBoolean(StartedMember, true));
+    Send(Payload.Success().AddBoolean(STARTED_MEMBER, true));
 
     return 0;
   }
@@ -220,13 +220,13 @@ internal sealed class Watch : IDisposable {
     var journeys = DirectoryHolding(profile, EdgePaths.JourneysDatabasePath);
     if (journeys.Length > 0) {
       found.Add(new Source(
-          RequestKind.Journeys,
+          RequestKind.JOURNEYS,
           journeys,
           // The write-ahead log as well as the database, and this is the whole reason for the
           // wildcard: measured here, a snapshot Edge wrote this morning is in the log while the
           // database file itself was last touched a day earlier. Watching the database alone is
           // watching the one file a journeys write does not reach.
-          EdgePaths.JourneysDatabaseFileName + "*",
+          EdgePaths.JOURNEYS_DATABASE_FILE_NAME + "*",
           () => Journeys.NewestSnapshotTime(profile)
       ));
     }
@@ -234,9 +234,9 @@ internal sealed class Watch : IDisposable {
     var tips = DirectoryHolding(profile, EdgePaths.CopilotTipsPath);
     if (tips.Length > 0) {
       found.Add(new Source(
-          RequestKind.Tips,
+          RequestKind.TIPS,
           tips,
-          EdgePaths.CopilotTipsFileName,
+          EdgePaths.COPILOT_TIPS_FILE_NAME,
           () => Tips.CachedAt(profile)
       ));
     }
@@ -266,7 +266,7 @@ internal sealed class Watch : IDisposable {
     // The reader picking a different profile in the tray is a change of everything at once: the
     // stored row is about browsing they are no longer asking about. It is one small file next to
     // the log, so it costs a third watch and is worth one.
-    Add(Identity.AppDataDirectory, ProfileChoice.FileName);
+    Add(Identity.AppDataDirectory, ProfileChoice.FILE_NAME);
     Log.Write($"watch: holding - {string.Join(", ", Names())}");
   }
 
@@ -333,7 +333,7 @@ internal sealed class Watch : IDisposable {
 
         seen[source.Kind] = now;
         Log.Write($"watch: {source.Kind} changed - {now}");
-        Send(Payload.Success().AddText(ChangedMember, source.Kind));
+        Send(Payload.Success().AddText(CHANGED_MEMBER, source.Kind));
       }
     }
   }

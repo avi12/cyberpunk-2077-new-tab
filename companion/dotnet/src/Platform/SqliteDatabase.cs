@@ -12,7 +12,7 @@ internal sealed class SqliteDatabase : IDisposable {
         flags,
         IntPtr.Zero
     );
-    if (opened == SqliteInterop.Ok) {
+    if (opened == SqliteInterop.OK) {
       return;
     }
 
@@ -25,7 +25,7 @@ internal sealed class SqliteDatabase : IDisposable {
   public SqliteStatement Prepare(string sql) {
     var utf8Sql = SqliteInterop.ToNullTerminatedUtf8(sql);
     var prepared = SqliteInterop.Prepare(handle, utf8Sql, utf8Sql.Length, out var statement, out _);
-    if (prepared == SqliteInterop.Ok) {
+    if (prepared == SqliteInterop.OK) {
       return new SqliteStatement(statement);
     }
 

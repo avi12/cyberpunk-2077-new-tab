@@ -45,11 +45,11 @@ internal sealed class ProfileWatch : IDisposable {
       {
                 // Journeys turned on or off, anywhere under the root: the filename is the filter, so
                 // the rest of what a browser writes never reaches this process.
-                Watch(EdgePaths.JourneysDatabaseFileName, NotifyFilters.FileName, true),
+                Watch(EdgePaths.JOURNEYS_DATABASE_FILE_NAME, NotifyFilters.FileName, true),
                 // A profile created or deleted.
                 Watch("*", NotifyFilters.DirectoryName, false),
                 // A profile renamed.
-                Watch(EdgePaths.LocalStateFileName, NotifyFilters.LastWrite, false)
+                Watch(EdgePaths.LOCAL_STATE_FILE_NAME, NotifyFilters.LastWrite, false)
             };
 
       foreach (var watcher in createdWatchers) {

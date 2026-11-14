@@ -24,7 +24,7 @@ internal static class Install {
   /// as its first argument and answers, so there is no launcher script between Edge and the app
   /// the way there was when the host was a script needing an interpreter named in front of it.
   /// </summary>
-  public static string ManifestPath => Path.Combine(Identity.HostDirectory, Identity.HostName + ".json");
+  public static string ManifestPath => Path.Combine(Identity.HostDirectory, Identity.HOST_NAME + ".json");
 
   /// <summary>
   /// Inside the package, or a copy the package made of itself to run from - both are the packaged
@@ -33,7 +33,7 @@ internal static class Install {
   /// from.
   /// </summary>
   public static bool IsPackaged =>
-      ExecutablePath.Contains(Runtime.PackagedAppsSegment, StringComparison.OrdinalIgnoreCase)
+      ExecutablePath.Contains(Runtime.PACKAGED_APPS_SEGMENT, StringComparison.OrdinalIgnoreCase)
       || ExecutablePath.StartsWith(Runtime.VersionsDirectory, StringComparison.OrdinalIgnoreCase);
 
   /// <summary>
@@ -51,7 +51,7 @@ internal static class Install {
     extensionIds.AddRange(extraExtensionIds);
 
     Directory.CreateDirectory(Identity.HostDirectory);
-    var hostEntry = IsPackaged ? Identity.AliasPath(Identity.HostAlias) : ExecutablePath;
+    var hostEntry = IsPackaged ? Identity.AliasPath(Identity.HOST_ALIAS) : ExecutablePath;
     HostManifest.Write(ManifestPath, extensionIds, hostEntry);
     using var key = Registry.CurrentUser.CreateSubKey(EdgePaths.NativeMessagingSubKey);
     key.SetValue("", ManifestPath, RegistryValueKind.String);

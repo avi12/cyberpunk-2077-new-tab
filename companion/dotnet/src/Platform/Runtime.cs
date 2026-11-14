@@ -23,16 +23,16 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Runtime {
   /// <summary>Old versions are only in the way, and only once nothing is running from them.</summary>
-  private const string AppFolder = "app";
+  private const string APP_FOLDER = "app";
 
   /// <summary>
   /// The directory Windows installs packages into, as it appears inside a path. Two files ask "did
   /// this come out of a package" and they used to spell it separately - the same string, in two
   /// answers that have to agree, which is how they come not to.
   /// </summary>
-  public const string PackagedAppsSegment = @"\WindowsApps";
+  public const string PACKAGED_APPS_SEGMENT = @"\WindowsApps";
 
-  public static string VersionsDirectory => Path.Combine(Identity.AppDataDirectory, AppFolder);
+  public static string VersionsDirectory => Path.Combine(Identity.AppDataDirectory, APP_FOLDER);
 
   /// <summary>
   /// Whether this process is the one Windows started out of the package, which is the only one that
@@ -41,7 +41,7 @@ internal static class Runtime {
   /// itself, and that copy to the next, without end.
   /// </summary>
   public static bool IsInsidePackage =>
-      Identity.ExecutablePath.Contains(PackagedAppsSegment, StringComparison.OrdinalIgnoreCase);
+      Identity.ExecutablePath.Contains(PACKAGED_APPS_SEGMENT, StringComparison.OrdinalIgnoreCase);
 
   private static string CopyDirectory => Path.Combine(VersionsDirectory, Identity.Version);
 
@@ -76,7 +76,7 @@ internal static class Runtime {
     }
 
     Log.Write($"handing the tray over to {copyPath}");
-    Shell.Start(copyPath, Command.Tray);
+    Shell.Start(copyPath, Command.TRAY);
 
     RemoveOtherVersions();
 
@@ -150,7 +150,7 @@ internal static class Runtime {
     }
 
     Log.Write($"a newer build is installed - handing back to {Identity.HostAliasPath}");
-    Shell.Start(Identity.HostAliasPath, Command.Tray);
+    Shell.Start(Identity.HostAliasPath, Command.TRAY);
   }
 
   /// <summary>

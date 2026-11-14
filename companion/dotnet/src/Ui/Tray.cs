@@ -20,20 +20,20 @@ namespace CyberJourneys;
 /// through a static field pointing at itself.
 /// </summary>
 internal static class Tray {
-  private const int ApplicationIconResource = 32512;
-  private const string WindowClassName = "CyberJourneysTray";
+  private const int APPLICATION_ICON_RESOURCE = 32512;
+  private const string WINDOW_CLASS_NAME = "CyberJourneysTray";
 
   /// <summary>Where Windows keeps the switch for a package's startup task, which is not this app's to hold.</summary>
-  private const string WindowsStartupSettings = "ms-settings:startupapps";
+  private const string WINDOWS_STARTUP_SETTINGS = "ms-settings:startupapps";
 
   /// <summary>The message the shell sends this window when the icon is clicked.</summary>
-  private const uint TrayCallback = Interop.WmApp + 1;
+  private const uint TRAY_CALLBACK = Interop.WmApp + 1;
 
   /// <summary>Posted to the window when the stop arrives on the presence thread instead of the mouse.</summary>
-  private const uint QuitRequest = Interop.WmApp + 2;
+  private const uint QUIT_REQUEST = Interop.WmApp + 2;
 
   /// <summary>Posted when the update check, which runs on a timer's thread, has found a newer build.</summary>
-  private const uint UpdateFound = Interop.WmApp + 3;
+  private const uint UPDATE_FOUND = Interop.WmApp + 3;
 
   /// <summary>
   /// How often the package is asked whether it has been updated underneath this app. A browser
@@ -48,17 +48,17 @@ internal static class Tray {
   /// </summary>
   private static readonly TimeSpan FirstUpdateCheckAfter = TimeSpan.FromMinutes(2);
 
-  private const uint IconId = 1;
+  private const uint ICON_ID = 1;
 
   private static class Item {
-    public const nuint Status = 1;
-    public const nuint Reconnect = 2;
-    public const nuint Logs = 3;
-    public const nuint Startup = 4;
-    public const nuint Author = 5;
-    public const nuint Quit = 6;
-    public const nuint Version = 7;
-    public const nuint Profiles = 8;
+    public const nuint STATUS = 1;
+    public const nuint RECONNECT = 2;
+    public const nuint LOGS = 3;
+    public const nuint STARTUP = 4;
+    public const nuint AUTHOR = 5;
+    public const nuint QUIT = 6;
+    public const nuint VERSION = 7;
+    public const nuint PROFILES = 8;
   }
 
   /// <summary>Registered by name, so the shell can tell this app to put its icon back.</summary>
@@ -164,20 +164,20 @@ internal static class Tray {
   /// A stop arrives on the presence thread, and a window belongs to the thread that made it - so
   /// the quit is posted back to that thread rather than done where the news happened to arrive.
   /// </summary>
-  private static void RequestQuit() => Interop.PostMessageW(window, QuitRequest, 0, 0);
+  private static void RequestQuit() => Interop.PostMessageW(window, QUIT_REQUEST, 0, 0);
 
   private static unsafe nint CreateHiddenWindow() {
     var instance = Interop.GetModuleHandleW(null);
     var windowClass = new Interop.WindowClass {
       lpfnWndProc = (nint)(delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint>)&WindowProcedure,
       hInstance = instance,
-      lpszClassName = WindowClassName
+      lpszClassName = WINDOW_CLASS_NAME
     };
     Interop.RegisterClassW(ref windowClass);
 
     // Never shown, and never given a size: it is an address for messages, not a window anybody
     // is meant to find.
-    return Interop.CreateWindowExW(0, WindowClassName, null, 0, 0, 0, 0, 0, 0, 0, instance, 0);
+    return Interop.CreateWindowExW(0, WINDOW_CLASS_NAME, null, 0, 0, 0, 0, 0, 0, 0, instance, 0);
   }
 
   [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -189,26 +189,26 @@ internal static class Tray {
       return 0;
     }
 
-    if (message is QuitRequest or Interop.WmClose) {
-      Quit();
+    if (message is QUIT_REQUEST or Interop.WmClose) {
+      QUIT();
 
       return 0;
     }
 
-    if (message == UpdateFound) {
+    if (message == UPDATE_FOUND) {
       // Started, not awaited: what it starts is the launcher, and the launcher stops this.
       Runtime.TakeOverFromPackage();
 
       return 0;
     }
 
-    if (message == TrayCallback && IsMenuGesture((uint)lParam)) {
+    if (message == TRAY_CALLBACK && IsMenuGesture((uint)lParam)) {
       ShowMenu();
 
       return 0;
     }
 
-    if (message == TrayCallback && IsOpenGesture((uint)lParam)) {
+    if (message == TRAY_CALLBACK && IsOpenGesture((uint)lParam)) {
       OpenProfiles();
 
       return 0;
@@ -246,19 +246,19 @@ internal static class Tray {
     MenuTheme.Follow();
     var menu = Interop.CreatePopupMenu();
     // Asked for when somebody is about to read the answer, rather than on a clock nobody watches.
-    Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.Status, StatusLine());
+    Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.STATUS, StatusLine());
     Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
-    Interop.AppendMenuW(menu, Interop.MfString, Item.Reconnect, "Reconnect to Edge");
+    Interop.AppendMenuW(menu, Interop.MfString, Item.RECONNECT, "RECONNECT to Edge");
     AppendProfilesItem(menu);
-    Interop.AppendMenuW(menu, Interop.MfString, Item.Logs, "Open logs");
+    Interop.AppendMenuW(menu, Interop.MfString, Item.LOGS, "Open logs");
     AppendStartupItem(menu);
     Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
     // Grey, like the status above it: both are the menu answering a question rather than offering
     // an action, and there is nothing for a press on either of them to do.
-    Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.Version, $"Version: {Identity.Version}");
-    Interop.AppendMenuW(menu, Interop.MfString, Item.Author, "Author: Avi");
+    Interop.AppendMenuW(menu, Interop.MfString | Interop.MfGrayed, Item.VERSION, $"VERSION: {Identity.Version}");
+    Interop.AppendMenuW(menu, Interop.MfString, Item.AUTHOR, "AUTHOR: Avi");
     Interop.AppendMenuW(menu, Interop.MfSeparator, 0, null);
-    Interop.AppendMenuW(menu, Interop.MfString, Item.Quit, "Quit");
+    Interop.AppendMenuW(menu, Interop.MfString, Item.QUIT, "QUIT");
 
     // The menu is dismissed by clicking away from it, and only a foreground window's menu is -
     // without this it would sit there after the reader had moved on.
@@ -286,7 +286,7 @@ internal static class Tray {
   /// </summary>
   private static void AppendStartupItem(nint menu) {
     if (Startup.IsManagedByWindows) {
-      Interop.AppendMenuW(menu, Interop.MfString, Item.Startup, "Start with Windows…");
+      Interop.AppendMenuW(menu, Interop.MfString, Item.STARTUP, "Start with Windows…");
 
       return;
     }
@@ -294,7 +294,7 @@ internal static class Tray {
     Interop.AppendMenuW(
         menu,
         Interop.MfString | (isStartingWithWindows ? Interop.MfChecked : 0),
-        Item.Startup,
+        Item.STARTUP,
         "Start with Windows"
     );
   }
@@ -310,7 +310,7 @@ internal static class Tray {
   /// </summary>
   private static void AppendProfilesItem(nint menu) {
     if (IsProfileChoiceOffered) {
-      Interop.AppendMenuW(menu, Interop.MfString, Item.Profiles, "Open");
+      Interop.AppendMenuW(menu, Interop.MfString, Item.PROFILES, "Open");
 
       return;
     }
@@ -318,7 +318,7 @@ internal static class Tray {
     Interop.AppendMenuW(
         menu,
         Interop.MfString | Interop.MfGrayed,
-        Item.Profiles,
+        Item.PROFILES,
         "Open - only one Edge profile has Copilot Journeys"
     );
   }
@@ -346,39 +346,39 @@ internal static class Tray {
       return;
     }
 
-    Shell.Start(Identity.ExecutablePath, Command.Profiles);
+    Shell.Start(Identity.ExecutablePath, Command.PROFILES);
   }
 
   private static void Act(nuint item) {
     switch (item) {
-      case Item.Reconnect:
-        Reconnect();
+      case Item.RECONNECT:
+        RECONNECT();
 
         break;
-      case Item.Profiles:
+      case Item.PROFILES:
         OpenProfiles();
 
         break;
-      case Item.Logs:
+      case Item.LOGS:
         OpenLogs();
 
         break;
-      case Item.Startup:
+      case Item.STARTUP:
         ToggleStartup();
 
         break;
-      case Item.Author:
-        Shell.Open(Identity.AuthorUrl);
+      case Item.AUTHOR:
+        Shell.Open(Identity.AUTHOR_URL);
 
         break;
-      case Item.Quit:
-        Quit();
+      case Item.QUIT:
+        QUIT();
 
         break;
     }
   }
 
-  private static void Quit() {
+  private static void QUIT() {
     updateTimer?.Dispose();
     profileWatch?.Dispose();
     Presence.Release();
@@ -412,7 +412,7 @@ internal static class Tray {
       return;
     }
 
-    Interop.PostMessageW(window, UpdateFound, 0, 0);
+    Interop.PostMessageW(window, UPDATE_FOUND, 0, 0);
   }
 
   /// <summary>
@@ -424,7 +424,7 @@ internal static class Tray {
   /// The same work the package's reconnect entry point does, and for the same reason: an update
   /// moves the app, and the executable Edge was pointed at no longer points anywhere.
   /// </summary>
-  private static void Reconnect() => Announce(
+  private static void RECONNECT() => Announce(
       Install.TryPerform(),
       "reconnected to Edge",
       "Reconnected to Edge",
@@ -433,7 +433,7 @@ internal static class Tray {
 
   private static void ToggleStartup() {
     if (Startup.IsManagedByWindows) {
-      Shell.Open(WindowsStartupSettings);
+      Shell.Open(WINDOWS_STARTUP_SETTINGS);
 
       return;
     }
@@ -470,7 +470,7 @@ internal static class Tray {
     // The name the app was bought under, not the one it is typed as - and the version has a menu
     // row of its own now, so the tip is only ever asked "what is this icon".
     data.szTip = Identity.DisplayName;
-    data.uCallbackMessage = TrayCallback;
+    data.uCallbackMessage = TRAY_CALLBACK;
     Interop.Shell_NotifyIconW(Interop.NimAdd, ref data);
   }
 
@@ -489,7 +489,7 @@ internal static class Tray {
   private static Interop.NotifyIconData IconData(uint flags) => new() {
     cbSize = Marshal.SizeOf<Interop.NotifyIconData>(),
     hWnd = window,
-    uID = IconId,
+    uID = ICON_ID,
     uFlags = flags,
     szTip = "",
     szInfo = "",
@@ -504,6 +504,6 @@ internal static class Tray {
   private static nint LoadIcon() {
     var extracted = Interop.ExtractIconW(Interop.GetModuleHandleW(null), Identity.ExecutablePath, 0);
 
-    return extracted is 0 or 1 ? Interop.LoadIconW(0, ApplicationIconResource) : extracted;
+    return extracted is 0 or 1 ? Interop.LoadIconW(0, APPLICATION_ICON_RESOURCE) : extracted;
   }
 }

@@ -14,7 +14,7 @@ namespace CyberJourneys;
 /// dragged to.
 /// </summary>
 internal static class WindowChrome {
-  private const int CenterDivisor = 2;
+  private const int CENTER_DIVISOR = 2;
 
   /// <summary>
   /// Acrylic rather than Mica. Mica tints a window against the desktop and reads as solid, which is
@@ -90,8 +90,8 @@ internal static class WindowChrome {
 
     var area = display.WorkArea;
     appWindow.Move(new PointInt32(
-        area.X + ((area.Width - appWindow.Size.Width) / CenterDivisor),
-        area.Y + ((area.Height - appWindow.Size.Height) / CenterDivisor)
+        area.X + ((area.Width - appWindow.Size.Width) / CENTER_DIVISOR),
+        area.Y + ((area.Height - appWindow.Size.Height) / CENTER_DIVISOR)
     ));
   }
 }

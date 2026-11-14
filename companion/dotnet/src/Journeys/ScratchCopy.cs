@@ -23,9 +23,9 @@ internal sealed class ScratchCopy : IDisposable {
   /// most stealer-shaped thing this app does, and a new random directory under `%TEMP%` every time
   /// is the least allowable shape it could have had.
   /// </summary>
-  private const string ScratchFolder = "snapshot";
+  private const string SCRATCH_FOLDER = "snapshot";
 
-  private const string LeaseFileName = "reading";
+  private const string LEASE_FILE_NAME = "reading";
 
   private readonly FileStream lease;
 
@@ -34,12 +34,12 @@ internal sealed class ScratchCopy : IDisposable {
   }
 
   public ScratchCopy() {
-    var root = Path.Combine(Identity.AppDataDirectory, ScratchFolder);
+    var root = Path.Combine(Identity.AppDataDirectory, SCRATCH_FOLDER);
     RemoveAbandonedCopies(root);
     DirectoryPath = Path.Combine(root, Path.GetRandomFileName());
     Directory.CreateDirectory(DirectoryPath);
     lease = new FileStream(
-        Path.Combine(DirectoryPath, LeaseFileName),
+        Path.Combine(DirectoryPath, LEASE_FILE_NAME),
         FileMode.CreateNew,
         FileAccess.Write,
         FileShare.None
@@ -70,7 +70,7 @@ internal sealed class ScratchCopy : IDisposable {
   /// made right now - the only two answers, and the second is the one worth leaving alone.
   /// </summary>
   private static bool IsAbandoned(string directory) {
-    var leasePath = Path.Combine(directory, LeaseFileName);
+    var leasePath = Path.Combine(directory, LEASE_FILE_NAME);
     if (!File.Exists(leasePath)) {
       return false;
     }

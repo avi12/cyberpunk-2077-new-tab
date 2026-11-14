@@ -14,7 +14,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Licence {
   /// <summary>What `status` prints, so which build this is never has to be guessed from behaviour.</summary>
-  public const bool IsChecked = false;
+  public const bool IS_CHECKED = false;
 
   public static Payload Mark(Payload answer) => answer;
 }

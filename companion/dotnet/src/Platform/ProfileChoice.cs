@@ -22,9 +22,9 @@ internal static class ProfileChoice {
   /// the watch that notices the reader picking a different profile while the extension is
   /// listening.
   /// </summary>
-  public const string FileName = "profile";
+  public const string FILE_NAME = "profile";
 
-  private static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, FileName);
+  private static readonly string FilePath = Path.Combine(Identity.AppDataDirectory, FILE_NAME);
 
   /// <summary>
   /// The chosen profile directory, or nothing where there is no choice to honour. Unreadable is

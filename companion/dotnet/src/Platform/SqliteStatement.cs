@@ -6,7 +6,7 @@ internal sealed class SqliteStatement(IntPtr preparedStatement) : IDisposable {
   private IntPtr handle = preparedStatement;
 
   /// <summary>True while there is a row to read out of the columns.</summary>
-  public bool Step() => SqliteInterop.Step(handle) == SqliteInterop.Row;
+  public bool Step() => SqliteInterop.Step(handle) == SqliteInterop.ROW;
 
   /// <summary>
   /// A signed 64-bit column, read as one. Edge's snapshot time is a filetime in microseconds,

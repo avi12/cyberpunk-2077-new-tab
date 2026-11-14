@@ -17,7 +17,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class HostManifest {
   /// <summary>The member naming the executable Edge spawns, which is the only one ever read back.</summary>
-  private const string HostEntryMember = "path";
+  private const string HOST_ENTRY_MEMBER = "path";
 
   /// <summary>
   /// How Chromium spells an extension, on both sides of one handshake: it is the prefix written
@@ -25,21 +25,21 @@ internal static class HostManifest {
   /// Spelled apart, a change to either half reaches Edge as an executable that does not recognise
   /// the argument it was given - which fails as an unknown command, pointing nowhere near here.
   /// </summary>
-  public const string OriginPrefix = "chrome-extension://";
+  public const string ORIGIN_PREFIX = "chrome-extension://";
 
   /// <summary>Whether an argument is Edge naming the extension that called, rather than a word.</summary>
-  public static bool IsOrigin(string argument) => argument.StartsWith(OriginPrefix, StringComparison.Ordinal);
+  public static bool IsOrigin(string argument) => argument.StartsWith(ORIGIN_PREFIX, StringComparison.Ordinal);
 
   public static void Write(string filePath, IEnumerable<string> extensionIds, string hostEntry) {
     var origins = new List<string>();
     foreach (var extensionId in extensionIds) {
-      origins.Add(Json.Quote($"{OriginPrefix}{extensionId}/"));
+      origins.Add(Json.Quote($"{ORIGIN_PREFIX}{extensionId}/"));
     }
 
     var document = Json.Object([
-        Json.Member("name", Json.Quote(Identity.HostName)),
-            Json.Member("description", Json.Quote(Identity.HostDescription)),
-            Json.Member(HostEntryMember, Json.Quote(hostEntry)),
+        Json.Member("name", Json.Quote(Identity.HOST_NAME)),
+            Json.Member("description", Json.Quote(Identity.HOST_DESCRIPTION)),
+            Json.Member(HOST_ENTRY_MEMBER, Json.Quote(hostEntry)),
             Json.Member("type", Json.Quote("stdio")),
             Json.Member("allowed_origins", $"[{string.Join(",", origins)}]")
     ]);
@@ -58,7 +58,7 @@ internal static class HostManifest {
     }
 
     try {
-      return Json.TextMember(Json.ReadRootObject(File.ReadAllText(filePath)), HostEntryMember) ?? "";
+      return Json.TextMember(Json.ReadRootObject(File.ReadAllText(filePath)), HOST_ENTRY_MEMBER) ?? "";
     } catch (Exception) {
       return "";
     }

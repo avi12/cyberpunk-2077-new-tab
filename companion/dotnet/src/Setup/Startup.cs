@@ -17,7 +17,7 @@ namespace CyberJourneys;
 /// Nothing is written here unless the reader asks for it - a missing value is the whole of "off".
 /// </summary>
 internal static class Startup {
-  private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+  private const string RUN_SUB_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
   /// <summary>What the entry is called in Task Manager's startup list, so it reads as the app.</summary>
   private static string ValueName => Identity.DisplayName;
@@ -30,7 +30,7 @@ internal static class Startup {
 
   public static bool IsEnabled {
     get {
-      using var key = Registry.CurrentUser.OpenSubKey(RunSubKey);
+      using var key = Registry.CurrentUser.OpenSubKey(RUN_SUB_KEY);
 
       return key?.GetValue(ValueName) is string;
     }
@@ -47,7 +47,7 @@ internal static class Startup {
       return IsEnabled;
     }
 
-    using var key = Registry.CurrentUser.CreateSubKey(RunSubKey);
+    using var key = Registry.CurrentUser.CreateSubKey(RUN_SUB_KEY);
     if (!isEnabled) {
       key.DeleteValue(ValueName, throwOnMissingValue: false);
 
@@ -59,5 +59,5 @@ internal static class Startup {
     return IsEnabled;
   }
 
-  private static string StartCommand() => $"\"{Environment.ProcessPath ?? ""}\" {Command.Tray}";
+  private static string StartCommand() => $"\"{Environment.ProcessPath ?? ""}\" {Command.TRAY}";
 }

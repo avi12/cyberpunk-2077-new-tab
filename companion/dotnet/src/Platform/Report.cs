@@ -15,7 +15,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Report {
   /// <summary>`AttachConsole`'s way of naming the console of whoever started this process.</summary>
-  private const int ParentProcess = -1;
+  private const int PARENT_PROCESS = -1;
 
   private static readonly List<string> Lines = [];
 
@@ -70,7 +70,7 @@ internal static class Report {
   /// just produced, or everything written after it would go into the same nowhere.
   /// </summary>
   private static bool Attach() {
-    if (!Interop.AttachConsole(ParentProcess)) {
+    if (!Interop.AttachConsole(PARENT_PROCESS)) {
       return false;
     }
 

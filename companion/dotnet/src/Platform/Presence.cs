@@ -22,32 +22,32 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Presence {
   /// <summary>Derived from the host name, so the app is never called two different things.</summary>
-  private const string PipeName = Identity.HostName + ".presence";
+  private const string PIPE_NAME = Identity.HOST_NAME + ".presence";
 
   /// <summary>A pipe that exists answers in about a millisecond, so a wait this long has already failed.</summary>
-  private const int AnswerTimeoutMilliseconds = 500;
+  private const int ANSWER_TIMEOUT_MILLISECONDS = 500;
 
   /// <summary>Long enough for a cold start to claim the pipe or a tray to let go of it, short enough to never feel stuck.</summary>
-  private const int SettleTimeoutMilliseconds = 5000;
+  private const int SETTLE_TIMEOUT_MILLISECONDS = 5000;
 
-  private const int SettlePollMilliseconds = 100;
+  private const int SETTLE_POLL_MILLISECONDS = 100;
 
-  internal const string StopRequest = "stop";
-  internal const string StopAcknowledged = "stopping";
+  internal const string STOP_REQUEST = "stop";
+  internal const string STOP_ACKNOWLEDGED = "stopping";
 
   /// <summary>
   /// The other thing worth asking a live app: which build it is. A package handing the tray over to
   /// a copy of itself has to know whether the one already running is the build it was going to
   /// start, and the pipe is already the one thing that can answer for a running process.
   /// </summary>
-  internal const string VersionRequest = "version";
+  internal const string VERSION_REQUEST = "version";
 
   /// <summary>
   /// And the third: which process is holding it. A watch has to end when the app does, and a
   /// process is the one thing that can be waited on - so the answer arrives the moment the app
   /// quits rather than whenever something else happens to ask.
   /// </summary>
-  internal const string ProcessIdRequest = "pid";
+  internal const string PROCESS_ID_REQUEST = "pid";
 
   /// <summary>
   /// The app arriving, as something a host can sleep on. A pipe that does not exist yet can only be
@@ -55,10 +55,10 @@ internal static class Presence {
   /// host left listening for it hears the start as it happens. Local to the session, like the pipe's
   /// owner is.
   /// </summary>
-  private static readonly string StartedEventName = $@"Local\{Identity.HostName}.started";
+  private static readonly string StartedEventName = $@"Local\{Identity.HOST_NAME}.started";
 
   /// <summary>A request is one short word; anything longer is not one and is read as a probe.</summary>
-  private const int RequestBufferBytes = 64;
+  private const int REQUEST_BUFFER_BYTES = 64;
 
   private static readonly UTF8Encoding Wire = new(false);
 
@@ -68,8 +68,8 @@ internal static class Presence {
   /// </summary>
   public static bool IsRunning() {
     try {
-      using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut);
-      client.Connect(AnswerTimeoutMilliseconds);
+      using var client = new NamedPipeClientStream(".", PIPE_NAME, PipeDirection.InOut);
+      client.Connect(ANSWER_TIMEOUT_MILLISECONDS);
 
       return true;
     } catch (Exception) {
@@ -84,13 +84,13 @@ internal static class Presence {
   /// own. False when the deadline passes with it still the other way.
   /// </summary>
   public static bool WaitUntilRunning(bool isRunning) {
-    var deadline = DateTime.UtcNow.AddMilliseconds(SettleTimeoutMilliseconds);
+    var deadline = DateTime.UtcNow.AddMilliseconds(SETTLE_TIMEOUT_MILLISECONDS);
     while (DateTime.UtcNow < deadline) {
       if (IsRunning() == isRunning) {
         return true;
       }
 
-      Thread.Sleep(SettlePollMilliseconds);
+      Thread.Sleep(SETTLE_POLL_MILLISECONDS);
     }
 
     return false;
@@ -103,7 +103,7 @@ internal static class Presence {
   /// </summary>
   public static bool RequestStop() {
     try {
-      return Ask(StopRequest) == StopAcknowledged;
+      return Ask(STOP_REQUEST) == STOP_ACKNOWLEDGED;
     } catch (Exception) {
       return false;
     }
@@ -126,14 +126,14 @@ internal static class Presence {
   /// The version of the app that holds the pipe, or nothing at all when nothing holds it - which
   /// reads as "no version running" rather than as a failure, because that is what it is.
   /// </summary>
-  public static string RunningVersion() => Ask(VersionRequest);
+  public static string RunningVersion() => Ask(VERSION_REQUEST);
 
   /// <summary>
   /// The process holding presence, or nothing at all when nothing answers - which reads as "no app
   /// to wait on" rather than as a failure. The handle is the caller's to dispose.
   /// </summary>
   public static Process? RunningProcess() {
-    if (!int.TryParse(Ask(ProcessIdRequest), NumberStyles.None, CultureInfo.InvariantCulture, out var processId)) {
+    if (!int.TryParse(Ask(PROCESS_ID_REQUEST), NumberStyles.None, CultureInfo.InvariantCulture, out var processId)) {
       return null;
     }
 
@@ -148,8 +148,8 @@ internal static class Presence {
   /// <summary>One question, one connection, one answer, and nothing to say for every way of failing.</summary>
   private static string Ask(string request) {
     try {
-      using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut);
-      client.Connect(AnswerTimeoutMilliseconds);
+      using var client = new NamedPipeClientStream(".", PIPE_NAME, PipeDirection.InOut);
+      client.Connect(ANSWER_TIMEOUT_MILLISECONDS);
       WriteWord(client, request);
 
       return ReadWord(client);
@@ -169,7 +169,7 @@ internal static class Presence {
   public static bool Hold(Action onStopRequested) {
     try {
       server = new NamedPipeServerStream(
-          PipeName,
+          PIPE_NAME,
           PipeDirection.InOut,
           maxNumberOfServerInstances: 1,
           PipeTransmissionMode.Byte,
@@ -267,25 +267,25 @@ internal static class Presence {
 
   private static void Serve() {
     var request = ReadWord(server!);
-    if (request == VersionRequest) {
+    if (request == VERSION_REQUEST) {
       WriteWord(server!, Identity.Version);
 
       return;
     }
 
-    if (request == ProcessIdRequest) {
+    if (request == PROCESS_ID_REQUEST) {
       WriteWord(server!, Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
 
       return;
     }
 
-    if (request != StopRequest) {
+    if (request != STOP_REQUEST) {
       return;
     }
 
     // Acknowledged first and quit second, or an app that exits on the spot takes the answer with
     // it and the asker is left believing the stop failed.
-    WriteWord(server!, StopAcknowledged);
+    WriteWord(server!, STOP_ACKNOWLEDGED);
     server!.WaitForPipeDrain();
     stopRequested?.Invoke();
   }
@@ -295,7 +295,7 @@ internal static class Presence {
   /// here as an empty word - the only thing worth reading off a connection is a stop request.
   /// </summary>
   private static string ReadWord(PipeStream pipe) {
-    var buffer = new byte[RequestBufferBytes];
+    var buffer = new byte[REQUEST_BUFFER_BYTES];
     var read = pipe.Read(buffer, 0, buffer.Length);
 
     return read <= 0 ? "" : Wire.GetString(buffer, 0, read);

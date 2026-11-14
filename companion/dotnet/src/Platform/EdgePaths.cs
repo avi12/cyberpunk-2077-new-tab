@@ -19,7 +19,7 @@ internal static class EdgePaths {
       "Microsoft",
       "Edge",
       "NativeMessagingHosts",
-      Identity.HostName
+      Identity.HOST_NAME
   );
 
   /// <summary>
@@ -28,28 +28,28 @@ internal static class EdgePaths {
   /// the path built below, the watch that notices it appearing, and the copy the reader is made
   /// from - whose write-ahead log SQLite finds by this name and no other.
   /// </summary>
-  public const string JourneysDatabaseFileName = "EdgeJourneys.db";
+  public const string JOURNEYS_DATABASE_FILE_NAME = "EdgeJourneys.db";
 
   /// <summary>Edge writes the tips response it fetched to this file verbatim, unencrypted.</summary>
-  public const string CopilotTipsFileName = "CopilotTipsCache.json";
+  public const string COPILOT_TIPS_FILE_NAME = "CopilotTipsCache.json";
 
   /// <summary>Everything Edge records about its profiles that is not inside one of them.</summary>
-  public const string LocalStateFileName = "Local State";
+  public const string LOCAL_STATE_FILE_NAME = "Local State";
 
-  private const string DefaultProfileDirectory = "Default";
+  private const string DEFAULT_PROFILE_DIRECTORY = "Default";
 
-  private const string NumberedProfilePrefix = "Profile ";
+  private const string NUMBERED_PROFILE_PREFIX = "Profile ";
 
   /// <summary>Edge's user-data root, the directory holding one folder per browser profile.</summary>
   public static string UserDataDirectory => Path.Combine(Identity.LocalAppData, "Microsoft", "Edge", "User Data");
 
   public static string JourneysDatabasePath(string profile)
-      => Path.Combine(UserDataDirectory, profile, "EdgeJourneys", JourneysDatabaseFileName);
+      => Path.Combine(UserDataDirectory, profile, "EdgeJourneys", JOURNEYS_DATABASE_FILE_NAME);
 
   public static string CopilotTipsPath(string profile)
-      => Path.Combine(UserDataDirectory, profile, "Copilot Tips", CopilotTipsFileName);
+      => Path.Combine(UserDataDirectory, profile, "Copilot Tips", COPILOT_TIPS_FILE_NAME);
 
-  public static string LocalStatePath => Path.Combine(UserDataDirectory, LocalStateFileName);
+  public static string LocalStatePath => Path.Combine(UserDataDirectory, LOCAL_STATE_FILE_NAME);
 
   /// <summary>
   /// An extension cannot tell which Edge profile it is running under, so the profile is settled
@@ -117,16 +117,16 @@ internal static class EdgePaths {
   /// simple would carry the whole engine into a binary that has no other use for one.
   /// </summary>
   private static bool IsProfileDirectory(string name) {
-    if (name == DefaultProfileDirectory) {
+    if (name == DEFAULT_PROFILE_DIRECTORY) {
       return true;
     }
 
-    if (!name.StartsWith(NumberedProfilePrefix, StringComparison.Ordinal)
-        || name.Length == NumberedProfilePrefix.Length) {
+    if (!name.StartsWith(NUMBERED_PROFILE_PREFIX, StringComparison.Ordinal)
+        || name.Length == NUMBERED_PROFILE_PREFIX.Length) {
       return false;
     }
 
-    for (var i = NumberedProfilePrefix.Length; i < name.Length; i++) {
+    for (var i = NUMBERED_PROFILE_PREFIX.Length; i < name.Length; i++) {
       if (!char.IsAsciiDigit(name[i])) {
         return false;
       }

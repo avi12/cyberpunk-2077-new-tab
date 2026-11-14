@@ -29,28 +29,28 @@ namespace CyberJourneys;
 /// the extension, which is loaded from a different key and so has a different id.
 /// </summary>
 internal static class Program {
-  private const string ExtensionIdFlag = "--extension-id";
+  private const string EXTENSION_ID_FLAG = "--extension-id";
 
   /// <summary>
   /// Local to the session, so two people signed into the same machine each get their own picker -
   /// they have their own Edge profiles and their own choice to make.
   /// </summary>
-  private static readonly string PickerMutexName = $@"Local\{Identity.HostName}.picker";
+  private static readonly string PickerMutexName = $@"Local\{Identity.HOST_NAME}.picker";
 
   private static readonly Dictionary<string, Func<string[], int>> Commands = new(StringComparer.Ordinal) {
-    [Command.Host] = _ => CyberJourneys.Host.Run(),
-    [Command.Install] = RunInstall,
-    [Command.Uninstall] = _ => RunUninstall(),
-    [Command.Status] = _ => RunStatus(),
-    [Command.Start] = _ => RunStart(),
-    [Command.Stop] = _ => RunStop(),
+    [Command.HOST] = _ => CyberJourneys.Host.Run(),
+    [Command.INSTALL] = RunInstall,
+    [Command.UNINSTALL] = _ => RunUninstall(),
+    [Command.STATUS] = _ => RunStatus(),
+    [Command.START] = _ => RunStart(),
+    [Command.STOP] = _ => RunStop(),
     // Started out of the package, this is the launcher: it hands the tray over to a copy
     // outside, so nothing an update needs to replace is ever held open. See `Runtime`.
-    [Command.Tray] = _ => Runtime.IsInsidePackage ? Runtime.HandOver() : Tray.Run(),
-    [Command.Run] = _ => RunInConsole(),
-    [Command.Read] = _ => Print(Journeys.Read("")),
-    [Command.ReadTips] = _ => Print(Tips.Read("")),
-    [Command.Profiles] = _ => RunProfiles()
+    [Command.TRAY] = _ => Runtime.IsInsidePackage ? Runtime.HandOver() : Tray.Run(),
+    [Command.RUN] = _ => RunInConsole(),
+    [Command.READ] = _ => Print(Journeys.Read("")),
+    [Command.READ_TIPS] = _ => Print(Tips.Read("")),
+    [Command.PROFILES] = _ => RunProfiles()
   };
 
   [STAThread]
@@ -146,14 +146,14 @@ internal static class Program {
   /// </summary>
   private static string CommandFrom(string[] arguments) {
     if (arguments.Length == 0) {
-      return Command.Tray;
+      return Command.TRAY;
     }
 
     // Chromium spawns a host with the calling extension's origin as its first argument, and
     // reading that as "be a host" is what lets Edge be pointed straight at this executable with
     // no launcher script in between to add the word. The shape of an origin is the manifest's to
     // know, since it is the manifest that told Edge which ones may call.
-    return HostManifest.IsOrigin(arguments[0]) ? Command.Host : arguments[0];
+    return HostManifest.IsOrigin(arguments[0]) ? Command.HOST : arguments[0];
   }
 
   private static int RunOrReport(string command, Func<int> run) {
@@ -184,7 +184,7 @@ internal static class Program {
 
   private static IEnumerable<string> ExtraExtensionIds(string[] arguments) {
     for (var i = 0; i < arguments.Length - 1; i++) {
-      if (arguments[i] == ExtensionIdFlag) {
+      if (arguments[i] == EXTENSION_ID_FLAG) {
         yield return arguments[i + 1];
       }
     }
@@ -216,17 +216,17 @@ internal static class Program {
     Report.Line($"  packaged    : {(state.IsPackaged ? "yes" : "no")}");
     Report.Line($"  extension id: {state.ExtensionId}");
     Report.Line($"  this build  : {Identity.Version}");
-    Report.Line($"  licence     : {(Licence.IsChecked ? "checked against the Store" : "not checked - free build")}");
+    Report.Line($"  licence     : {(Licence.IS_CHECKED ? "checked against the Store" : "not checked - free build")}");
     Report.Line($"  running host: {(version.Length > 0 ? version : $"not reached - {error}")}");
 
     if (!state.IsInstalled) {
-      Report.Line($"run \"{Identity.AppName} {Command.Install}\" to connect it");
+      Report.Line($"run \"{Identity.AppName} {Command.INSTALL}\" to connect it");
 
       return 0;
     }
 
     if (!isAppRunning) {
-      Report.Line($"run \"{Identity.AppName} {Command.Start}\" to start it - Edge is told no until then");
+      Report.Line($"run \"{Identity.AppName} {Command.START}\" to start it - Edge is told no until then");
     }
 
     if (version.Length > 0 && version != Identity.Version) {
@@ -249,7 +249,7 @@ internal static class Program {
       return 0;
     }
 
-    Shell.Start(Identity.ExecutablePath, Command.Tray);
+    Shell.Start(Identity.ExecutablePath, Command.TRAY);
 
     if (!Presence.WaitUntilRunning(true)) {
       throw new InvalidOperationException($"{Identity.AppName} was started but never answered");
@@ -289,7 +289,7 @@ internal static class Program {
       return 0;
     }
 
-    Report.Line($"{Identity.AppName} {Identity.Version} is running - \"{Identity.AppName} {Command.Stop}\" ends it");
+    Report.Line($"{Identity.AppName} {Identity.Version} is running - \"{Identity.AppName} {Command.STOP}\" ends it");
     stopped.Wait();
     Presence.Release();
     Report.Line($"{Identity.AppName} has stopped");

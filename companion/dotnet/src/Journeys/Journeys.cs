@@ -10,15 +10,15 @@ namespace CyberJourneys;
 /// </summary>
 internal static class Journeys {
   /// <summary>Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch.</summary>
-  private const long FiletimeUnixOffsetMilliseconds = 11_644_473_600_000;
+  private const long FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000;
 
-  private const long MicrosecondsPerMillisecond = 1000;
+  private const long MICROSECONDS_PER_MILLISECOND = 1000;
 
-  private const string NewestSnapshotQuery =
+  private const string NEWEST_SNAPSHOT_QUERY =
       "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
   /// <summary>A copied database is recovered from its log before it reads, and recovery is a write.</summary>
-  private const int OpenCopy = SqliteInterop.OpenReadWrite | SqliteInterop.OpenCreate;
+  private const int OPEN_COPY = SqliteInterop.OPEN_READ_WRITE | SqliteInterop.OPEN_CREATE;
 
   /// <summary>The write-ahead log and shared-memory sidecars; only the database itself is required.</summary>
   private static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm"];
@@ -65,8 +65,8 @@ internal static class Journeys {
     }
 
     try {
-      using var database = new SqliteDatabase(candidate.FilePath, SqliteInterop.OpenReadOnly);
-      using var statement = database.Prepare(NewestSnapshotQuery);
+      using var database = new SqliteDatabase(candidate.FilePath, SqliteInterop.OPEN_READ_ONLY);
+      using var statement = database.Prepare(NEWEST_SNAPSHOT_QUERY);
 
       return statement.Step() ? statement.ReadInteger(0) : 0;
     } catch (Exception) {
@@ -88,7 +88,7 @@ internal static class Journeys {
   /// Edge costs.
   /// </summary>
   private static (Snapshot? Snapshot, string Error) ReadNewestSnapshot(string databasePath) {
-    if (TryRead(databasePath, SqliteInterop.OpenReadOnly, out var live, out var liveError)) {
+    if (TryRead(databasePath, SqliteInterop.OPEN_READ_ONLY, out var live, out var liveError)) {
       return (live, "");
     }
 
@@ -109,7 +109,7 @@ internal static class Journeys {
     try {
       using var scratch = new ScratchCopy();
       var copyPath = CopyDatabase(databasePath, scratch.DirectoryPath);
-      if (TryRead(copyPath, OpenCopy, out var copied, out var copyError)) {
+      if (TryRead(copyPath, OPEN_COPY, out var copied, out var copyError)) {
         return (copied, "");
       }
 
@@ -129,13 +129,13 @@ internal static class Journeys {
     error = "";
     try {
       using var database = new SqliteDatabase(databasePath, flags);
-      using var statement = database.Prepare(NewestSnapshotQuery);
+      using var statement = database.Prepare(NEWEST_SNAPSHOT_QUERY);
       if (!statement.Step()) {
         return true;
       }
 
       var snapshotMilliseconds =
-          statement.ReadInteger(0) / MicrosecondsPerMillisecond - FiletimeUnixOffsetMilliseconds;
+          statement.ReadInteger(0) / MICROSECONDS_PER_MILLISECOND - FILETIME_UNIX_OFFSET_MILLISECONDS;
       var stored = Json.ReadRootObject(statement.ReadText(1));
       snapshot = new Snapshot(Json.RawArrayMember(stored, "journeys"), IsoTime(snapshotMilliseconds));
 

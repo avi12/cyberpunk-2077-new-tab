@@ -18,11 +18,11 @@ internal static class Host {
   /// A request naming nothing is asking for journeys, because for a while that was all there was
   /// to ask for - an extension older than this app must keep working against it.
   /// </summary>
-  private const string DefaultKind = RequestKind.Journeys;
+  private const string DEFAULT_KIND = RequestKind.JOURNEYS;
 
   public static int Run() {
     var request = ReadRequest();
-    var kind = Json.TextMember(request, "kind") ?? DefaultKind;
+    var kind = Json.TextMember(request, "kind") ?? DEFAULT_KIND;
     var profile = Json.TextMember(request, "profile") ?? "";
     var answer = AnswerFor(kind, profile);
 
@@ -38,7 +38,7 @@ internal static class Host {
     // Every other request is over once it has been answered. A watch is answered first and then
     // kept: that answer only says the watch is up, or that the app is off and will be waited
     // for, and what the extension opened the port for is everything said after it.
-    if (kind != RequestKind.Watch) {
+    if (kind != RequestKind.WATCH) {
       return 0;
     }
 
@@ -74,7 +74,7 @@ internal static class Host {
     // The version is answered whether or not the app is running: `status` asks for it to report
     // which build Edge would spawn, and that is worth knowing about an app that is switched off
     // too.
-    if (kind == RequestKind.Version) {
+    if (kind == RequestKind.VERSION) {
       return Payload.Success();
     }
 
@@ -85,7 +85,7 @@ internal static class Host {
     // Whether there is anything to watch is the same question as whether there is anything to
     // read, so it is answered in the same shapes - and a refusal here is a port the extension
     // lets go of rather than a process that sits watching a machine with nothing on it.
-    if (kind == RequestKind.Watch) {
+    if (kind == RequestKind.WATCH) {
       return Watch.Ready(profile);
     }
 
@@ -94,7 +94,7 @@ internal static class Host {
 
   private static Payload ReadOrRefuse(string kind, string profile) {
     try {
-      return kind == RequestKind.Journeys ? Journeys.Read(profile) : Tips.Read(profile);
+      return kind == RequestKind.JOURNEYS ? Journeys.Read(profile) : Tips.Read(profile);
     } catch (Exception error) {
       return Payload.Refusal(error.Message);
     }

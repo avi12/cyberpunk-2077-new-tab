@@ -16,15 +16,15 @@ namespace CyberJourneys;
 /// a person picks from and the list the reader is answered out of cannot come apart.
 /// </summary>
 internal static class EdgeProfiles {
-  private const string ProfileMember = "profile";
+  private const string PROFILE_MEMBER = "profile";
 
-  private const string InfoCacheMember = "info_cache";
+  private const string INFO_CACHE_MEMBER = "info_cache";
 
-  private const string NameMember = "name";
+  private const string NAME_MEMBER = "name";
 
-  private const string IsDefaultNameMember = "is_using_default_name";
+  private const string IS_DEFAULT_NAME_MEMBER = "is_using_default_name";
 
-  private const string AccountFirstNameMember = "edge_account_first_name";
+  private const string ACCOUNT_FIRST_NAME_MEMBER = "edge_account_first_name";
 
   /// <summary>
   /// Every profile with journeys, in the order Edge files them, each carrying the name its owner
@@ -61,7 +61,7 @@ internal static class EdgeProfiles {
       }
 
       var root = Json.ReadRootObject(File.ReadAllText(EdgePaths.LocalStatePath));
-      var cache = Json.ObjectMember(Json.ObjectMember(root, ProfileMember), InfoCacheMember);
+      var cache = Json.ObjectMember(Json.ObjectMember(root, PROFILE_MEMBER), INFO_CACHE_MEMBER);
       foreach (var (directory, raw) in cache) {
         var name = NameOf(Json.ReadRootObject(raw));
         if (string.IsNullOrWhiteSpace(name)) {
@@ -86,12 +86,12 @@ internal static class EdgeProfiles {
   /// a word in front of somebody that nothing in their browser ever says.
   /// </summary>
   private static string? NameOf(Dictionary<string, string> profile) {
-    var name = Json.TextMember(profile, NameMember);
-    if (!Json.IsTrueMember(profile, IsDefaultNameMember)) {
+    var name = Json.TextMember(profile, NAME_MEMBER);
+    if (!Json.IsTrueMember(profile, IS_DEFAULT_NAME_MEMBER)) {
       return name;
     }
 
-    var accountName = Json.TextMember(profile, AccountFirstNameMember);
+    var accountName = Json.TextMember(profile, ACCOUNT_FIRST_NAME_MEMBER);
 
     return string.IsNullOrWhiteSpace(accountName) ? name : accountName;
   }

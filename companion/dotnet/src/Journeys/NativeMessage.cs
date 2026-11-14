@@ -13,17 +13,17 @@ namespace CyberJourneys;
 /// than being spelled out again by whoever is talking.
 /// </summary>
 internal static class NativeMessage {
-  private const int LengthPrefixBytes = 4;
+  private const int LENGTH_PREFIX_BYTES = 4;
 
   /// <summary>
   /// A length no real message reaches. Chromium caps what it sends far below this; the cap is here
   /// so a stray byte on the wire cannot ask for a gigabyte of memory.
   /// </summary>
-  private const int MaximumMessageBytes = 64 * 1024 * 1024;
+  private const int MAXIMUM_MESSAGE_BYTES = 64 * 1024 * 1024;
 
   public static void Write(Stream output, string json) {
     var body = Encoding.UTF8.GetBytes(json);
-    output.Write(LittleEndianLength(body.Length), 0, LengthPrefixBytes);
+    output.Write(LittleEndianLength(body.Length), 0, LENGTH_PREFIX_BYTES);
     output.Write(body, 0, body.Length);
     output.Flush();
   }
@@ -34,13 +34,13 @@ internal static class NativeMessage {
   /// rather than waited out.
   /// </summary>
   public static string? ReadFirst(Stream input) {
-    var header = ReadExactly(input, LengthPrefixBytes);
+    var header = ReadExactly(input, LENGTH_PREFIX_BYTES);
     if (header is null) {
       return null;
     }
 
     var length = header[0] | (header[1] << 8) | (header[2] << 16) | (header[3] << 24);
-    if (length is < 0 or > MaximumMessageBytes) {
+    if (length is < 0 or > MAXIMUM_MESSAGE_BYTES) {
       return null;
     }
 
@@ -50,7 +50,7 @@ internal static class NativeMessage {
   }
 
   private static byte[] LittleEndianLength(int length) {
-    var bytes = new byte[LengthPrefixBytes];
+    var bytes = new byte[LENGTH_PREFIX_BYTES];
     BinaryPrimitives.WriteInt32LittleEndian(bytes, length);
 
     return bytes;

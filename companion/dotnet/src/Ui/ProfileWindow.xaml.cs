@@ -29,12 +29,12 @@ public sealed partial class ProfileWindow : Window {
   private static readonly SizeInt32 WindowSize = new(620, 420);
 
   /// <summary>Past this the list scrolls, rather than a window opening taller than the screen.</summary>
-  private const int MaximumHeightPixels = 900;
+  private const int MAXIMUM_HEIGHT_PIXELS = 900;
 
   /// <summary>Segoe Fluent's contact and people glyphs: one profile, and whichever one is in use.</summary>
-  private const string OneProfileGlyph = "";
+  private const string ONE_PROFILE_GLYPH = "";
 
-  private const string AutomaticGlyph = "";
+  private const string AUTOMATIC_GLYPH = "";
 
   private readonly DispatcherQueue dispatcher;
 
@@ -53,7 +53,7 @@ public sealed partial class ProfileWindow : Window {
 
     TitleText.Text = Identity.DisplayName;
     VersionText.Text = Identity.Version;
-    AuthorLink.Click += (_, _) => Shell.Open(Identity.AuthorUrl);
+    AuthorLink.Click += (_, _) => Shell.Open(Identity.AUTHOR_URL);
 
     WindowChrome.Apply(this, AppTitleBar, WindowSize);
     Build();
@@ -95,7 +95,7 @@ public sealed partial class ProfileWindow : Window {
   /// </summary>
   private void Fit() => dispatcher.TryEnqueue(
       DispatcherQueuePriority.Low,
-      () => WindowChrome.FitToContent(this, Root, WindowSize.Width, MaximumHeightPixels)
+      () => WindowChrome.FitToContent(this, Root, WindowSize.Width, MAXIMUM_HEIGHT_PIXELS)
   );
 
   /// <summary>The automatic row first, then one per profile in the order Edge files them.</summary>
@@ -114,13 +114,13 @@ public sealed partial class ProfileWindow : Window {
   /// profile Edge wrote to last is the one being browsed.
   /// </summary>
   private SettingsCard AutomaticCard(bool isChosen) => Card(
-      new CardLabel("Whichever profile I used last", "Follows Edge as you switch profiles", AutomaticGlyph),
+      new CardLabel("Whichever profile I used last", "Follows Edge as you switch profiles", AUTOMATIC_GLYPH),
       isChosen,
       ProfileChoice.Clear
   );
 
   private SettingsCard ProfileCard(EdgeProfile profile, bool isChosen) => Card(
-      new CardLabel(profile.Name, profile.Directory, OneProfileGlyph),
+      new CardLabel(profile.Name, profile.Directory, ONE_PROFILE_GLYPH),
       isChosen,
       () => ProfileChoice.Write(profile.Directory)
   );

@@ -14,14 +14,14 @@ namespace CyberJourneys;
 /// one way a pass-through can quietly change what it passes through.
 /// </summary>
 internal static class Json {
-  private const int HexDigitsInEscape = 4;
-  private const string NullLiteral = "null";
-  private const string TrueLiteral = "true";
-  private const string EmptyArrayLiteral = "[]";
-  private const int IndentWidth = 2;
+  private const int HEX_DIGITS_IN_ESCAPE = 4;
+  private const string NULL_LITERAL = "null";
+  private const string TRUE_LITERAL = "true";
+  private const string EMPTY_ARRAY_LITERAL = "[]";
+  private const int INDENT_WIDTH = 2;
 
   /// <summary>How deep a document may nest before it is refused rather than taking the stack out.</summary>
-  private const int MaximumDepth = 64;
+  private const int MAXIMUM_DEPTH = 64;
 
   private static readonly Dictionary<string, string> NoMembers = new(StringComparer.Ordinal);
 
@@ -55,7 +55,7 @@ internal static class Json {
   public static string RawTextMember(Dictionary<string, string> members, string name) {
     var raw = RawMember(members, name);
 
-    return raw.Length > 0 && raw[0] == '"' ? raw : NullLiteral;
+    return raw.Length > 0 && raw[0] == '"' ? raw : NULL_LITERAL;
   }
 
   /// <summary>
@@ -71,13 +71,13 @@ internal static class Json {
 
   /// <summary>A member that is the true literal. Anything else, absent included, is false.</summary>
   public static bool IsTrueMember(Dictionary<string, string> members, string name)
-      => RawMember(members, name) == TrueLiteral;
+      => RawMember(members, name) == TRUE_LITERAL;
 
   /// <summary>A member that is an array, as written; an empty array when it is anything else.</summary>
   public static string RawArrayMember(Dictionary<string, string> members, string name) {
     var raw = RawMember(members, name);
 
-    return raw.Length > 0 && raw[0] == '[' ? raw : EmptyArrayLiteral;
+    return raw.Length > 0 && raw[0] == '[' ? raw : EMPTY_ARRAY_LITERAL;
   }
 
   private static string RawMember(Dictionary<string, string> members, string name)
@@ -184,7 +184,7 @@ internal static class Json {
   }
 
   private static StringBuilder AppendLineStart(StringBuilder builder, int depth)
-      => builder.Append('\n').Append(' ', depth * IndentWidth);
+      => builder.Append('\n').Append(' ', depth * INDENT_WIDTH);
 
   private static int NextMeaningful(string json, int index) {
     while (index < json.Length && IsWhitespace(json[index])) {
@@ -224,11 +224,11 @@ internal static class Json {
       }
 
       builder.Append((char)int.Parse(
-          rawString.AsSpan(index + 1, HexDigitsInEscape),
+          rawString.AsSpan(index + 1, HEX_DIGITS_IN_ESCAPE),
           NumberStyles.HexNumber,
           CultureInfo.InvariantCulture
       ));
-      index += HexDigitsInEscape;
+      index += HEX_DIGITS_IN_ESCAPE;
     }
 
     return builder.ToString();
@@ -423,11 +423,11 @@ internal static class Json {
 
     private void Enter() {
       depth++;
-      if (depth <= MaximumDepth) {
+      if (depth <= MAXIMUM_DEPTH) {
         return;
       }
 
-      throw new FormatException($"JSON nested deeper than {MaximumDepth} levels");
+      throw new FormatException($"JSON nested deeper than {MAXIMUM_DEPTH} levels");
     }
 
     private void Leave() => depth--;

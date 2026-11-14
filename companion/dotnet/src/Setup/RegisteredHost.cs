@@ -14,7 +14,7 @@ namespace CyberJourneys;
 /// </summary>
 internal static class RegisteredHost {
   /// <summary>Long enough for a cold start behind an app execution alias, short enough to never feel stuck.</summary>
-  private const int ReplyTimeoutMilliseconds = 5000;
+  private const int REPLY_TIMEOUT_MILLISECONDS = 5000;
 
   /// <summary>The version it reported, or the reason it could not be asked - never both, never neither.</summary>
   public static (string Version, string Error) AskVersion(string registeredManifestPath) {
@@ -30,7 +30,7 @@ internal static class RegisteredHost {
 
     NativeMessage.Write(
         host.StandardInput.BaseStream,
-        Json.Object([Json.Member("kind", Json.Quote(RequestKind.Version))])
+        Json.Object([Json.Member("kind", Json.Quote(RequestKind.VERSION))])
     );
 
     var reply = ReadReply(host);
@@ -79,7 +79,7 @@ internal static class RegisteredHost {
 
     var start = new ProcessStartInfo {
       FileName = isBatch ? "cmd.exe" : launcher,
-      Arguments = isBatch ? $"/c \"\"{launcher}\"\"" : Command.Host,
+      Arguments = isBatch ? $"/c \"\"{launcher}\"\"" : Command.HOST,
       UseShellExecute = false,
       CreateNoWindow = true,
       RedirectStandardInput = true,
@@ -106,8 +106,8 @@ internal static class RegisteredHost {
     };
     reader.Start();
 
-    if (!reader.Join(ReplyTimeoutMilliseconds)) {
-      return ("", $"the host did not answer within {ReplyTimeoutMilliseconds}ms");
+    if (!reader.Join(REPLY_TIMEOUT_MILLISECONDS)) {
+      return ("", $"the host did not answer within {REPLY_TIMEOUT_MILLISECONDS}ms");
     }
 
     return VersionFrom(reply);

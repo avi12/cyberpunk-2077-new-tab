@@ -15,7 +15,7 @@ internal sealed class Payload {
   /// this, so nothing breaks; `isRunning` is the marker a newer one reads to word it correctly - a
   /// host that answered at all is proof the app is installed, it is only switched off.
   /// </summary>
-  private const string NotRunningError = "the companion app is not running";
+  private const string NOT_RUNNING_ERROR = "the companion app is not running";
 
   private readonly List<string> members = [];
 
@@ -33,7 +33,7 @@ internal sealed class Payload {
     get;
   }
 
-  public bool IsAppStopped => Error == NotRunningError;
+  public bool IsAppStopped => Error == NOT_RUNNING_ERROR;
 
   public static Payload Success() => new(true, "");
 
@@ -52,9 +52,9 @@ internal sealed class Payload {
       .AddBoolean("hasEdgeData", false)
       .AddText("error", error);
 
-  public static Payload NotRunning() => new Payload(false, NotRunningError)
+  public static Payload NotRunning() => new Payload(false, NOT_RUNNING_ERROR)
       .AddBoolean("isRunning", false)
-      .AddText("error", NotRunningError);
+      .AddText("error", NOT_RUNNING_ERROR);
 
   public Payload AddText(string name, string? value)
       => AddRaw(name, value is null ? "null" : Json.Quote(value));

@@ -10,32 +10,32 @@ namespace CyberJourneys;
 /// the app ships and is versioned on its own, so its own manifest stays the only place they live.
 /// </summary>
 internal static class Identity {
-  public const string HostName = "com.avi12.cyber_journeys";
+  public const string HOST_NAME = "com.avi12.cyber_journeys";
 
-  public const string HostDescription =
+  public const string HOST_DESCRIPTION =
       "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab";
 
   /// <summary>The app execution alias the MSIX publishes for the native messaging endpoint.</summary>
-  public const string HostAlias = "cyber-journeys-host.exe";
+  public const string HOST_ALIAS = "cyber-journeys-host.exe";
 
   /// <summary>
   /// Everything this app writes goes here rather than next to itself: packaged, its own directory
   /// is read-only and is named after the package version, so a path baked under it would stop
   /// resolving on the next update.
   /// </summary>
-  public const string AppDataFolder = "Cyber Journeys";
+  public const string APP_DATA_FOLDER = "Cyber Journeys";
 
   /// <summary>
   /// The one leaf the package exempts from write virtualization, holding the one file that has to
   /// be readable from outside the container - see `manifest.mjs`, which names this same path.
   ///
-  /// It is a folder of its own rather than the whole of `AppDataFolder` so that everything else -
+  /// It is a folder of its own rather than the whole of `APP_DATA_FOLDER` so that everything else -
   /// the log, the chosen profile, and the temporary copy of Edge's database, which is measured in
   /// tens of megabytes - stays inside the container and is removed with the package. MSIX has no
   /// uninstall hook, so what is left outside the container is left on the machine for good, and
   /// this is how that is kept to one file a few hundred bytes long.
   /// </summary>
-  public const string HostFolder = "host";
+  public const string HOST_FOLDER = "host";
 
   /// <summary>
   /// Name, version and the extension it answers, all decided by the build - see the csproj, which
@@ -70,18 +70,18 @@ internal static class Identity {
   /// Where Edge is pointed, and where the app hands itself back to on an update. Spelled once, so
   /// the path a reader is registered at and the path the launcher starts cannot be two files.
   /// </summary>
-  public static string HostAliasPath => AliasPath(HostAlias);
+  public static string HostAliasPath => AliasPath(HOST_ALIAS);
 
   /// <summary>The author, wherever the app offers to open a page about itself.</summary>
-  public const string AuthorUrl = "https://avi12.com";
+  public const string AUTHOR_URL = "https://avi12.com";
 
   public static string LocalAppData => Environment.GetEnvironmentVariable("LOCALAPPDATA")
       ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-  public static string AppDataDirectory => Path.Combine(LocalAppData, AppDataFolder);
+  public static string AppDataDirectory => Path.Combine(LocalAppData, APP_DATA_FOLDER);
 
   /// <summary>Where the host manifest lives, and the only thing Edge reads off this app's disk.</summary>
-  public static string HostDirectory => Path.Combine(AppDataDirectory, HostFolder);
+  public static string HostDirectory => Path.Combine(AppDataDirectory, HOST_FOLDER);
 
   /// <summary>
   /// Where Windows puts an app execution alias: on `PATH`, readable by Edge and by a login session,

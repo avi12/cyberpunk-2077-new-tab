@@ -11,9 +11,9 @@ namespace CyberJourneys;
 /// refusal carries a version like every other answer does, so even that is an answer.
 /// </summary>
 internal static class RequestKind {
-  public const string Journeys = "journeys";
-  public const string Tips = "tips";
-  public const string Version = "version";
+  public const string JOURNEYS = "journeys";
+  public const string TIPS = "tips";
+  public const string VERSION = "version";
 
   /// <summary>
   /// The one request that is not a question. It asks the host to stay and say something whenever
@@ -21,9 +21,9 @@ internal static class RequestKind {
   /// the word refuses it like any other unknown request, which is how the extension finds out it
   /// has to fall back to asking.
   /// </summary>
-  public const string Watch = "watch";
+  public const string WATCH = "watch";
 
-  public static readonly string[] All = [Journeys, Tips, Version, Watch];
+  public static readonly string[] All = [JOURNEYS, TIPS, VERSION, WATCH];
 
   public static bool IsKnown(string kind) => Array.IndexOf(All, kind) >= 0;
 }

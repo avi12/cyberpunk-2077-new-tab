@@ -21,7 +21,7 @@ internal static class Log {
   /// and a new one starts. Two files, never three, so recent history survives and the pair stays
   /// bounded.
   /// </summary>
-  private const long MaximumLogBytes = 256 * 1024;
+  private const long MAXIMUM_LOG_BYTES = 256 * 1024;
 
   private static readonly string PreviousFilePath = FilePath + ".1";
 
@@ -41,7 +41,7 @@ internal static class Log {
 
   private static void RotateWhenFull() {
     var current = new FileInfo(FilePath);
-    if (!current.Exists || current.Length < MaximumLogBytes) {
+    if (!current.Exists || current.Length < MAXIMUM_LOG_BYTES) {
       return;
     }
 

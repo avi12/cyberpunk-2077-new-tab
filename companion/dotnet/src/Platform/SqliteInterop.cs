@@ -12,32 +12,32 @@ namespace CyberJourneys;
 /// ordinary C API under the ordinary names, which is all this needs.
 /// </summary>
 internal static class SqliteInterop {
-  public const int Ok = 0;
-  public const int Row = 100;
+  public const int OK = 0;
+  public const int ROW = 100;
 
   /// <summary>
   /// How the live database is opened: a write-ahead log is built for readers alongside the writer,
   /// and asking for nothing more than reading is what keeps this out of Edge's way.
   /// </summary>
-  public const int OpenReadOnly = 0x00000001;
+  public const int OPEN_READ_ONLY = 0x00000001;
 
   /// <summary>
   /// How a copy is opened, because a database copied together with its write-ahead log has to be
   /// recovered before it can be read, and recovery is a write.
   /// </summary>
-  public const int OpenReadWrite = 0x00000002;
+  public const int OPEN_READ_WRITE = 0x00000002;
 
-  public const int OpenCreate = 0x00000004;
+  public const int OPEN_CREATE = 0x00000004;
 
-  private const string Library = "winsqlite3.dll";
+  private const string LIBRARY = "winsqlite3.dll";
 
-  [DllImport(Library, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Cdecl)]
   public static extern int Open(byte[] utf8FilePath, out IntPtr database, int flags, IntPtr virtualFileSystem);
 
-  [DllImport(Library, EntryPoint = "sqlite3_close_v2", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_close_v2", CallingConvention = CallingConvention.Cdecl)]
   public static extern int Close(IntPtr database);
 
-  [DllImport(Library, EntryPoint = "sqlite3_prepare_v2", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_prepare_v2", CallingConvention = CallingConvention.Cdecl)]
   public static extern int Prepare(
       IntPtr database,
       byte[] utf8Sql,
@@ -46,22 +46,22 @@ internal static class SqliteInterop {
       out IntPtr unusedTail
   );
 
-  [DllImport(Library, EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.Cdecl)]
   public static extern int Step(IntPtr statement);
 
-  [DllImport(Library, EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.Cdecl)]
   public static extern int Finalize(IntPtr statement);
 
-  [DllImport(Library, EntryPoint = "sqlite3_column_int64", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_column_int64", CallingConvention = CallingConvention.Cdecl)]
   public static extern long ColumnInteger(IntPtr statement, int column);
 
-  [DllImport(Library, EntryPoint = "sqlite3_column_text", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_column_text", CallingConvention = CallingConvention.Cdecl)]
   public static extern IntPtr ColumnText(IntPtr statement, int column);
 
-  [DllImport(Library, EntryPoint = "sqlite3_column_bytes", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_column_bytes", CallingConvention = CallingConvention.Cdecl)]
   public static extern int ColumnByteCount(IntPtr statement, int column);
 
-  [DllImport(Library, EntryPoint = "sqlite3_errmsg", CallingConvention = CallingConvention.Cdecl)]
+  [DllImport(LIBRARY, EntryPoint = "sqlite3_errmsg", CallingConvention = CallingConvention.Cdecl)]
   public static extern IntPtr ErrorMessage(IntPtr database);
 
   public static byte[] ToNullTerminatedUtf8(string value) {
