@@ -47,7 +47,7 @@ function readJson(relativePath: string) {
 }
 
 /**
- * The values the manifest is built from, read from the files that own them (the C# build reads the same ones)
+ * The values the manifest is built from, read from the files that own them
  */
 export function readManifestValues() {
   const { version, description } = packageSchema.parse(readJson("package.json"));

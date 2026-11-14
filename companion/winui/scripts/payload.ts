@@ -82,7 +82,7 @@ export function build() {
   });
 }
 
-/** The tile and Store images come from the C# build's own renderer, the one source of the logo files */
+/** The tile and Store images come from the extension's logo renderer, the one source of the logo files */
 function writeStoreImages(directory: string) {
   const assetsModule = pathToFileURL(join(COMPANION_DIRECTORY, "packaging", "assets.mjs")).href;
   run({

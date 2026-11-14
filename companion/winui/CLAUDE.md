@@ -1,6 +1,6 @@
 # Cyber Journeys on winui-svelte
 
-The Edge companion of the Cyberpunk 2077 new tab as a Node app: tray, native messaging host, profile picker; the C# app it replaces is `../dotnet`, and `docs/parity-plan.md` says what must stay identical
+The Edge companion of the Cyberpunk 2077 new tab as a Node app: tray, native messaging host, profile picker; `docs/parity-matrix.md` lists what the removed C# app did, and `docs/parity-plan.md` what had to stay identical
 
 # Stack
 
