@@ -47,7 +47,6 @@ public sealed partial class ProfileWindow : Window
     /// </summary>
     private bool isRebuilding;
 
-    /// <inheritdoc/>
     public ProfileWindow()
     {
         InitializeComponent();
@@ -112,23 +111,21 @@ public sealed partial class ProfileWindow : Window
         }
     }
 
+    private readonly record struct CardLabel(string Header, string Description, string Glyph);
+
     /// <summary>
     /// The default, and the one option that is not a profile: no stored choice at all. Named for what
     /// it does rather than for being the absence of something, since that is how it behaves - the
     /// profile Edge wrote to last is the one being browsed.
     /// </summary>
     private SettingsCard AutomaticCard(bool isChosen) => Card(
-        "Whichever profile I used last",
-        "Follows Edge as you switch profiles",
-        AutomaticGlyph,
+        new CardLabel("Whichever profile I used last", "Follows Edge as you switch profiles", AutomaticGlyph),
         isChosen,
         ProfileChoice.Clear
     );
 
     private SettingsCard ProfileCard(EdgeProfile profile, bool isChosen) => Card(
-        profile.Name,
-        profile.Directory,
-        OneProfileGlyph,
+        new CardLabel(profile.Name, profile.Directory, OneProfileGlyph),
         isChosen,
         () => ProfileChoice.Write(profile.Directory)
     );
@@ -138,7 +135,7 @@ public sealed partial class ProfileWindow : Window
     /// and the control on the right. The whole card is the click target, so the radio is something to
     /// read rather than something to hit.
     /// </summary>
-    private SettingsCard Card(string header, string description, string glyph, bool isChosen, Action choose)
+    private SettingsCard Card(CardLabel label, bool isChosen, Action choose)
     {
         var radio = new RadioButton
         {
@@ -160,9 +157,9 @@ public sealed partial class ProfileWindow : Window
 
         var card = new SettingsCard
         {
-            Header = header,
-            Description = description,
-            HeaderIcon = new FontIcon { Glyph = glyph },
+            Header = label.Header,
+            Description = label.Description,
+            HeaderIcon = new FontIcon { Glyph = label.Glyph },
             IsClickEnabled = true,
             IsActionIconVisible = false,
             Content = radio

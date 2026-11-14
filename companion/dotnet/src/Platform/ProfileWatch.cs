@@ -45,8 +45,8 @@ internal sealed class ProfileWatch : IDisposable
 
         try
         {
-            var settle = new Timer(_ => onChanged(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-            var watchers = new[]
+            var settleTimer = new Timer(_ => onChanged(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            var createdWatchers = new[]
             {
                 // Journeys turned on or off, anywhere under the root: the filename is the filter, so
                 // the rest of what a browser writes never reaches this process.
@@ -57,12 +57,12 @@ internal sealed class ProfileWatch : IDisposable
                 Watch(EdgePaths.LocalStateFileName, NotifyFilters.LastWrite, false)
             };
 
-            foreach (var watcher in watchers)
+            foreach (var watcher in createdWatchers)
             {
-                Subscribe(watcher, settle);
+                Subscribe(watcher, settleTimer);
             }
 
-            return new ProfileWatch(watchers, settle);
+            return new ProfileWatch(createdWatchers, settleTimer);
         }
         catch (Exception error)
         {
