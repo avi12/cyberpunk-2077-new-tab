@@ -172,7 +172,7 @@ bun run lint && bun run stylelint && bun run svelte:check && bun run fallow
   because `browser.tabs.onUpdated` calls its listener with three positional arguments the browser
   dictates; every other function takes one destructured object
 - `String.fromCodePoint(0x2014)` builds the em dash in `src/features/netlinks/link.ts`: the em-dash
-  rule reads source text, and the fixer rewrites a `—` escape back into the character
+  rule reads source text, and the fixer rewrites a `\u2014` escape back into the character
 - Known `avi12/lint-config` v0.4.8 defects, worked around here: the `lint-config/eslint/svelte` fixer
   turns `type X = {}` into an interface (which breaks a `URLSearchParams` argument; the form body is
   built from entries instead); `declaration-no-important` with `selector-no-qualifying-type` leave no
