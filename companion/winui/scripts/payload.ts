@@ -5,7 +5,7 @@ ode.exe`, `dist-app\` and `assets\`
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -129,6 +129,17 @@ function payloadIdentity(updateFeedUrl: string) {
   };
 }
 
+/** Removes what is inside, not the folder: a running host has it as its working directory, which Windows keeps */
+function emptyDirectory(directory: string) {
+  mkdirSync(directory, { recursive: true });
+  for (const entry of readdirSync(directory)) {
+    rmSync(join(directory, entry), {
+      recursive: true,
+      force: true
+    });
+  }
+}
+
 /** Copies the payload into `directory`, which is emptied first, and names the variant beside the launcher */
 export async function stagePayload({
   directory,
@@ -147,10 +158,7 @@ export async function stagePayload({
   }
 
   const node = await pinnedNode();
-  rmSync(directory, {
-    recursive: true,
-    force: true
-  });
+  emptyDirectory(directory);
   mkdirSync(join(directory, "runtime"), { recursive: true });
   cpSync(LAUNCHER_BUILT, join(directory, "cyber-journeys.exe"));
   cpSync(node, join(directory, "runtime", "node.exe"));
