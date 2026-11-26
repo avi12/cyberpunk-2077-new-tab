@@ -18,13 +18,13 @@ matching the original's visuals while replacing its React/Tailwind/dnd-kit stack
 
 ```bash
 cp .env.example .env         # then fill in the two VITE_GOOGLE_* keys
-pnpm install
-pnpm ext:dev          # Chrome, with HMR (interactive terminal)
-pnpm ext:dev:hmr      # same loop, detached - survives a closed terminal, CDP on :9223
-pnpm ext:sideload     # open the built extension without a dev server
-pnpm ext:build        # production build into .output/
-pnpm ext:zip          # store-ready zip
-pnpm icons:generate   # re-render src/public/icon/*.png from scripts/cyberpunk-logo.ico
+bun install
+bun run ext:dev          # Chrome, with HMR (interactive terminal)
+bun run ext:dev:hmr      # same loop, detached - survives a closed terminal, CDP on :9223
+bun run ext:sideload     # open the built extension without a dev server
+bun run ext:build        # production build into .output/
+bun run ext:zip          # store-ready zip
+bun run icons:generate   # re-render src/public/icon/*.png from scripts/cyberpunk-logo.ico
 ```
 
 `.env` holds the OAuth client behind [the greeting's name button](#google-account-name),
@@ -40,10 +40,10 @@ window.
 Quality gates:
 
 ```bash
-pnpm lint             # oxlint (logic) -> eslint --fix (style) -> oxlint (gate)
-pnpm stylelint
-pnpm svelte:check
-pnpm fallow           # dead code, duplication, complexity
+bun run lint             # oxlint (logic) -> eslint --fix (style) -> oxlint (gate)
+bun run stylelint
+bun run svelte:check
+bun run fallow           # dead code, duplication, complexity
 ```
 
 ## Browsers
@@ -65,7 +65,7 @@ FVD Speed Dial does and what [Opera intends to close][opera-fvd]. It would also 
 required permission, and there is a single Chromium zip - so an install warning added for Opera is
 one Chrome and Edge readers see too. Not worth it for a browser whose vendor is closing the door.
 
-`pnpm ext:sideload --opera` still launches it, because a local browser to check the Chromium build
+`bun run ext:sideload --opera` still launches it, because a local browser to check the Chromium build
 against costs nothing.
 
 [opera-block]: https://forums.opera.com/topic/20490/using-chrome_url_overrides-for-extension

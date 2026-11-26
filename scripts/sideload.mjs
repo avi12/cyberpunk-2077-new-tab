@@ -2,7 +2,7 @@
  * Opens browsers on the built `.output/` extension with CDP listening, through the dev loop's
  * launcher and kept profiles. Ctrl+C closes all of them.
  *
- * Usage: `pnpm ext:sideload [--port 9223] [--edge] [--firefox] [--opera] [--all]`
+ * Usage: `bun run ext:sideload [--port 9223] [--edge] [--firefox] [--opera] [--all]`
  */
 
 import { join } from "node:path";

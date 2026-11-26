@@ -1,4 +1,4 @@
-/** To change the logo, replace `scripts/cyberpunk-logo.ico` and re-run `pnpm icons:generate`. */
+/** To change the logo, replace `scripts/cyberpunk-logo.ico` and re-run `bun run icons:generate`. */
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";

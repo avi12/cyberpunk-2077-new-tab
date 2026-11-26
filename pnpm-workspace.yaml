@@ -1,5 +1,0 @@
-verifyDepsBeforeRun: false
-allowBuilds:
-  esbuild: true
-  spawn-sync: set this to true or false
-  unrs-resolver: true

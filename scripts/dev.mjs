@@ -8,7 +8,7 @@
  * component is hot-swapped (`dev-hmr.mjs`), other page changes reload the page (`dev-reload.mjs`),
  * and a background or manifest change reloads the add-on (`firefox-pages.mjs`).
  *
- * Usage: `pnpm ext:dev:hmr [-b edge|firefox]`
+ * Usage: `bun run ext:dev:hmr [-b edge|firefox]`
  */
 
 import { spawn } from "node:child_process";

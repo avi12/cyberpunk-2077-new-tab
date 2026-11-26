@@ -1,6 +1,6 @@
 # Stack
 
-- pnpm
+- Bun (package manager and script runner; code that runs on Node keeps running on Node)
 - WXT extension framework
 - Svelte 5 (runes; the new tab page and the background script)
 - TypeScript (100% type safety, let TypeScript infer return types - never write them explicitly)
@@ -153,13 +153,13 @@
 After each modification, lint with oxlint, ESLint, Stylelint, svelte-check, and fallow:
 
 ```bash
-pnpm lint && pnpm stylelint && pnpm svelte:check && pnpm fallow
+bun run lint && bun run stylelint && bun run svelte:check && bun run fallow
 ```
 
-- `pnpm fallow` is `fallow audit --base HEAD`: the incremental gate, scoped to what this change
+- `bun run fallow` is `fallow audit --base HEAD`: the incremental gate, scoped to what this change
   actually touched. Bare `fallow audit` compares against the far merge-base instead and reports the
   whole branch's accumulated work as though this change caused it
-- `pnpm fallow:all` is the full sweep, for when something has been removed and the orphans it left
+- `bun run fallow:all` is the full sweep, for when something has been removed and the orphans it left
   behind are in files this change never opened
 - After every bug fix, feature or refactor - anything that removes or rewires code - act on what it
   flags as newly unused (imports, helpers, exports, whole files) so a change never leaves orphans.
@@ -173,7 +173,7 @@ pnpm lint && pnpm stylelint && pnpm svelte:check && pnpm fallow
   dictates; every other function takes one destructured object
 - `String.fromCodePoint(0x2014)` builds the em dash in `src/features/netlinks/link.ts`: the em-dash
   rule reads source text, and the fixer rewrites a `—` escape back into the character
-- Known `avi12/lint-config` v0.4.8 defects, worked around here: the `eslint-config-avi12/svelte` fixer
+- Known `avi12/lint-config` v0.4.8 defects, worked around here: the `lint-config/eslint/svelte` fixer
   turns `type X = {}` into an interface (which breaks a `URLSearchParams` argument; the form body is
   built from entries instead); `declaration-no-important` with `selector-no-qualifying-type` leave no
   way to style a shadow host
@@ -183,11 +183,11 @@ pnpm lint && pnpm stylelint && pnpm svelte:check && pnpm fallow
 Never build - the dev server is always running and reloads the extension on any change under `src/`.
 Only run a build when explicitly asked.
 
-`pnpm ext:dev:hmr` (`scripts/dev.mjs`) keeps the dev browser alive across rebuilds and exposes CDP on
+`bun run ext:dev:hmr` (`scripts/dev.mjs`) keeps the dev browser alive across rebuilds and exposes CDP on
 port 9223, so the new tab can be driven and screenshotted while it runs. One session per browser, so
 `-b edge` and `-b firefox` can be up at once - each has its own lock, output directory and port.
 
-`pnpm ext:dev:hmr -b firefox` is the same loop in a different shape: Firefox refuses to load a
+`bun run ext:dev:hmr -b firefox` is the same loop in a different shape: Firefox refuses to load a
 remote script into an extension page, so there is no dev server there. It builds, keeps the window,
 and answers a change three ways. A `.svelte` edit is swapped into the running page and nothing
 reloads, state included - `scripts/dev-hmr.mjs` builds a second, hot copy of the new tab's graph into
@@ -211,7 +211,7 @@ things follow for anything driving them:
 # Companion app
 
 The opposite rule to the extension's: `companion/` has no watcher, so a change there is not running
-anywhere until it is built. After **any** edit under `companion/`, run `pnpm journeys` without being
+anywhere until it is built. After **any** edit under `companion/`, run `bun run journeys` without being
 asked - it stops the resident app, publishes the native build into `companion/bin/`, reconnects it to
 Edge and starts it again. An edit left unbuilt means the tray, and the extension reading through it,
 are still answering with the last build.

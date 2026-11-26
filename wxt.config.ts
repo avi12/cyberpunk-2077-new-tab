@@ -176,7 +176,7 @@ export default defineConfig({
       "extension-identity.json",
       "tsconfig.json",
       "package.json",
-      "pnpm-lock.yaml",
+      "bun.lock",
       "pnpm-workspace.yaml",
       "README.md",
       "LICENSE"
