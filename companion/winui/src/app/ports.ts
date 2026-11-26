@@ -9,6 +9,7 @@ import { IDENTITY } from "#src/core/identity.ts";
 import { logFilePath, writeLog } from "#src/core/log.ts";
 import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
 import { watchProfiles } from "#src/core/profile-watch.ts";
+import { VARIANT } from "#src/core/variants.ts";
 import { readInstall, tryPerform } from "#src/setup/install.ts";
 import { installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
 import { selfUpdateSource } from "#src/setup/self-update.ts";
@@ -109,6 +110,7 @@ export function createRuntimePort() {
     prune: () => updates?.updater.prune() ?? Promise.resolve(),
     installedVersion: () => installedVersion(),
     takeOverFromPackage: () => takeOverFromPackage(),
+    isUpdatedBySteam: IDENTITY.variant === VARIANT.STEAM,
     fileExists: path => existsSync(path),
     directoryExists
   };

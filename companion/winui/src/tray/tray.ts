@@ -269,7 +269,7 @@ export async function startTray(options: TrayOptions) {
     void runtime.prune();
   }
 
-  const isUpdateCheckWanted = install.read().isPackaged || runtime.canUpdateItself;
+  const isUpdateCheckWanted = install.read().isPackaged || runtime.canUpdateItself || runtime.isUpdatedBySteam === true;
   if (isUpdateCheckWanted) {
     updateTimer = scheduler.repeat({
       firstMilliseconds: FIRST_UPDATE_CHECK_MILLISECONDS,

@@ -63,6 +63,8 @@ export interface RuntimePort {
   prune(): Promise<void>;
   installedVersion(): Promise<string>;
   takeOverFromPackage(): void;
+  /** Whether Steam replaces the app in its library while a copy of it runs */
+  readonly isUpdatedBySteam?: boolean;
   fileExists(path: string): boolean;
   directoryExists(path: string): boolean;
 }

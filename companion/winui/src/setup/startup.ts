@@ -27,7 +27,7 @@ export function setStartWithWindows({ isEnabled, options = {} }: { isEnabled: bo
 
   const name = context.identity.displayName;
   if (isEnabled) {
-    context.registry.setValue(RUN_KEY, name, `"${context.executablePath}" ${TRAY_ARGUMENT}`);
+    context.registry.setValue(RUN_KEY, name, `"${context.startupPath}" ${TRAY_ARGUMENT}`);
   } else {
     context.registry.deleteValue(RUN_KEY, name);
   }

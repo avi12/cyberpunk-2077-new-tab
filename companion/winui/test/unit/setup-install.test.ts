@@ -5,7 +5,7 @@ import { afterEach, test } from "node:test";
 
 import { isOrigin } from "#src/setup/host-manifest.ts";
 import { perform, readInstall, remove, tryPerform } from "#src/setup/install.ts";
-import { isInsidePackage } from "#src/setup/runtime.ts";
+import { isHandingOver } from "#src/setup/runtime.ts";
 
 import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
 
@@ -84,11 +84,11 @@ test("SU-4 IsPackaged is true inside WindowsApps, case-insensitively, or in the 
 });
 
 test("SU-5 IsInsidePackage is only the WindowsApps test, distinct from IsPackaged", () => {
-  assert.equal(isInsidePackage(setup("packaged").options), true);
+  assert.equal(isHandingOver(setup("packaged").options), true);
   const copy = setup("copy").options;
-  assert.equal(isInsidePackage(copy), false);
+  assert.equal(isHandingOver(copy), false);
   assert.equal(readInstall(copy).isPackaged, true);
-  assert.equal(isInsidePackage(setup().options), false);
+  assert.equal(isHandingOver(setup().options), false);
 });
 
 test("SU-6 installed needs the registered path to equal the manifest path", () => {

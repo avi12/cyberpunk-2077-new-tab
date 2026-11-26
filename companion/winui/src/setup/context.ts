@@ -2,12 +2,13 @@ import * as nodeFs from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 
 import { aliasPath, appDataDirectory, IDENTITY } from "#src/core/identity.ts";
-import { APP_DIRECTORY_ENV, INSTALL_ROOT_ENV, LAUNCHER_FILE_NAME } from "#src/core/variants.ts";
+import { APP_DIRECTORY_ENV, INSTALL_ROOT_ENV, LAUNCHER_FILE_NAME, VARIANT } from "#src/core/variants.ts";
 
 import { createRegistry } from "./registry.ts";
 import type { Registry } from "./registry.ts";
 
 const APP_FOLDER = "app";
+const STEAM_LAUNCHER_RECORD = "steam-launcher.txt";
 const LAUNCHER_ENV = "CYBER_JOURNEYS_LAUNCHER";
 const PACKAGED_APPS_SEGMENT = String.raw`\WindowsApps`;
 
@@ -37,6 +38,16 @@ export function launcherPath(env: NodeJS.ProcessEnv = process.env) {
   return isRootLauncherPresent ? rootLauncher : own;
 }
 
+/** The launcher in the Steam library that the last hand-over recorded, while it is still there */
+function recordedLauncher({ recordPath, fs }: { recordPath: string; fs: FileSystem }) {
+  if (!fs.existsSync(recordPath)) {
+    return undefined;
+  }
+
+  const launcher = String(fs.readFileSync(recordPath, "utf8"));
+  return fs.existsSync(launcher) ? launcher : undefined;
+}
+
 export function resolveContext(options: SetupOptions = {}) {
   const env = options.env ?? process.env;
   const identity = options.identity ?? IDENTITY;
@@ -46,12 +57,21 @@ export function resolveContext(options: SetupOptions = {}) {
   const hostDirectory = join(appDataDirectory(env), identity.hostFolder);
   const isInsidePackage = lowerExecutable.includes(PACKAGED_APPS_SEGMENT.toLowerCase());
   const isInsideCopy = lowerExecutable.startsWith(`${versionsDirectory.toLowerCase()}${sep}`);
+  const fileSystem = options.fs ?? nodeFs;
+  const isSteamBuild = identity.variant === VARIANT.STEAM;
+  const steamLauncherRecordPath = join(appDataDirectory(env), STEAM_LAUNCHER_RECORD);
+  const steamLauncher = isSteamBuild
+    ? recordedLauncher({
+        recordPath: steamLauncherRecordPath,
+        fs: fileSystem
+      })
+    : undefined;
   return {
     env,
     identity,
     executablePath,
     registry: options.registry ?? createRegistry(),
-    fs: options.fs ?? nodeFs,
+    fs: fileSystem,
     hostDirectory,
     manifestPath: join(hostDirectory, `${identity.hostName}.json`),
     nativeMessagingKey: `Software\\Microsoft\\Edge\\NativeMessagingHosts\\${identity.hostName}`,
@@ -60,7 +80,15 @@ export function resolveContext(options: SetupOptions = {}) {
     copyPath: join(versionsDirectory, identity.version, basename(executablePath)),
     sourceDirectory: env[APP_DIRECTORY_ENV] ?? dirname(executablePath),
     isInsidePackage,
-    isPackaged: isInsidePackage || isInsideCopy,
+    isSteamBuild,
+    /** Whether this process only copies itself out and starts the copy, so that it holds its own folder briefly */
+    isHandingOver: isInsidePackage || (isSteamBuild && !isInsideCopy),
+    /** Whether Edge and the login switch go through the package, which a Steam copy has none of */
+    isPackaged: isInsidePackage || (isInsideCopy && !isSteamBuild),
+    steamLauncherRecordPath,
+    steamLauncher,
+    /** What Windows starts at login: for a Steam copy the library's launcher, which picks up what Steam updated */
+    startupPath: steamLauncher ?? executablePath,
     aliasPathOf: (alias: string) =>
       aliasPath({
         alias,

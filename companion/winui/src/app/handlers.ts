@@ -20,7 +20,7 @@ import { launcherPath } from "#src/setup/context.ts";
 import { perform, readInstall, remove } from "#src/setup/install.ts";
 import { registerProgram, unregisterProgram } from "#src/setup/program-entry.ts";
 import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
-import { handOver, isInsidePackage, stopRunning } from "#src/setup/runtime.ts";
+import { handOver, isHandingOver, registerSteamCopy, removeSteamCopies, stopRunning } from "#src/setup/runtime.ts";
 import { launchPickerWindow } from "#src/window/picker-launch.ts";
 
 import { createPickerGuard } from "./picker-guard.ts";
@@ -47,32 +47,34 @@ const installCommands = {
   }
 };
 
-/** Steam deletes the install folder right after its uninstall script, which a running tray would hold open */
-async function stopTrayHoldingSteamFolder() {
-  const isSteamBuild = IDENTITY.variant === VARIANT.STEAM;
-  if (isSteamBuild) {
+const programHooks: LifecycleHandlers = {
+  install() {
+    installCommands.perform([]);
+  },
+  updated() {
+    registerProgram();
+  },
+  uninstall: () => installCommands.remove()
+};
+
+/** Steam runs `--install` once per version and `--uninstall` right before it deletes the library folder */
+const steamHooks: LifecycleHandlers = {
+  install() {
+    registerSteamCopy();
+  },
+  async uninstall() {
     await stopRunning(createPresence());
+    installCommands.remove();
+    removeSteamCopies();
   }
-}
+};
 
 /**
- * What the launcher asks of the app at an install, an update and an uninstall (`--install`, `--updated`,
+ * What the launcher or Steam asks of the app at an install, an update and an uninstall (`--install`, `--updated`,
  * `--uninstall`): the same work as the `install` and `uninstall` words, and a refreshed program entry after an update
  */
 export function createLifecycleHandlers() {
-  const handlers: LifecycleHandlers = {
-    install() {
-      installCommands.perform([]);
-    },
-    updated() {
-      registerProgram();
-    },
-    async uninstall() {
-      await stopTrayHoldingSteamFolder();
-      installCommands.remove();
-    }
-  };
-  return handlers;
+  return IDENTITY.variant === VARIANT.STEAM ? steamHooks : programHooks;
 }
 
 /** The real command table: what `Program.cs` mapped each word to */
@@ -150,7 +152,7 @@ export function createHandlers({
         presence
       }),
     [COMMAND.TRAY]() {
-      if (isInsidePackage()) {
+      if (isHandingOver()) {
         return handOver({ presence });
       }
 

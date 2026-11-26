@@ -97,7 +97,8 @@ export function loadIdentity({
   };
 }
 
-function readPayloadIdentity(env: NodeJS.ProcessEnv) {
+/** What the payload in the app folder `env` names says about itself; nothing for a run with no such folder */
+export function readPayloadIdentity(env: NodeJS.ProcessEnv) {
   const appDirectory = env[APP_DIRECTORY_ENV];
   const identityFile = appDirectory === undefined ? "" : path.join(appDirectory, IDENTITY_FILE_NAME);
   const isUnpackaged = identityFile.length === 0 || !existsSync(identityFile);

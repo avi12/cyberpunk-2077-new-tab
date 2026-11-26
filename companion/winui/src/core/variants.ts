@@ -1,7 +1,7 @@
 /**
  * The builds of the app: the Store one runs from an MSIX package; the standalone one is a per-user
  * Squirrel-style install (`app-x.y.z` folders under `%LOCALAPPDATA%\Cyber Journeys`) that updates itself; the
- * Steam one runs unpackaged from its library folder, which Steam installs, updates and removes
+ * Steam one is installed, updated and removed in a library folder and runs from a copy outside it, unpackaged
  */
 export const VARIANT = {
   STORE: "store",
@@ -23,6 +23,9 @@ export const STORE_PACKAGE = {
 
 /** The file the build writes beside the launcher with what a packaged app cannot read from the repository */
 export const IDENTITY_FILE_NAME = "identity.json";
+
+/** The folder of the Steam depot that only Steam's install script reads */
+export const REDIST_FOLDER = "redist";
 
 /** Set by the launcher crate on every child: the `app-x.y.z` folder it runs from, and the install root above it */
 export const APP_DIRECTORY_ENV = "WINUI_SVELTE_APP_DIR";

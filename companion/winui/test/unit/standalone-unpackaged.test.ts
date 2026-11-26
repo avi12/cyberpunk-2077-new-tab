@@ -6,7 +6,7 @@ import { afterEach, describe, test } from "node:test";
 import { runStatus } from "#src/cli/status.ts";
 import { launcherPath, resolveContext } from "#src/setup/context.ts";
 import { perform, readInstall, remove, tryPerform } from "#src/setup/install.ts";
-import { handOver, isInsidePackage } from "#src/setup/runtime.ts";
+import { handOver, isHandingOver } from "#src/setup/runtime.ts";
 import { isStartManagedByWindows, setStartWithWindows } from "#src/setup/startup.ts";
 import { startTray } from "#src/tray/tray.ts";
 import type { TrayOptions } from "#src/tray/tray.ts";
@@ -143,7 +143,7 @@ describe("the standalone folder, unpackaged", () => {
     const context = resolveContext(options);
     assert.equal(context.isPackaged, false);
     assert.equal(context.isInsidePackage, false);
-    assert.equal(isInsidePackage(options), false);
+    assert.equal(isHandingOver(options), false);
     assert.equal(isStartManagedByWindows(options), false);
     assert.equal(readInstall(options).isPackaged, false);
   });
@@ -178,7 +178,7 @@ describe("the standalone folder, unpackaged", () => {
 
   test("SA-6 a tray start outside a package never hands over", async () => {
     const { options } = unzippedFolder();
-    assert.equal(isInsidePackage(options), false);
+    assert.equal(isHandingOver(options), false);
     const result = await handOver({
       ...options,
       presence: {
