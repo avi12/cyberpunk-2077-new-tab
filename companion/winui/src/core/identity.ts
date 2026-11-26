@@ -23,7 +23,7 @@ const packageSchema = z.object({
   version: z.string()
 });
 
-const variantSchema = z.object({ variant: z.enum([VARIANT.STORE, VARIANT.STANDALONE]) });
+const variantSchema = z.object({ variant: z.enum(VARIANT) });
 
 const storeIdentitySchema = z.object({ displayName: z.string() });
 

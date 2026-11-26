@@ -1,10 +1,12 @@
 /**
- * The two builds of the app: the Store one runs from an MSIX package; the standalone one is a per-user
- * Squirrel-style install (`app-x.y.z` folders under `%LOCALAPPDATA%\Cyber Journeys`) that updates itself
+ * The builds of the app: the Store one runs from an MSIX package; the standalone one is a per-user
+ * Squirrel-style install (`app-x.y.z` folders under `%LOCALAPPDATA%\Cyber Journeys`) that updates itself; the
+ * Steam one runs unpackaged from its library folder, which Steam installs, updates and removes
  */
 export const VARIANT = {
   STORE: "store",
-  STANDALONE: "standalone"
+  STANDALONE: "standalone",
+  STEAM: "steam"
 } as const;
 
 export type Variant = (typeof VARIANT)[keyof typeof VARIANT];
