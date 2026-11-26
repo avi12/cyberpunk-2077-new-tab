@@ -2,7 +2,7 @@
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
   import { normalizeUrl, resolveTitle } from "./link";
-  import { openableUrlSchema } from "@/lib/url";
+  import { isOpenableUrl } from "@/lib/url";
   import { pickIcon } from "@/features/netlinks/icons/auto";
   import iconSparkles from "@/assets/icons/sparkles.svg?raw";
   import iconSquareCheck from "@/assets/icons/square-check.svg?raw";
@@ -53,7 +53,7 @@
     return "Add link";
   });
   // `normalizeUrl` treats `localhost:3000` and `javascript:alert(1)` as already having a scheme
-  const isUrlOpenable = $derived(openableUrlSchema.safeParse(normalizedUrl).success);
+  const isUrlOpenable = $derived(isOpenableUrl(normalizedUrl));
   // `novalidate` suppresses the browser's own required bubble, so the field has to show it
   const isUrlRejected = $derived(hasTriedSubmit && !isUrlOpenable);
 

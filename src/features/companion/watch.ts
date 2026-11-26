@@ -2,6 +2,7 @@ import type { Browser } from "wxt/browser";
 
 import { CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
 import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 import { NATIVE_MESSAGING } from "./bridge";
 import { HOST_NAME } from "./native";
@@ -24,6 +25,8 @@ const changeSchema = z.object({
 const startSchema = z.object({
   started: z.literal(true)
 });
+
+const isStartMessage = createGuard(startSchema);
 
 let watchPort: Browser.runtime.Port | null = null;
 
@@ -64,7 +67,7 @@ async function connectWatch() {
       return;
     }
 
-    const isAppStarted = startSchema.safeParse(message).success;
+    const isAppStarted = isStartMessage(message);
     if (!isAppStarted) {
       return;
     }

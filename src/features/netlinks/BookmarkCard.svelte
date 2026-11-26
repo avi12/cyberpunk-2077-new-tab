@@ -10,7 +10,7 @@
   import type { Bookmark } from "@/lib/storage/schema";
   import iconGripVertical from "@/assets/icons/grip-vertical.svg?raw";
   import { iconByName } from "@/features/netlinks/icons/choices";
-  import { openableUrlSchema } from "@/lib/url";
+  import { isOpenableUrl } from "@/lib/url";
   import iconSquarePen from "@/assets/icons/square-pen.svg?raw";
   import iconXMark from "@/assets/icons/x-mark.svg?raw";
 
@@ -33,7 +33,7 @@
   // Rechecked although the form validates: a bookmark from an older build or an imported file was
   // never asked, and a `javascript:` URL in an `href` would run on the reader's own page
   const openableUrl = $derived.by(() => {
-    const isOpenable = openableUrlSchema.safeParse(bookmark.url).success;
+    const isOpenable = isOpenableUrl(bookmark.url);
     if (!isOpenable) {
       return undefined;
     }

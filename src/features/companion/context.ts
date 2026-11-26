@@ -2,6 +2,7 @@ import type { AccessRequest } from "@/lib/permissions";
 import { hasAccess } from "@/lib/permissions";
 import { openableUrlSchema } from "@/lib/url";
 import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 /**
  * Stands in for the open tabs Copilot inside Edge is handed with every question, since every
@@ -140,9 +141,7 @@ const worthSendingSchema = z.object({
   title: z.string().trim().min(1)
 });
 
-function isWorthSending(page: VisitedPage) {
-  return worthSendingSchema.safeParse(page).success;
-}
+const isWorthSending = createGuard(worthSendingSchema);
 
 /** The whole address, since a hostname is not something a provider can open. */
 function describeEntry({ title, url, note }: ListedEntry) {

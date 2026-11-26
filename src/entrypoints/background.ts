@@ -13,7 +13,7 @@ import { isAtComposeSite } from "@/features/compose/sites";
 import type { ComposeRequest } from "@/lib/messaging";
 import { CompanionAnswer, ComposeOutcome, MessageType, onMessage, TabDisposition } from "@/lib/messaging";
 import { forgetComposeRefusals, rememberComposeRefusal, reshuffleTips } from "@/lib/storage/items";
-import { openableUrlSchema } from "@/lib/url";
+import { isOpenableUrl } from "@/lib/url";
 
 const COMPOSE_SCRIPT = "/compose.js";
 
@@ -137,7 +137,7 @@ export default defineBackground(() => {
   onMessage(MessageType.OPEN_PROMPT_TARGET, async ({ data, sender }) => {
     const { url, disposition, compose } = data;
     // Every sender is our own today, but a message is the one way in, so the URL is still validated
-    const isOpenable = openableUrlSchema.safeParse(url).success;
+    const isOpenable = isOpenableUrl(url);
     if (!isOpenable) {
       return ComposeOutcome.FAILED;
     }

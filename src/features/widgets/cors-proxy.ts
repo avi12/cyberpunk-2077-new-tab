@@ -1,5 +1,5 @@
 import { fetchBytes, fetchText } from "@/lib/fetch";
-import { openableUrlSchema } from "@/lib/url";
+import { isOpenableUrl } from "@/lib/url";
 
 // The extension ships no host permissions, so cross-origin reads go through free public CORS
 // proxies. Any one of them being down is the ordinary case, so a read races them all.
@@ -11,11 +11,6 @@ const PROXY_URLS = [
   (url: string) => `https://cors.redoc.ly/${url}`,
   (url: string) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
 ];
-
-/** The address is pasted into the proxy's own URL (`cors.redoc.ly` takes it as the whole path). */
-function isProxyableUrl(url: string) {
-  return openableUrlSchema.safeParse(url).success;
-}
 
 /** `Promise.any` only skips a rejection, so a failed read's null is turned into one. */
 async function raceProxies<TBody>({
@@ -39,7 +34,8 @@ async function raceProxies<TBody>({
 }
 
 export async function readProxied({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: string; timeoutMs?: number }) {
-  if (!isProxyableUrl(url)) {
+  // The address is pasted into the proxy's own URL (`cors.redoc.ly` takes it as the whole path)
+  if (!isOpenableUrl(url)) {
     return "";
   }
 
@@ -54,7 +50,7 @@ export async function readProxied({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: 
 }
 
 export async function fetchBlob({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: string; timeoutMs?: number }) {
-  if (!isProxyableUrl(url)) {
+  if (!isOpenableUrl(url)) {
     return null;
   }
 

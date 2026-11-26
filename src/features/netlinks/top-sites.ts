@@ -5,6 +5,7 @@ import { bookmarksItem, bookmarksSeededItem } from "@/lib/storage/items";
 import type { Bookmark } from "@/lib/storage/schema";
 import { openableUrlSchema } from "@/lib/url";
 import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 import { hostOf } from "./link";
 
@@ -15,9 +16,11 @@ const seedableSiteSchema = z.object({
   url: openableUrlSchema
 });
 
+const isSeedableSite = createGuard(seedableSiteSchema);
+
 async function storeBookmarksFromTopSites() {
   const sites = await sendMessage(MessageType.GET_TOP_SITES, undefined).catch(() => null);
-  const seedable = sites?.filter(site => seedableSiteSchema.safeParse(site).success) ?? [];
+  const seedable = sites?.filter(isSeedableSite) ?? [];
   if (!seedable.length) {
     return null;
   }

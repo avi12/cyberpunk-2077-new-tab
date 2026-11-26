@@ -6,6 +6,7 @@ import {
   type StorageItem
 } from "@/lib/storage/items";
 import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 /**
  * The companion app reads Edge's journeys and Copilot tips, since an extension cannot open a browser
@@ -71,11 +72,7 @@ export async function startCompanionSetup() {
   await companionSetupStartedItem.setValue(true);
 }
 
-const nonEmptyRecordsSchema = z.array(z.unknown()).nonempty();
-
-function hasRecords(raw: unknown) {
-  return nonEmptyRecordsSchema.safeParse(raw).success;
-}
+const hasRecords = createGuard(z.array(z.unknown()).nonempty());
 
 /**
  * Shared by the page and the worker's timer. An empty answer is never kept: the row opens on the

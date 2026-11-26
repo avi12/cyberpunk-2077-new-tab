@@ -2,6 +2,7 @@ import { PromptTargetId, withShippedPromptTarget } from "@/features/companion/pr
 import { ICON_NAMES } from "@/features/netlinks/icons/choices";
 import { plainCopy } from "@/lib/plain";
 import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 import { DEFAULT_WIDGET_ORDER, DEFAULT_WIDGETS } from "./defaults";
 import {
@@ -107,7 +108,7 @@ class Setting<TValue> {
       return this.#item.fallback;
     }
 
-    const kept = parsedList.data.filter(entry => entrySchema.safeParse(entry).success);
+    const kept = parsedList.data.filter(createGuard(entrySchema));
     const parsedKept = this.schema.safeParse(kept);
 
     return parsedKept.success ? parsedKept.data : this.#item.fallback;

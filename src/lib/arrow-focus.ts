@@ -6,6 +6,9 @@
  * categories are both rows a column count would get wrong.
  */
 
+import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
+
 const LINK_SELECTOR = "a[href]";
 
 /** Two rows are never this close, and the same row never differs by this much. */
@@ -18,9 +21,7 @@ enum ArrowKey {
   ARROW_DOWN = "ArrowDown"
 }
 
-function isArrowKey(key: string): key is ArrowKey {
-  return Object.values<string>(ArrowKey).includes(key);
-}
+const isArrowKey = createGuard(z.enum(ArrowKey));
 
 const STEP_BY_KEY: Partial<Record<ArrowKey, number>> = {
   [ArrowKey.ARROW_RIGHT]: 1,
