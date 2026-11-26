@@ -28,7 +28,11 @@ describe("steam build", () => {
   });
 
   it("connects and disconnects Edge as the signed-in user", () => {
-    const script = installScript({ appId: "480" });
+    const script = installScript({
+      appId: "480",
+      version: "1.2.3"
+    });
+    assert.match(script, /"Connect Edge 1\.2\.3"/u);
     assert.match(script, /"Command 1" "--install"\n\t+"AsCurrentUser" "1"/u);
     assert.match(script, /"Run Process On Uninstall"[\s\S]+"--uninstall"/u);
     assert.ok(script.includes(String.raw`"%INSTALLDIR%\\redist\\WindowsAppRuntimeInstall-x64.exe"`));

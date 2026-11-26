@@ -106,7 +106,14 @@ if (IS_STAGE_ONLY || !parsedIds.success) {
 const appId = parsedIds.data["app-id"];
 const depotId = parsedIds.data["depot-id"];
 const appBuildPath = join(RELEASE_DIRECTORY, `app_build_${appId}.vdf`);
-writeFileSync(join(CONTENT_DIRECTORY, INSTALL_SCRIPT_FILE_NAME), installScript({ appId }), "utf8");
+writeFileSync(
+  join(CONTENT_DIRECTORY, INSTALL_SCRIPT_FILE_NAME),
+  installScript({
+    appId,
+    version: companionVersion()
+  }),
+  "utf8"
+);
 writeFileSync(join(RELEASE_DIRECTORY, depotBuildFileName(depotId)), depotBuildScript({ depotId }), "utf8");
 writeFileSync(
   appBuildPath,
