@@ -10,6 +10,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { localAppData } from "#src/core/identity.ts";
 import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
 import type { Variant } from "#src/core/variants.ts";
 
@@ -23,13 +24,34 @@ const BUNDLE_DIRECTORY = join(WINUI_DIRECTORY, "dist-app");
 /** Raise both together: the hash is node-v<version>-win-x64.zip's line in https://nodejs.org/dist/v<version>/SHASUMS256.txt */
 const NODE_VERSION = "26.13.0";
 const NODE_ZIP_SHA256 = "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a";
-const NODE_CACHE = join(process.env["LOCALAPPDATA"] ?? "", "cyber-journeys", "node-cache", `v${NODE_VERSION}`);
+export function localCacheDirectory(name: string) {
+  return join(localAppData(), "cyber-journeys", name);
+}
+
+const NODE_CACHE = join(localCacheDirectory("node-cache"), `v${NODE_VERSION}`);
 
 export function run({ file, args, cwd }: { file: string; args: string[]; cwd?: string }) {
   return execFileSync(file, args, {
     stdio: "inherit",
     ...(cwd === undefined ? {} : { cwd })
   });
+}
+
+/** Downloads `url` and answers with its bytes, refusing anything that does not hash to the pinned value */
+export async function downloadPinned({ url, sha256 }: { url: string; sha256: string }) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`${url}: HTTP ${response.status}`);
+  }
+
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  const isHashWrong = actual !== sha256;
+  if (isHashWrong) {
+    throw new Error(`${url} hashes to ${actual}, expected ${sha256}`);
+  }
+
+  return bytes;
 }
 
 async function pinnedNode() {
@@ -40,18 +62,10 @@ async function pinnedNode() {
 
   mkdirSync(NODE_CACHE, { recursive: true });
   const zipName = `node-v${NODE_VERSION}-win-x64.zip`;
-  const response = await fetch(`https://nodejs.org/dist/v${NODE_VERSION}/${zipName}`);
-  if (!response.ok) {
-    throw new Error(`${zipName}: HTTP ${response.status}`);
-  }
-
-  const zip = Buffer.from(await response.arrayBuffer());
-  const actual = createHash("sha256").update(zip).digest("hex");
-  const isHashWrong = actual !== NODE_ZIP_SHA256;
-  if (isHashWrong) {
-    throw new Error(`${zipName} hashes to ${actual}, expected ${NODE_ZIP_SHA256}`);
-  }
-
+  const zip = await downloadPinned({
+    url: `https://nodejs.org/dist/v${NODE_VERSION}/${zipName}`,
+    sha256: NODE_ZIP_SHA256
+  });
   const zipPath = join(NODE_CACHE, zipName);
   const extractDirectory = join(NODE_CACHE, "extract");
   writeFileSync(zipPath, zip);
