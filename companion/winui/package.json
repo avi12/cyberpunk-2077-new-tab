@@ -12,7 +12,8 @@
     "#src/*.svelte": "./src/*.svelte",
     "#test/*.ts": "./test/*.ts",
     "#package/*.ts": "./package/*.ts",
-    "#infra/*.ts": "./infra/*.ts"
+    "#infra/*.ts": "./infra/*.ts",
+    "#scripts/*.ts": "./scripts/*.ts"
   },
   "scripts": {
     "build": "node --disable-warning=ExperimentalWarning scripts/build-app.ts",
@@ -22,6 +23,7 @@
     "fallow": "fallow audit --base HEAD",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
     "package:standalone": "node --disable-warning=ExperimentalWarning scripts/release-standalone.ts",
+    "package:steam": "node --disable-warning=ExperimentalWarning scripts/package-steam.ts",
     "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
     "hooks:install": "simple-git-hooks",
     "lint:staged": "lint-staged",
