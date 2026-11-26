@@ -4,6 +4,7 @@
   import { exportSettings, importSettings, INVALID_SETTINGS_FILE, SETTINGS_FILE_STEM } from "./settings-file";
   import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
   import { isInputElement } from "@/lib/dom-guards";
+  import { isError } from "@/lib/error-guards";
   import { downloadFile, jsonFileName } from "@/lib/download";
   import { dropZone } from "@/lib/drop-zone";
   import iconCloud from "@/assets/icons/cloud.svg?raw";
@@ -43,7 +44,7 @@
   });
 
   function showError(thrown: unknown) {
-    error = thrown instanceof Error ? thrown.message : INVALID_SETTINGS_FILE;
+    error = isError(thrown) ? thrown.message : INVALID_SETTINGS_FILE;
   }
 
   async function importFrom(file: File) {

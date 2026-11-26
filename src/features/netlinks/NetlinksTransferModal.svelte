@@ -13,6 +13,7 @@
   import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
   import iconCloud from "@/assets/icons/cloud.svg?raw";
   import { isInputElement } from "@/lib/dom-guards";
+  import { isError } from "@/lib/error-guards";
   import { downloadFile, jsonFileName } from "@/lib/download";
   import iconDownload from "@/assets/icons/download.svg?raw";
   import { dropZone } from "@/lib/drop-zone";
@@ -50,7 +51,7 @@
   });
 
   function showError(thrown: unknown) {
-    error = thrown instanceof Error ? thrown.message : INVALID_NETLINKS_FILE;
+    error = isError(thrown) ? thrown.message : INVALID_NETLINKS_FILE;
   }
 
   async function validateArrivingFile(file: File) {

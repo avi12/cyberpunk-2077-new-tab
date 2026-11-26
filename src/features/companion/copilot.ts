@@ -4,6 +4,8 @@ import { readJourneys, rememberedJourneys } from "@/features/journeys/bridge";
 import type { Journey } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
+import { z } from "@/lib/zod";
+import { createGuard } from "@/lib/zod-guard";
 
 import type { CompanionRead } from "./bridge";
 import { CompanionState, CompanionUnreachable, MAX_CARDS } from "./bridge";
@@ -84,12 +86,14 @@ function cardsOf<TItem>({
   });
 }
 
+const isCompanionUnreachable = createGuard(z.instanceof(CompanionUnreachable));
+
 function stateOf(read: PromiseSettledResult<CompanionRead<unknown>>) {
   if (read.status === "fulfilled") {
     return read.value.state;
   }
 
-  if (read.reason instanceof CompanionUnreachable) {
+  if (isCompanionUnreachable(read.reason)) {
     return read.reason.state;
   }
 
