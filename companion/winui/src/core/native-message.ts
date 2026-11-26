@@ -1,5 +1,9 @@
 import type { Readable } from "node:stream";
 
+import { z } from "zod";
+
+import { createGuard } from "./zod-guard.ts";
+
 const LENGTH_PREFIX_BYTES = 4;
 
 /** A length no real message reaches; a stray byte on the wire cannot ask for a gigabyte */
@@ -21,9 +25,7 @@ export type RequestKind = (typeof RequestKind)[keyof typeof RequestKind];
 
 const REQUEST_KINDS: readonly string[] = Object.values(RequestKind);
 
-export function isKnownRequestKind(kind: string) {
-  return REQUEST_KINDS.includes(kind);
-}
+export const isKnownRequestKind = createGuard(z.enum(RequestKind));
 
 export function requestKindNames() {
   return REQUEST_KINDS.join(", ");

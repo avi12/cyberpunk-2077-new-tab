@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+import { createGuard } from "#src/core/zod-guard.ts";
+
 /** The words the app answers to, in the order an unknown word lists them */
 export const COMMAND = {
   HOST: "host",
@@ -16,9 +20,7 @@ export type Command = (typeof COMMAND)[keyof typeof COMMAND];
 
 const COMMAND_NAMES: readonly string[] = Object.values(COMMAND);
 
-export function isCommand(word: string): word is Command {
-  return COMMAND_NAMES.includes(word);
-}
+export const isCommand = createGuard(z.enum(COMMAND));
 
 export function expectedCommands() {
   return COMMAND_NAMES.join(", ");
