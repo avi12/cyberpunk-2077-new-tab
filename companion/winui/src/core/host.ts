@@ -11,6 +11,7 @@ import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
 import { readTips } from "./tips.ts";
 import { runWatch, watchReady } from "./watch.ts";
+import { isText } from "./zod-guard.ts";
 
 /** A request naming nothing asks for journeys, which is all there once was to ask for */
 const DEFAULT_KIND = RequestKind.JOURNEYS;
@@ -45,7 +46,7 @@ function parseRequest(text: string | undefined) {
 }
 
 function textOf(value: unknown) {
-  return typeof value === "string" ? value : undefined;
+  return isText(value) ? value : undefined;
 }
 
 function readOrRefuse({ kind, profile, location }: { kind: string; profile: string; location: ProfileLocation }) {

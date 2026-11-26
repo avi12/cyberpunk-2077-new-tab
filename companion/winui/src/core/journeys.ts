@@ -2,6 +2,8 @@ import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+import { z } from "zod";
+
 import { resolveJourneysProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
 import { appDataDirectory } from "./identity.ts";
@@ -9,6 +11,7 @@ import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, readRootObject } from "./raw-json.ts";
 import { createScratchCopy } from "./scratch-copy.ts";
+import { createGuard, isText } from "./zod-guard.ts";
 
 /** Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch */
 const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
@@ -26,6 +29,8 @@ const DATABASE_FILE_SUFFIXES = ["", "-wal", "-shm"];
 
 const NEWEST_SNAPSHOT_QUERY = "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
+const isBigInteger = createGuard(z.bigint());
+
 interface NewestRow {
   timeStamp: bigint;
   data: string;
@@ -36,8 +41,7 @@ function errorMessage(error: unknown) {
 }
 
 function textOf(value: unknown) {
-  const isTypeofValueIsString = typeof value === "string";
-  if (isTypeofValueIsString) {
+  if (isText(value)) {
     return value;
   }
 
@@ -72,7 +76,7 @@ function queryNewest({ databasePath, isReadOnly }: { databasePath: string; isRea
     return {
       isOk: true as const,
       row: {
-        timeStamp: typeof timeStamp === "bigint" ? timeStamp : NO_SNAPSHOT_TIME,
+        timeStamp: isBigInteger(timeStamp) ? timeStamp : NO_SNAPSHOT_TIME,
         data: textOf(row["journeys_data"])
       }
     };

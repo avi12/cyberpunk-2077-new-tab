@@ -4,6 +4,7 @@ import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
 
 import { frame, readFirstMessage } from "#src/core/native-message.ts";
+import { isText } from "#src/core/zod-guard.ts";
 
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
@@ -117,9 +118,7 @@ function versionFrom(reply: string | undefined) {
   }
 
   const version = message["version"];
-  return typeof version === "string"
-    ? { version }
-    : { error: "the host answered nothing a version could be read out of" };
+  return isText(version) ? { version } : { error: "the host answered nothing a version could be read out of" };
 }
 
 function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutMilliseconds: number }) {
