@@ -77,11 +77,6 @@ export function createHandlers({
   const presence = createPresence();
   const executablePath = launcherPath();
 
-  async function askVersionOf(manifestPath: string) {
-    const answer = await askRegisteredHostVersion({ manifestPath });
-    return "version" in answer ? { version: answer.version } : { error: "error" in answer ? answer.error : "" };
-  }
-
   const readPort = {
     journeys: () => readJourneys({ profile: "" }),
     tips: () => readTips({ profile: "" })
@@ -125,7 +120,7 @@ export function createHandlers({
         status: {
           readInstall: () => readInstall(),
           isRunning: () => presence.isRunning(),
-          askVersion: askVersionOf
+          askVersion: manifestPath => askRegisteredHostVersion({ manifestPath })
         }
       }),
     [COMMAND.START]: () =>

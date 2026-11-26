@@ -123,7 +123,7 @@ function versionFrom(reply: string | undefined) {
 }
 
 function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutMilliseconds: number }) {
-  return new Promise<{ version: string } | { error: string }>(resolve => {
+  return new Promise<VersionAnswer>(resolve => {
     const timer = setTimeout(() => {
       resolve({ error: `the host did not answer within ${timeoutMilliseconds}ms` });
     }, timeoutMilliseconds);
@@ -163,7 +163,7 @@ export async function askRegisteredHostVersion({
     manifestPath,
     options
   });
-  const hasFailed = "error" in resolved;
+  const hasFailed = resolved.error !== undefined;
   if (hasFailed) {
     return resolved;
   }
