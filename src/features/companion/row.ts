@@ -36,7 +36,8 @@ export function rememberedRow(key: string) {
 
 export function rememberRow({ key, width, height }: Row & { key: string }) {
   localStorage.setItem(
-    key, JSON.stringify({
+    key,
+    JSON.stringify({
       width,
       height
     })

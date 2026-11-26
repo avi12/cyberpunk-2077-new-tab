@@ -54,8 +54,7 @@ function detectBrowserLabel() {
     return family;
   }
 
-  const realBrand = navigator.userAgentData?.brands
-    .find(({ brand }) => !GREASE_BRAND.test(brand) && brand !== family);
+  const realBrand = navigator.userAgentData?.brands.find(({ brand }) => !GREASE_BRAND.test(brand) && brand !== family);
 
   return realBrand?.brand ?? family;
 }

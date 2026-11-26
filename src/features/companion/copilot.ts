@@ -1,11 +1,12 @@
-import type { CompanionRead } from "./bridge";
-import { CompanionState, CompanionUnreachable, MAX_CARDS } from "./bridge";
 import iconClock from "@/assets/icons/clock.svg?raw";
 import iconLightbulb from "@/assets/icons/lightbulb.svg?raw";
 import { readJourneys, rememberedJourneys } from "@/features/journeys/bridge";
 import type { Journey } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
+
+import type { CompanionRead } from "./bridge";
+import { CompanionState, CompanionUnreachable, MAX_CARDS } from "./bridge";
 
 /**
  * Journeys and tips share one row, as in Edge, but are read apart: a journey goes stale in an hour,
@@ -35,15 +36,15 @@ export const COPILOT_KINDS = {
 // fallow-ignore-next-line unused-type
 export type CopilotCard =
   | {
-    id: string;
-    kind: CopilotKind.JOURNEY;
-    journey: Journey;
-  }
+      id: string;
+      kind: CopilotKind.JOURNEY;
+      journey: Journey;
+    }
   | {
-    id: string;
-    kind: CopilotKind.TIP;
-    tip: Tip;
-  };
+      id: string;
+      kind: CopilotKind.TIP;
+      tip: Tip;
+    };
 
 /** The ids come from two different Microsoft catalogues, so the kind keeps them apart. */
 function journeyCard(journey: Journey) {
@@ -62,14 +63,14 @@ function tipCard(tip: Tip) {
   };
 }
 
-function toCards<TItem>({ cards, toCard }: {
-  cards: TItem[];
-  toCard: (item: TItem) => CopilotCard;
-}) {
+function toCards<TItem>({ cards, toCard }: { cards: TItem[]; toCard: (item: TItem) => CopilotCard }) {
   return cards.slice(0, MAX_CARDS).map(toCard);
 }
 
-function cardsOf<TItem>({ read, toCard }: {
+function cardsOf<TItem>({
+  read,
+  toCard
+}: {
   read: PromiseSettledResult<CompanionRead<TItem>>;
   toCard: (item: TItem) => CopilotCard;
 }) {
@@ -96,10 +97,7 @@ function stateOf(read: PromiseSettledResult<CompanionRead<unknown>>) {
 }
 
 /** Journeys first and tips in the seats they leave, as Edge's own row does. */
-function dealRow({ journeys, tips }: {
-  journeys: CopilotCard[];
-  tips: CopilotCard[];
-}) {
+function dealRow({ journeys, tips }: { journeys: CopilotCard[]; tips: CopilotCard[] }) {
   return [...journeys, ...tips].slice(0, MAX_CARDS);
 }
 
@@ -117,10 +115,7 @@ const STATE_ORDER = [
   CompanionState.LOADING
 ];
 
-function louderState({ first, second }: {
-  first: CompanionState;
-  second: CompanionState;
-}) {
+function louderState({ first, second }: { first: CompanionState; second: CompanionState }) {
   return STATE_ORDER.indexOf(first) > STATE_ORDER.indexOf(second) ? first : second;
 }
 

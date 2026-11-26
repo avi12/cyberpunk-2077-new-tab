@@ -1,7 +1,8 @@
-import { NATIVE_MESSAGING, rememberCompanion } from "./bridge";
-import { readCompanionRecords } from "./native";
 import { CompanionRequest } from "@/lib/messaging";
 import { type CompanionSnapshot, journeysSnapshotItem, type StorageItem, tipsSnapshotItem } from "@/lib/storage/items";
+
+import { NATIVE_MESSAGING, rememberCompanion } from "./bridge";
+import { readCompanionRecords } from "./native";
 
 /**
  * The worker keeps the snapshot current so a new tab opens on fresh cards rather than correcting old

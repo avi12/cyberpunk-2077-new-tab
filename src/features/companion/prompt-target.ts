@@ -43,11 +43,10 @@ export function withShippedPromptTarget(stored: PromptTargetId | null) {
   return stored && stored in PROMPT_TARGET_ENGINES ? stored : null;
 }
 
-export const PROMPT_TARGET_OPTIONS: SelectOption<PromptTargetId>[] =
-  Object.values(PromptTargetId).map(value => ({
-    value,
-    label: promptTargetLabel(value)
-  }));
+export const PROMPT_TARGET_OPTIONS: SelectOption<PromptTargetId>[] = Object.values(PromptTargetId).map(value => ({
+  value,
+  label: promptTargetLabel(value)
+}));
 
 /** Null when arriving is already asking. */
 export function composeSiteFor(targetId: PromptTargetId) {
@@ -55,10 +54,7 @@ export function composeSiteFor(targetId: PromptTargetId) {
 }
 
 /** Where the address ignores the prompt, the link is the plain way in, so a middle-click opens an empty box. */
-export function promptUrl({ targetId, prompt }: {
-  targetId: PromptTargetId;
-  prompt: string;
-}) {
+export function promptUrl({ targetId, prompt }: { targetId: PromptTargetId; prompt: string }) {
   const siteId = composeSiteFor(targetId);
   const isCarried = !siteId || isPromptCarriedToSite(siteId);
   if (!isCarried) {

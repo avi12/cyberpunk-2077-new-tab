@@ -81,7 +81,10 @@ function hasRecords(raw: unknown) {
  * Shared by the page and the worker's timer. An empty answer is never kept: the row opens on the
  * snapshot, so a stored emptiness would blank every new tab until the unreachable app replaced it.
  */
-export async function rememberCompanion({ snapshot, raw }: {
+export async function rememberCompanion({
+  snapshot,
+  raw
+}: {
   snapshot: StorageItem<CompanionSnapshot | null>;
   raw: unknown[];
 }) {
@@ -95,16 +98,16 @@ export async function rememberCompanion({ snapshot, raw }: {
   });
 }
 
-type ParseCards<TCard> = (input: {
-  raw: unknown;
-  nowMs: number;
-}) => TCard[];
+type ParseCards<TCard> = (input: { raw: unknown; nowMs: number }) => TCard[];
 
 /**
  * The row opens on this because a fresh journeys read copies a database of tens of megabytes. Raw
  * records are stored rather than cards, so expiry and the day's tips are re-evaluated on every read.
  */
-export async function rememberedCompanion<TCard>({ snapshot, parse }: {
+export async function rememberedCompanion<TCard>({
+  snapshot,
+  parse
+}: {
   snapshot: StorageItem<CompanionSnapshot | null>;
   parse: ParseCards<TCard>;
 }) {
@@ -124,7 +127,11 @@ export async function rememberedCompanion<TCard>({ snapshot, parse }: {
  * Always asks the app, never the snapshot: a snapshot once answered in its place for an hour, so a
  * stopped app went on being reported as connected.
  */
-export async function readCompanion<TCard>({ request, snapshot, parse }: {
+export async function readCompanion<TCard>({
+  request,
+  snapshot,
+  parse
+}: {
   request: CompanionRequest;
   snapshot: StorageItem<CompanionSnapshot | null>;
   parse: ParseCards<TCard>;
@@ -132,7 +139,7 @@ export async function readCompanion<TCard>({ request, snapshot, parse }: {
   // Holding the permission proves the setup happened, whatever the stored flag says (e.g. a profile
   // whose local storage was lost). The flag only covers the window between asking and granting.
   const isCompanionAllowed = await browser.permissions.contains({ permissions: [NATIVE_MESSAGING] });
-  const isSetupStarted = isCompanionAllowed || await companionSetupStartedItem.getValue();
+  const isSetupStarted = isCompanionAllowed || (await companionSetupStartedItem.getValue());
   if (!isSetupStarted) {
     throw new CompanionUnreachable(CompanionState.SETUP_NEEDED);
   }

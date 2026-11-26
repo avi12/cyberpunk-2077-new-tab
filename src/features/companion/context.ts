@@ -20,38 +20,40 @@ enum TipContext {
 
 /** Edge ships no field for this. Order matters: a tip naming several gets the narrowest one. */
 const CONTEXT_PHRASES: [TipContext, string[]][] = [
-  [TipContext.OPEN_TABS, [
-    "my tab",
-    "open tab",
-    "another tab",
-    "in my tabs",
-    "across my tabs",
-    "from my tabs",
-    "i have opened",
-    "i've opened"
-  ]],
-  [TipContext.FOLLOWED_TOPICS, [
-    "topics i",
-    "ideas i",
-    "i follow",
-    "i have been exploring",
-    "i have explored",
-    "sites i"
-  ]],
-  [TipContext.RECENT_READING, [
-    "my browsing",
-    "browsing activity",
-    "my browser",
-    "my history",
-    "recently visited",
-    "my recent",
-    "i recently",
-    "recently read",
-    "i have been reading",
-    "i've visited",
-    "pages i",
-    "articles i"
-  ]]
+  [
+    TipContext.OPEN_TABS,
+    [
+      "my tab",
+      "open tab",
+      "another tab",
+      "in my tabs",
+      "across my tabs",
+      "from my tabs",
+      "i have opened",
+      "i've opened"
+    ]
+  ],
+  [
+    TipContext.FOLLOWED_TOPICS,
+    ["topics i", "ideas i", "i follow", "i have been exploring", "i have explored", "sites i"]
+  ],
+  [
+    TipContext.RECENT_READING,
+    [
+      "my browsing",
+      "browsing activity",
+      "my browser",
+      "my history",
+      "recently visited",
+      "my recent",
+      "i recently",
+      "recently read",
+      "i have been reading",
+      "i've visited",
+      "pages i",
+      "articles i"
+    ]
+  ]
 ];
 
 const CONTEXT_ACCESS: Record<TipContext, AccessRequest> = {
@@ -99,10 +101,7 @@ const DEFAULT_CONTEXT = TipContext.OPEN_TABS;
  * project from my tabs" sends "...based on my recent browsing". `openTabs` being first makes the
  * title's promise win.
  */
-function namedContextFor({ title, prompt }: {
-  title: string;
-  prompt: string;
-}) {
+function namedContextFor({ title, prompt }: { title: string; prompt: string }) {
   const wording = `${title} ${prompt}`.toLowerCase();
   for (const [context, phrases] of CONTEXT_PHRASES) {
     if (phrases.some(phrase => wording.includes(phrase))) {
@@ -148,7 +147,8 @@ function isWorthSending(page: VisitedPage) {
 /** The whole address, since a hostname is not something a provider can open. */
 function describeEntry({ title, url, note }: ListedEntry) {
   const trimmedTitle = title.trim();
-  const shortTitle = trimmedTitle.length > MAX_TITLE_LENGTH ? `${trimmedTitle.slice(0, MAX_TITLE_LENGTH)}...` : trimmedTitle;
+  const shortTitle =
+    trimmedTitle.length > MAX_TITLE_LENGTH ? `${trimmedTitle.slice(0, MAX_TITLE_LENGTH)}...` : trimmedTitle;
 
   return `- ${shortTitle}${note}\n  ${url}`;
 }
@@ -164,12 +164,14 @@ async function openTabs() {
 }
 
 async function visitedPages() {
-  const visits = await browser.history.search({
-    text: "",
-    /* Zoned, since a week holding a clock change is not seven lots of 24 hours. */
-    startTime: Temporal.Now.zonedDateTimeISO().subtract({ days: RECENT_DAYS }).epochMilliseconds,
-    maxResults: HISTORY_SEARCH_LIMIT
-  }).catch(() => []);
+  const visits = await browser.history
+    .search({
+      text: "",
+      /* Zoned, since a week holding a clock change is not seven lots of 24 hours. */
+      startTime: Temporal.Now.zonedDateTimeISO().subtract({ days: RECENT_DAYS }).epochMilliseconds,
+      maxResults: HISTORY_SEARCH_LIMIT
+    })
+    .catch(() => []);
 
   return visits.map(visit => ({
     title: visit.title ?? "",
@@ -180,12 +182,71 @@ async function visitedPages() {
 
 /** Plain verbs stay in even though only titles are weighed, or a title holding "have" would outrank the rest. */
 const EMPTY_WORDS = new Set([
-  "about", "across", "also", "based", "been", "best", "better", "browsing", "compare", "could",
-  "create", "does", "each", "even", "ever", "find", "from", "give", "have", "help", "here", "into",
-  "just", "like", "make", "many", "more", "most", "much", "must", "my", "need", "only", "open",
-  "other", "over", "page", "pages", "recent", "same", "show", "site", "sites", "some", "suggest",
-  "tabs", "tell", "than", "that", "them", "then", "these", "they", "this", "time", "very", "well",
-  "were", "what", "when", "which", "will", "with", "would", "your"
+  "about",
+  "across",
+  "also",
+  "based",
+  "been",
+  "best",
+  "better",
+  "browsing",
+  "compare",
+  "could",
+  "create",
+  "does",
+  "each",
+  "even",
+  "ever",
+  "find",
+  "from",
+  "give",
+  "have",
+  "help",
+  "here",
+  "into",
+  "just",
+  "like",
+  "make",
+  "many",
+  "more",
+  "most",
+  "much",
+  "must",
+  "my",
+  "need",
+  "only",
+  "open",
+  "other",
+  "over",
+  "page",
+  "pages",
+  "recent",
+  "same",
+  "show",
+  "site",
+  "sites",
+  "some",
+  "suggest",
+  "tabs",
+  "tell",
+  "than",
+  "that",
+  "them",
+  "then",
+  "these",
+  "they",
+  "this",
+  "time",
+  "very",
+  "well",
+  "were",
+  "what",
+  "when",
+  "which",
+  "will",
+  "with",
+  "would",
+  "your"
 ]);
 
 const MIN_WORD_LENGTH = 4;
@@ -197,10 +258,7 @@ function keywordsOf(prompt: string) {
   return new Set(words.filter(word => word.length >= MIN_WORD_LENGTH && !EMPTY_WORDS.has(word)));
 }
 
-function relevanceOf({ text, keywords }: {
-  text: string;
-  keywords: Set<string>;
-}) {
+function relevanceOf({ text, keywords }: { text: string; keywords: Set<string> }) {
   const wording = text.toLowerCase();
 
   return [...keywords].filter(keyword => wording.includes(keyword)).length;
@@ -221,17 +279,18 @@ function deduplicatedByUrl(pages: VisitedPage[]) {
  * `history.search` answers most recent first, which suits reading but not following. Relevance then
  * lifts what the prompt names to the front, with the index keeping that order among equals.
  */
-async function rankedPages({ context, keywords }: {
-  context: TipContext;
-  keywords: Set<string>;
-}) {
-  const found = context === TipContext.OPEN_TABS
-    ? (await openTabs()).filter(isWorthSending)
-    : (await visitedPages()).filter(isWorthSending);
+async function rankedPages({ context, keywords }: { context: TipContext; keywords: Set<string> }) {
+  const found =
+    context === TipContext.OPEN_TABS
+      ? (await openTabs()).filter(isWorthSending)
+      : (await visitedPages()).filter(isWorthSending);
 
-  const ordered = context === TipContext.FOLLOWED_TOPICS
-    ? found.filter(page => page.visits >= FOLLOWED_MINIMUM_VISITS).sort((first, second) => second.visits - first.visits)
-    : found;
+  const ordered =
+    context === TipContext.FOLLOWED_TOPICS
+      ? found
+          .filter(page => page.visits >= FOLLOWED_MINIMUM_VISITS)
+          .sort((first, second) => second.visits - first.visits)
+      : found;
 
   return deduplicatedByUrl(ordered)
     .map((entry, i) => ({
@@ -247,11 +306,7 @@ async function rankedPages({ context, keywords }: {
 }
 
 /** A line is dropped whole rather than cut, since half an address is not openable. */
-function blockWithinBudget({ heading, lines, budget }: {
-  heading: string;
-  lines: string[];
-  budget: number;
-}) {
+function blockWithinBudget({ heading, lines, budget }: { heading: string; lines: string[]; budget: number }) {
   const kept: string[] = [];
   let length = heading.length;
   for (const line of lines) {
@@ -286,57 +341,68 @@ async function subjectLines(subject: CardSubject) {
 
   return [
     ...subject.facts,
-    ...subject.pages.map(page => describeEntry({
-      title: page.title,
-      url: page.url,
-      note: openNow.has(page.url) ? OPEN_NOW_NOTE : ""
-    }))
+    ...subject.pages.map(page =>
+      describeEntry({
+        title: page.title,
+        url: page.url,
+        note: openNow.has(page.url) ? OPEN_NOW_NOTE : ""
+      })
+    )
   ];
 }
 
-function contextRoomFor({ prompt, budget }: {
-  prompt: string;
-  budget: number;
-}) {
+function contextRoomFor({ prompt, budget }: { prompt: string; budget: number }) {
   return budget - prompt.length - CONTEXT_SEPARATOR.length;
 }
 
-function contextFor({ title, prompt }: {
-  title: string;
-  prompt: string;
-}) {
-  return namedContextFor({
-    title,
-    prompt
-  }) ?? DEFAULT_CONTEXT;
+function contextFor({ title, prompt }: { title: string; prompt: string }) {
+  return (
+    namedContextFor({
+      title,
+      prompt
+    }) ?? DEFAULT_CONTEXT
+  );
 }
 
 /**
  * Returned rather than requested, because a press only gets one dialog and the caller may have a site
  * to ask for too.
  */
-export function cardContextAccessFor({ title, prompt, budget, subject }: {
+export function cardContextAccessFor({
+  title,
+  prompt,
+  budget,
+  subject
+}: {
   title: string;
   prompt: string;
   budget: number;
   subject: CardSubject | null;
 }) {
-  const isRoomForContext = contextRoomFor({
-    prompt,
-    budget
-  }) > 0;
+  const isRoomForContext =
+    contextRoomFor({
+      prompt,
+      budget
+    }) > 0;
   const isWorthAskingFor = isWorthAsking && subject === null;
   if (!isWorthAskingFor || !isRoomForContext) {
     return null;
   }
 
-  return CONTEXT_ACCESS[contextFor({
-    title,
-    prompt
-  })];
+  return CONTEXT_ACCESS[
+    contextFor({
+      title,
+      prompt
+    })
+  ];
 }
 
-async function contextBlock({ title, prompt, subject, budget }: {
+async function contextBlock({
+  title,
+  prompt,
+  subject,
+  budget
+}: {
   title: string;
   prompt: string;
   subject: CardSubject | null;
@@ -369,11 +435,13 @@ async function contextBlock({ title, prompt, subject, budget }: {
 
   return blockWithinBudget({
     heading: CONTEXT_HEADINGS[context],
-    lines: pages.slice(0, MAX_ENTRIES).map(page => describeEntry({
-      title: page.title,
-      url: page.url,
-      note: isCounted ? ` - visited ${page.visits} times` : ""
-    })),
+    lines: pages.slice(0, MAX_ENTRIES).map(page =>
+      describeEntry({
+        title: page.title,
+        url: page.url,
+        note: isCounted ? ` - visited ${page.visits} times` : ""
+      })
+    ),
     budget
   });
 }
@@ -383,7 +451,12 @@ async function contextBlock({ title, prompt, subject, budget }: {
  * finished prompt and comes from the caller, since only the carrier knows it - an address holds far
  * less than a site's own box. Anything that fails returns the prompt untouched.
  */
-export async function withCardContext({ title, prompt, budget, subject }: {
+export async function withCardContext({
+  title,
+  prompt,
+  budget,
+  subject
+}: {
   title: string;
   prompt: string;
   budget: number;

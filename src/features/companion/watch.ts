@@ -1,9 +1,11 @@
+import type { Browser } from "wxt/browser";
+
+import { CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
+import { z } from "@/lib/zod";
+
 import { NATIVE_MESSAGING } from "./bridge";
 import { HOST_NAME } from "./native";
 import { refreshCompanionSnapshot, refreshCompanionSnapshots } from "./refresh";
-import { CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
-import { z } from "@/lib/zod";
-import type { Browser } from "wxt/browser";
 
 /**
  * The app watches the files Edge writes and pushes a word when one moves. A native port is also the
