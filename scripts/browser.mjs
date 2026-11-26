@@ -1,5 +1,5 @@
 /**
- * `CDP_PORT` lives here because `scripts/dev.mjs` opens the browser, not the dev server. `.mcp.json`
+ * `CDP_PORT` lives here because the dev server's browser host opens the browser, not `wxt`. `.mcp.json`
  * cannot import it, so the copy there has to be kept in step by hand.
  */
 
@@ -71,9 +71,13 @@ async function localBinaries() {
  */
 
 /** `noReload` because the dev server rebuilds and `reloadExtension` tells the browser. */
-export async function launchBrowser({ browser, sourceDir, port = CDP_PORT }) {
+export async function launchBrowser({
+  browser,
+  sourceDir,
+  port = CDP_PORT,
+  profileDirectory: profile = join(PROFILES_DIRECTORY, browser)
+}) {
   const binaries = await localBinaries();
-  const profile = join(PROFILES_DIRECTORY, browser);
   const isFirefox = browser === "firefox";
 
   /* chrome-launcher writes its log into the profile before creating it. */

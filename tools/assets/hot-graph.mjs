@@ -14,10 +14,10 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { compile, compileModule, preprocess } from "svelte/compiler";
 import { build, transformWithOxc } from "vite";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE_DIRECTORY = join(PROJECT_ROOT, "src");
 
-export const HMR_DIRECTORY = "newtab-hmr";
+const HMR_DIRECTORY = "newtab-hmr";
 
 export const HOT_REGISTRY = "__cpHmr";
 
@@ -38,19 +38,14 @@ const WXT_IMPORTS_CODE = [
 /* Dynamic, because `sideEffects` names only `*.css` and Rollup drops a bare static import. */
 const ENTRY_CODE = `await import("@/entrypoints/newtab/main.ts");`;
 
-const CLIENT_SOURCE_PATH = "scripts/dev-hmr-client.js";
+const CLIENT_SOURCE_PATH = "tools/assets/hmr-client.js";
 
 export const HOT_CLIENT_PATH = `${HMR_DIRECTORY}/${CLIENT_SOURCE_PATH}`;
 
 const sveltePreprocessor = vitePreprocess({ script: true });
 
-export function hotModuleId(repoRelativePath) {
+function hotModuleId(repoRelativePath) {
   return repoRelativePath.replaceAll(sep, "/");
-}
-
-/** Components only, because `hmr: true` wraps nothing else. */
-export function isHotModule(repoRelativePath) {
-  return repoRelativePath.endsWith(".svelte");
 }
 
 /** `css: "injected"` keeps styles in the component's module, so a style edit swaps too. */
@@ -120,7 +115,7 @@ function virtualModulesPlugin() {
   };
 }
 
-/** One unhashed file per module, so the loop can name the one path the page re-imports. */
+/** One unhashed file per module, so the dev server can name the one path the page re-imports. */
 export async function buildHotGraph({ outputDirectory }) {
   const hotGraphDirectory = join(outputDirectory, HMR_DIRECTORY);
 

@@ -6,9 +6,16 @@
   // The tray is a third way in: the packaging scripts spawn it by path rather than importing it, so
   // nothing statically reaches it.
   //
-  // `dev-hmr-client.js` is named rather than swept in: it is the input of the second Vite build
-  // `scripts/dev-hmr.mjs` runs, so nothing in this repository imports it and it is still an entry.
-  "entry": ["src/entrypoints/**", "scripts/*.mjs", "scripts/dev-hmr-client.js", "companion/packaging/*.mjs"],
+  // The dev server spawns its Node workers by path, and `hmr-client.js` is the input of the second
+  // Vite build `tools/assets/hot-graph.mjs` runs, so nothing imports them and they are still entries.
+  "entry": [
+    "src/entrypoints/**",
+    "scripts/*.mjs",
+    "tools/assets/browser-host.mjs",
+    "tools/assets/build-worker.mjs",
+    "tools/assets/hmr-client.js",
+    "companion/packaging/*.mjs"
+  ],
   // Svelte 5 rune modules are `*.svelte.ts`, imported without the `.ts`. Fallow's resolver reads
   // `foo.svelte` as a component file and cannot follow the edge, so the modules are declared
   // reachable here and their specifiers exempted from the unresolved-import check.
@@ -27,7 +34,7 @@
   // Both are used through tooling rather than an import: the Svelte Vite plugin by
   // @wxt-dev/module-svelte, postcss-html as stylelint's customSyntax.
   //
-  // `cp:hmr-entry` is not a package at all - it is the virtual specifier `scripts/dev-hmr.mjs`
+  // `cp:hmr-entry` is not a package at all - it is the virtual specifier `tools/assets/hot-graph.mjs`
   // resolves to the new tab's own entry, so the hot client can import it without naming a path.
   "ignoreDependencies": [
     "lint-config",
