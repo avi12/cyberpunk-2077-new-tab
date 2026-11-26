@@ -15,7 +15,8 @@ export const CDP_PORT = 9223;
 
 /**
  * WebDriver BiDi, not CDP - Firefox 156 dropped CDP. `web-ext` reloads over its own RDP socket.
- * `--remote-allow-system-access` is required, or BiDi refuses to navigate to `moz-extension://`.
+ * `--remote-allow-system-access` and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS` are both set, or BiDi refuses
+ * to navigate to or evaluate in `moz-extension://` - Firefox 160 reads only the variable.
  */
 export const FIREFOX_BIDI_PORT = 9224;
 
@@ -77,6 +78,10 @@ export async function launchBrowser({ browser, sourceDir, port = CDP_PORT }) {
 
   /* chrome-launcher writes its log into the profile before creating it. */
   mkdirSync(profile, { recursive: true });
+
+  if (isFirefox) {
+    process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = "1";
+  }
 
   const firefoxOptions = {
     target: "firefox-desktop",
