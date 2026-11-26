@@ -1,3 +1,5 @@
+import { isElement } from "@/lib/dom-guards";
+
 import { AnalyticsEvent, AnalyticsParam } from "./definitions";
 import { reportQuietly } from "./report";
 
@@ -12,7 +14,7 @@ const ACTION_ATTRIBUTE = "data-analytics";
  */
 export function reportClicks(elRoot: Element) {
   function reportMarkedControl(event: Event) {
-    if (!(event.target instanceof Element)) {
+    if (!isElement(event.target)) {
       return;
     }
 

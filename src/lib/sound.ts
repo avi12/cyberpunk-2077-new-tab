@@ -1,3 +1,4 @@
+import { isElement } from "@/lib/dom-guards";
 import { settings } from "@/lib/storage/settings.svelte";
 
 /**
@@ -251,7 +252,7 @@ function isAimed(element: Element) {
  * a netlink being rearranged is a drag handle written as an anchor, and drops back to the arrow.
  */
 function aimedLink(target: EventTarget | null) {
-  if (!(target instanceof Element)) {
+  if (!isElement(target)) {
     return null;
   }
 
@@ -300,7 +301,7 @@ export function menuSounds(node: HTMLElement) {
 
   function onFocusIn(event: FocusEvent) {
     const isTabbedOntoLink =
-      event.target instanceof Element && event.target.matches(":focus-visible") && Boolean(aimedLink(event.target));
+      isElement(event.target) && event.target.matches(":focus-visible") && Boolean(aimedLink(event.target));
     if (isTabbedOntoLink) {
       playHoverTick();
     }

@@ -1,3 +1,5 @@
+import { isHtmlElement } from "@/lib/dom-guards";
+
 /**
  * The page re-rendered as a PNG through an SVG `foreignObject`, the way `html-to-image` does it.
  *
@@ -51,7 +53,7 @@ export async function capturePage() {
   /* `clientWidth` rather than `innerWidth`, which counts the scrollbar the page cannot draw in. */
   const { clientWidth: width, clientHeight: height } = document.documentElement;
   const clone = document.body.cloneNode(true);
-  if (!(clone instanceof HTMLElement)) {
+  if (!isHtmlElement(clone)) {
     throw new Error("the page has no body to copy");
   }
 

@@ -12,6 +12,7 @@
   } from "./netlinks-file";
   import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
   import iconCloud from "@/assets/icons/cloud.svg?raw";
+  import { isInputElement } from "@/lib/dom-guards";
   import { downloadFile, jsonFileName } from "@/lib/download";
   import iconDownload from "@/assets/icons/download.svg?raw";
   import { dropZone } from "@/lib/drop-zone";
@@ -64,7 +65,7 @@
   }
 
   async function filePicked(event: Event) {
-    const file = event.currentTarget instanceof HTMLInputElement ? event.currentTarget.files?.[0] : null;
+    const file = isInputElement(event.currentTarget) ? event.currentTarget.files?.[0] : null;
     if (!file) {
       return;
     }

@@ -3,6 +3,7 @@
   import { BACKGROUND_BRIGHTNESS_MAX, BACKGROUND_BRIGHTNESS_MIN, BackgroundMediaType } from "@/lib/storage/schema";
   import { BACKGROUND_COLORS, BACKGROUND_IMAGES, DEFAULT_BACKGROUND, DEFAULT_BACKGROUND_BRIGHTNESS } from "@/lib/storage/defaults";
   import { CACHED_MEDIA_PREFIX, clearMedia, MediaSlot, saveMedia } from "@/lib/storage/media-store";
+  import { isInputElement } from "@/lib/dom-guards";
   import { dropZone } from "@/lib/drop-zone";
   import { fetchBlob } from "@/features/widgets/cors-proxy";
   import iconImage from "@/assets/icons/image.svg?raw";
@@ -86,7 +87,7 @@
   }
 
   async function storePickedFile(event: Event) {
-    const file = event.currentTarget instanceof HTMLInputElement ? event.currentTarget.files?.[0] : null;
+    const file = isInputElement(event.currentTarget) ? event.currentTarget.files?.[0] : null;
     if (!file) {
       return;
     }

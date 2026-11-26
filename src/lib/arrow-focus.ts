@@ -6,6 +6,7 @@
  * categories are both rows a column count would get wrong.
  */
 
+import { isHtmlElement } from "@/lib/dom-guards";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
 
@@ -101,7 +102,7 @@ export function arrowFocus(node: HTMLElement) {
 
     const links = [...node.querySelectorAll<HTMLElement>(LINK_SELECTOR)];
     const current = document.activeElement;
-    const isUnlistedLink = !(current instanceof HTMLElement) || !links.includes(current);
+    const isUnlistedLink = !isHtmlElement(current) || !links.includes(current);
     if (isUnlistedLink) {
       return;
     }

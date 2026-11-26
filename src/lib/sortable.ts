@@ -1,5 +1,7 @@
 import { tick } from "svelte";
 
+import { isElement, isHtmlElement } from "@/lib/dom-guards";
+
 import { prefersReducedMotion } from "./motion";
 import { insertionIndex, reorderedIds } from "./reorder";
 import type { SlotCenter } from "./reorder";
@@ -112,7 +114,7 @@ function measureBoard(member: Member) {
   let spare: Slot | null = null;
 
   for (const child of member.node.children) {
-    if (!(child instanceof HTMLElement)) {
+    if (!isHtmlElement(child)) {
       continue;
     }
 
@@ -684,7 +686,7 @@ export function sortableEngine({ node, options }: { node: HTMLElement; options: 
   }
 
   function onPointerDown(event: PointerEvent) {
-    const isNotDraggable = current.disabled || isDragging || event.button !== 0 || !(event.target instanceof Element);
+    const isNotDraggable = current.disabled || isDragging || event.button !== 0 || !isElement(event.target);
     if (isNotDraggable) {
       return;
     }
@@ -695,7 +697,7 @@ export function sortableEngine({ node, options }: { node: HTMLElement; options: 
     }
 
     const child = event.target.closest(`[${ID_ATTRIBUTE}]`);
-    const isForeignChild = !(child instanceof HTMLElement) || child.parentElement !== node;
+    const isForeignChild = !isHtmlElement(child) || child.parentElement !== node;
     if (isForeignChild) {
       return;
     }
@@ -724,13 +726,13 @@ export function sortableEngine({ node, options }: { node: HTMLElement; options: 
    */
   function stampTouchAction() {
     for (const child of node.children) {
-      const isNotSortableChild = !(child instanceof HTMLElement) || !child.hasAttribute(ID_ATTRIBUTE);
+      const isNotSortableChild = !isHtmlElement(child) || !child.hasAttribute(ID_ATTRIBUTE);
       if (isNotSortableChild) {
         continue;
       }
 
       const elTarget = current.handle ? child.querySelector(current.handle) : child;
-      if (elTarget instanceof HTMLElement) {
+      if (isHtmlElement(elTarget)) {
         elTarget.style.touchAction = current.disabled ? "" : "none";
       }
     }

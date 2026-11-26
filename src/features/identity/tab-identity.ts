@@ -1,5 +1,6 @@
 import type { IconName } from "@/features/netlinks/icons/choices";
 import { iconByName } from "@/features/netlinks/icons/choices";
+import { isLinkElement } from "@/lib/dom-guards";
 import { DEFAULT_TAB_FAVICON, DEFAULT_TAB_TITLE } from "@/lib/storage/defaults";
 
 const TITLE_CACHE_KEY = "tabTitle";
@@ -49,7 +50,7 @@ function faviconHref(iconName: IconName) {
 
 export function applyTabFavicon(iconName: IconName) {
   const elFaviconLink = document.querySelector("link[rel='icon']");
-  if (!(elFaviconLink instanceof HTMLLinkElement)) {
+  if (!isLinkElement(elFaviconLink)) {
     return;
   }
 
