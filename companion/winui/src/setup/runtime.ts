@@ -40,6 +40,11 @@ async function runningVersion(presence: RuntimePresence) {
   }
 }
 
+/** Asks a running tray to stop and waits until it has; false when it would not */
+export async function stopRunning(presence: Pick<RuntimePresence, "requestStop" | "waitUntilRunning">) {
+  return (await presence.requestStop()) && (await presence.waitUntilRunning(false));
+}
+
 function ensureCopy(options: SetupOptions) {
   const context = resolveContext(options);
   const completedPath = `${context.copyDirectory}\\${COMPLETE_MARKER}`;
@@ -112,7 +117,7 @@ export async function handOver({ presence, ...options }: RuntimeOptions & { pres
 
   const copyPath = ensureCopy(options);
   const isNothingRunning = running.length === 0;
-  const isStopped = isNothingRunning || ((await presence.requestStop()) && (await presence.waitUntilRunning(false)));
+  const isStopped = isNothingRunning || (await stopRunning(presence));
   if (!isStopped) {
     throw new Error(`${context.identity.appName} ${running} is running and would not stop`);
   }
