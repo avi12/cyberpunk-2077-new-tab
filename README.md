@@ -20,7 +20,7 @@ matching the original's visuals while replacing its React/Tailwind/dnd-kit stack
 cp .env.example .env         # then fill in the two VITE_GOOGLE_* keys
 bun install
 bun run ext:dev          # Chrome, with HMR (interactive terminal)
-bun run ext:dev:hmr      # same loop, detached - survives a closed terminal, CDP on :9223
+bun run ext:dev:hmr      # dev server that keeps one browser open, CDP on :9223 (-b edge | -b firefox)
 bun run ext:sideload     # open the built extension without a dev server
 bun run ext:build        # production build into .output/
 bun run ext:zip          # store-ready zip
@@ -33,9 +33,16 @@ store alike. `.env.example` says what to register it against. Everything else th
 in the repo.
 
 `ext:dev:hmr` exists because `wxt` shuts down when its stdin closes, which kills the browser the
-moment a detached run rebuilds. It holds that pipe open, so an edit hot-updates the open tab and the
-browser is never restarted - and the debugging port lets the chrome-devtools MCP drive the same
-window.
+moment a detached run rebuilds. It holds that pipe open and opens the browser itself, so an edit
+hot-updates the open tab and the browser is never restarted - and the debugging port lets the
+chrome-devtools MCP drive the same window. Firefox cannot be served, so there every save is a build:
+a component is swapped into the open page, other changes reload the page, and a background or
+manifest change reloads the add-on. Chrome and Edge share the debugging port, so run one of the two
+beside Firefox.
+
+The dev server needs [Rust](https://rustup.rs) besides Bun and Node: [dev-server](dev-server) is the
+library (watching, the loops, the Firefox protocols) and [tools](tools) the binary that runs it, both
+adapted from the same author's youtube-downloader (originally under Apache License 2.0).
 
 Quality gates:
 
@@ -44,6 +51,7 @@ bun run lint             # oxlint (logic) -> eslint --fix (style) -> oxlint (gat
 bun run stylelint
 bun run svelte:check
 bun run fallow           # dead code, duplication, complexity
+bun run dev-server:test  # and tools:test, after a change to the dev server
 ```
 
 ## Browsers
@@ -265,8 +273,11 @@ src/
 scripts/
   cyberpunk-logo.ico       the brand mark, the one source every icon size is scaled from
   generate-icons.mjs       renders src/public/icon/*.png from cyberpunk-logo.ico
-  dev.mjs                  the dev loop that keeps one browser alive across rebuilds
-  dev-hmr.mjs              Firefox's component swap, built into the add-on rather than served to it
+  browser.mjs              ports, kept profiles and the web-ext launch every tool opens a browser with
+dev-server/                the dev server's library: watcher, loops, reload channel, BiDi
+tools/
+  src/                     the `devtool` binary behind `ext:dev:hmr`
+  assets/                  its Node side: browser host, build worker, Firefox's component swap
 companion/                 the paid Store app that reads Edge's journeys and tips (its own README)
 ```
 
