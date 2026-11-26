@@ -32,6 +32,6 @@
     "**/.fallow/**",
     "**/.dev-logs/**",
     "**/reference/**",
-    "**/companion/**"
+    "companion/**"
   ]
 }
