@@ -5,7 +5,7 @@ edition = "2021"
 description = "The executable of Cyber Journeys, in the MSIX and in the per-user install root: starts the bundled Node on the app with the same arguments"
 
 [dependencies]
-winui-svelte-launcher = { git = "https://github.com/avi12/winui-svelte" }
+winui-svelte-launcher = { git = "https://github.com/avi12/winui-svelte", rev = "9bcd1ca2be103751397dded1d92e41c6a9850eed" }
 
 [[bin]]
 name = "cyber-journeys"
