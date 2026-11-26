@@ -51,15 +51,22 @@
 - Validate loose data with zod, not hand-rolled checks: any multi-clause shape/range/format
   validation (typeof chains, `"x" in obj` guards, `Number.isFinite` + bounds combos, ad-hoc regex
   format tests on external/storage/message payloads) becomes a module-level zod schema +
-  `safeParse`. Bounds always come from the existing `SCREAMING_SNAKE_CASE` constants via
+  `safeParse` or a type guard. Bounds always come from the existing `SCREAMING_SNAKE_CASE` constants via
   `.min()`/`.max()`; reuse an existing schema before authoring one; a schema consumed only for its
   inferred type stays un-exported. Import `z` from `@/lib/zod`. NOT zod material: single trivial
   checks, TS union narrowing of already-typed values, hot-loop arithmetic guards
-- `safeParse` results take exactly two forms, chosen by what is consumed. Validity only: collapse
-  immediately - `schema.safeParse(x).success` inline in the condition or into an `is`-prefixed
-  boolean; never store the result object just to read `.success`. `.data`/`.error` consumed: store
-  the result as `parsed` (`parsed<Subject>` when one scope holds several parses) and guard with
-  `parsed.success` - never name it `result`/`<x>Parse`
+- A check that goes on to use the value itself is a type guard: `createGuard(schema)` from
+  `@/lib/zod-guard` turns a module-level schema into an `is`-prefixed guard, and `createLazyGuard`
+  does the same for browser-only classes (the DOM ones live in `@/lib/dom-guards`). Reuse an existing
+  guard or schema first. A guard returns the original value, so keep `safeParse` wherever `.data` or
+  `.error` is consumed. No `z.custom`
+- A schema check takes exactly two forms, chosen by what is consumed. Validity only: a type guard,
+  never `safeParse(x).success` at the call site. `createGuard(schema)` from `@/lib/zod-guard` turns a
+  schema into an `is`-prefixed guard, and `createLazyGuard` does the same for browser-only classes
+  (the DOM ones live in `@/lib/dom-guards`); reuse an existing guard or schema first, and no
+  `z.custom`. `.data`/`.error` consumed (a guard returns the original value, so transforms and
+  defaults need this): store the `safeParse` result as `parsed` (`parsed<Subject>` when one scope
+  holds several parses) and guard with `parsed.success` - never name it `result`/`<x>Parse`
 - Inline one-off variables (assigned once, used once) when it stays readable - but NOT when the
   variable names a magic number/string or documents an otherwise opaque expression
 - Extract an `if`/ternary/guard condition into a descriptive `is`-prefixed boolean variable rather
