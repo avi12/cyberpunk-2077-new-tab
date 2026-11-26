@@ -34,6 +34,8 @@
     ".svelte-check/**",
     ".dev-logs/**",
     "reference/**",
-    "companion/**"
+    "companion/**",
+    "dev-server/target/**",
+    "tools/target/**"
   ]
 }
