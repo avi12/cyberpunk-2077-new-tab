@@ -3,7 +3,7 @@
 Jack into Night City on every new tab: a neon HUD, arranged your way
 
 ![Chrome Web Store users](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fchromewebstore.google.com%2Fdetail%2Floeholjgiahjakohgpmglbhlfkhegccp&search=%28%5B0-9%5D%5B0-9%2C%5D%2A%29%20users&replace=%241&labelColor=f1f3f4&color=white&label=Chrome%20Web%20Store%20users&style=flat-square&logo=googlechrome&logoColor=4285F4)\
-![Firefox Add-ons users](https://img.shields.io/amo/users/cyberpunk-2077-new-tab@avi12.com?labelColor=f1f3f4&color=white&label=Firefox%20Add-ons%20users&style=flat-square&logo=firefoxbrowser)
+![Firefox Add-ons users](https://img.shields.io/amo/users/cyberpunk-2077-new-tab@avi12.com?labelColor=f1f3f4&color=white&label=Firefox%20Add-ons%20users%E2%A0%80%E3%85%A4&style=flat-square&logo=firefoxbrowser)
 
 [Get complimentary Cyberpunk themes here](https://github.com/avi12/cyberpunk-2077-themes)
 
