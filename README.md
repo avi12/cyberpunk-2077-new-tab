@@ -2,8 +2,8 @@
 
 Jack into Night City on every new tab: a neon HUD, arranged your way
 
-![Chrome Web Store users](https://badgen.net/chrome-web-store/users/loeholjgiahjakohgpmglbhlfkhegccp?label=Chrome%20Web%20Store%20users&icon=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjNDI4NUY0IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMTIgMEM4LjIxIDAgNC44MzEgMS43NTcgMi42MzIgNC41MDFsMy45NTMgNi44NDhBNS40NTQgNS40NTQgMCAwIDEgMTIgNi41NDVoMTAuNjkxQTEyIDEyIDAgMCAwIDEyIDB6TTEuOTMxIDUuNDdBMTEuOTQzIDExLjk0MyAwIDAgMCAwIDEyYzAgNi4wMTIgNC40MiAxMC45OTEgMTAuMTg5IDExLjg2NGwzLjk1My02Ljg0N2E1LjQ1IDUuNDUgMCAwIDEtNi44NjUtMi4yOXptMTMuMzQyIDIuMTY2YTUuNDQ2IDUuNDQ2IDAgMCAxIDEuNDUgNy4wOWwuMDAyLjAwMWgtLjAwMmwtNS4zNDQgOS4yNTdjLjIwNi4wMS40MTMuMDE2LjYyMS4wMTYgNi42MjcgMCAxMi01LjM3MyAxMi0xMiAwLTEuNTQtLjI5LTMuMDExLS44MTgtNC4zNjR6TTEyIDE2LjM2NGE0LjM2NCA0LjM2NCAwIDEgMSAwLTguNzI4IDQuMzY0IDQuMzY0IDAgMCAxIDAgOC43MjhaIi8%2BPC9zdmc%2B)\
-![Firefox Add-ons users](https://img.shields.io/amo/users/cyberpunk-2077-new-tab@avi12.com?color=white&label=Firefox%20Add-ons%20users&style=flat-square&logo=firefoxbrowser)
+![Chrome Web Store users](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fbadgen.net%2Fchrome-web-store%2Fusers%2Floeholjgiahjakohgpmglbhlfkhegccp%3Flabel%3Dusers&search=%3Ctitle%3Eusers%3A%20%28%5B%5E%3C%5D%2B%29%3C%2Ftitle%3E&replace=%241&labelColor=f1f3f4&color=white&label=Chrome%20Web%20Store%20users&style=flat-square&logo=googlechrome&logoColor=4285F4)\
+![Firefox Add-ons users](https://img.shields.io/amo/users/cyberpunk-2077-new-tab@avi12.com?labelColor=f1f3f4&color=white&label=Firefox%20Add-ons%20users&style=flat-square&logo=firefoxbrowser)
 
 [Get complimentary Cyberpunk themes here](https://github.com/avi12/cyberpunk-2077-themes)
 
