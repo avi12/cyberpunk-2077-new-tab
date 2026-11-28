@@ -9,8 +9,7 @@
     "*.css"
   ],
   "imports": {
-    "#imports": "./.wxt/types/imports-module.d.ts",
-    "#scripts/*": "./scripts/*"
+    "#imports": "./.wxt/types/imports-module.d.ts"
   },
   "scripts": {
     "dev": "bun run devtool dev",
@@ -22,9 +21,6 @@
     "ext:zip": "wxt zip",
     "ext:zip:firefox": "wxt zip -b firefox",
     "ext:zip:all": "bun run ext:zip && bun run ext:zip:firefox",
-    "ext:dev:hmr": "cargo run --release --quiet --manifest-path tools/Cargo.toml --",
-    "dev-server:test": "cargo test --manifest-path dev-server/Cargo.toml",
-    "tools:test": "cargo test --manifest-path tools/Cargo.toml",
     "ext:sideload": "node scripts/sideload.mjs",
     "lint": "avi12-lint",
     "svelte:check": "avi12-svelte-check --tsconfig ./tsconfig.json",

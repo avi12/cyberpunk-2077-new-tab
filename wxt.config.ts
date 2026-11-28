@@ -1,7 +1,6 @@
 import { defineConfig } from "wxt";
 
 import extensionIdentity from "./extension-identity.json";
-import { CDP_PORT } from "./scripts/browser.mjs";
 
 /**
  * Copilot Journeys and tips are read through the companion app over native messaging, which only
@@ -149,29 +148,12 @@ export default defineConfig({
         }),
     homepage_url: "https://avi12.com"
   }),
-  vite: () => ({
-    server: {
-      watch: {
-        // A locked file under `companion/` (MSBuild output, the running tray exe) or a Rust crate's
-        // `target/` makes chokidar emit EBUSY and kills the dev server. Regexes, not globs:
-        // chokidar 4 reads a glob here as a literal path.
-        ignored: [/[\\/]companion[\\/]/, /[\\/](?:dev-server|tools)[\\/]target[\\/]/]
-      }
-    }
-  }),
-  webExt: {
-    // The dev server in `tools/` opens and keeps the browser itself, so it survives CLI restarts.
-    disabled: process.env.WXT_DEV_OWNS_BROWSER === "true",
-    // Pairs the dev browser with the chrome-devtools MCP server in .mcp.json.
-    chromiumArgs: [`--remote-debugging-port=${CDP_PORT}`]
-  },
   zip: {
     artifactTemplate: "cyberpunk-2077-new-tab-{{versionName}}-{{browser}}.zip",
     // An allowlist, so working-tree-only files (handoff notes, the companion app) never reach a
-    // store upload. `scripts/browser.mjs` is here because this file imports it.
+    // store upload
     includeSources: [
       "src/**",
-      "scripts/browser.mjs",
       "wxt.config.ts",
       "extension-identity.json",
       "tsconfig.json",

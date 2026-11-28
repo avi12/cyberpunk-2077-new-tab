@@ -1,9 +1,6 @@
-/**
- * `CDP_PORT` lives here because the dev server's browser host opens the browser, not `wxt`. `.mcp.json`
- * cannot import it, so the copy there has to be kept in step by hand.
- */
+/** The browser launch behind `ext:sideload`. */
 
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
@@ -14,35 +11,17 @@ import webExt from "web-ext";
 export const CDP_PORT = 9223;
 
 /**
- * WebDriver BiDi, not CDP - Firefox 156 dropped CDP. `web-ext` reloads over its own RDP socket.
- * `--remote-allow-system-access` and `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS` are both set, or BiDi refuses
- * to navigate to or evaluate in `moz-extension://` - Firefox 160 reads only the variable.
+ * WebDriver BiDi, not CDP - Firefox 156 dropped CDP. `--remote-allow-system-access` and
+ * `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS` are both set, or BiDi refuses to navigate to or evaluate in
+ * `moz-extension://` - Firefox 160 reads only the variable.
  */
-export const FIREFOX_BIDI_PORT = 9224;
-
-/**
- * One per browser: the port is baked into the manifest's CSP and every entrypoint's HTML, and `wxt`
- * gives every browser 3000. Two sessions at once would let Vite silently move the second to 3001,
- * leaving that browser loading the other session's modules - a blank new tab with no error.
- */
-const DEV_SERVER_PORTS = {
-  edge: 3000,
-  chrome: 3001,
-  opera: 3002
-};
-
-const DEFAULT_DEV_SERVER_PORT = 3000;
-
-export function devServerPort(browser) {
-  return DEV_SERVER_PORTS[browser] ?? DEFAULT_DEV_SERVER_PORT;
-}
+const FIREFOX_BIDI_PORT = 9224;
 
 export const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 
 /**
  * Kept, or every launch leaves a fresh `tmp-web-ext-*` behind in the temp directory. Outside the
- * project, because the browser holds profile files locked, chokidar answers them with EBUSY and Vite
- * treats that as fatal - ignoring the directory in the watcher config did not help.
+ * project, so nothing watching it trips over the files a running browser holds locked.
  */
 const PROFILES_DIRECTORY = join(
   process.env.LOCALAPPDATA || join(homedir(), ".cache"),
@@ -70,7 +49,7 @@ async function localBinaries() {
  * `chrome://extensions`, remembered by the kept profile.
  */
 
-/** `noReload` because the dev server rebuilds and `reloadExtension` tells the browser. */
+/** `noReload` because a sideloaded build is what it is: nothing rebuilds it. */
 export async function launchBrowser({
   browser,
   sourceDir,
@@ -116,88 +95,4 @@ export async function launchBrowser({
     },
     { shouldExitProgram: false }
   );
-}
-
-/**
- * Chromium reloads through the extension's own worker, because web-ext's reload re-runs
- * `Extensions.loadUnpacked`, which Edge silently ignores.
- */
-export async function reloadExtension({ runner, browser, port = CDP_PORT }) {
-  if (browser === "firefox") {
-    await runner.reloadAllExtensions();
-
-    return true;
-  }
-
-  const worker = await extensionWorker(port);
-  if (!worker) {
-    return false;
-  }
-
-  await evaluateInWorker({
-    webSocketDebuggerUrl: worker.webSocketDebuggerUrl,
-    expression: "chrome.runtime.reload()"
-  });
-
-  return true;
-}
-
-async function extensionWorker(port) {
-  const response = await fetch(`http://127.0.0.1:${port}/json/list`).catch(() => null);
-  if (!response?.ok) {
-    return null;
-  }
-
-  const targets = await response.json();
-
-  return targets.find(target => target.type === "service_worker" && target.url.startsWith("chrome-extension://"));
-}
-
-/** Never waits for a reply: `runtime.reload()` tears down the worker that would send it. */
-function evaluateInWorker({ webSocketDebuggerUrl, expression }) {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(webSocketDebuggerUrl);
-    socket.addEventListener("error", () => reject(new Error("the extension's worker refused the connection")));
-    socket.addEventListener("open", () => {
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: {
-            expression
-          }
-        })
-      );
-      socket.close();
-      resolve();
-    });
-  });
-}
-
-/** Read off disk rather than composed, so the directory naming stays the config's to decide. */
-function outputDirectory({ browser, isDev }) {
-  const outputRoot = join(PROJECT_ROOT, ".output");
-  if (!existsSync(outputRoot)) {
-    return null;
-  }
-
-  const buildDirectoryName = readdirSync(outputRoot).find(
-    name => name.startsWith(`${browser}-`) && name.endsWith("-dev") === isDev
-  );
-
-  return buildDirectoryName ? join(outputRoot, buildDirectoryName) : null;
-}
-
-export function devOutputDirectory(browser) {
-  return outputDirectory({
-    browser,
-    isDev: true
-  });
-}
-
-export function buildOutputDirectory(browser) {
-  return outputDirectory({
-    browser,
-    isDev: false
-  });
 }
