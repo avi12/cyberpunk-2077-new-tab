@@ -19,8 +19,9 @@ matching the original's visuals while replacing its React/Tailwind/dnd-kit stack
 ```bash
 cp .env.example .env         # then fill in the two VITE_GOOGLE_* keys
 bun install
-bun run ext:dev          # Chrome, with HMR (interactive terminal)
-bun run ext:dev:hmr      # dev server that keeps one browser open, CDP on :9223 (-b edge | -b firefox)
+bun run dev              # dev server on Chrome, CDP on :9223
+bun run dev:edge         # the same on Edge
+bun run dev:firefox      # the same on Firefox
 bun run ext:sideload     # open the built extension without a dev server
 bun run ext:build        # production build into .output/
 bun run ext:zip          # store-ready zip
@@ -32,17 +33,13 @@ and it is the same in every build - the extension id is pinned, so one client co
 store alike. `.env.example` says what to register it against. Everything else the extension needs is
 in the repo.
 
-`ext:dev:hmr` exists because `wxt` shuts down when its stdin closes, which kills the browser the
-moment a detached run rebuilds. It holds that pipe open and opens the browser itself, so an edit
-hot-updates the open tab and the browser is never restarted - and the debugging port lets the
-chrome-devtools MCP drive the same window. Firefox cannot be served, so there every save is a build:
-a component is swapped into the open page, other changes reload the page, and a background or
-manifest change reloads the add-on. Chrome and Edge share the debugging port, so run one of the two
-beside Firefox.
-
-The dev server needs [Rust](https://rustup.rs) besides Bun and Node: [dev-server](dev-server) is the
-library (watching, the loops, the Firefox protocols) and [tools](tools) the binary that runs it, both
-adapted from the same author's youtube-downloader (originally under Apache License 2.0).
+The dev server is [ext-dev-server](https://github.com/avi12/ext-dev-server), set up in
+[devserver.toml](devserver.toml). It builds on every save and applies the result to the running
+browser, which is never restarted: a stylesheet change is swapped into the open page, any other page
+change reloads that page, and the debugging port lets the chrome-devtools MCP drive the same window.
+On Chrome and Edge, open the new tab page by its `chrome-extension://` address, as the dev browser's
+first tab does: a tab showing it as the browser's own new tab does not take rebuilds until you reload
+it. It needs [Rust](https://rustup.rs) besides Bun and Node.
 
 Quality gates:
 
@@ -51,7 +48,6 @@ bun run lint             # oxlint (logic) -> eslint --fix (style) -> oxlint (gat
 bun run stylelint
 bun run svelte:check
 bun run fallow           # dead code, duplication, complexity
-bun run dev-server:test  # and tools:test, after a change to the dev server
 ```
 
 ## Browsers
@@ -273,11 +269,8 @@ src/
 scripts/
   cyberpunk-logo.ico       the brand mark, the one source every icon size is scaled from
   generate-icons.mjs       renders src/public/icon/*.png from cyberpunk-logo.ico
-  browser.mjs              ports, kept profiles and the web-ext launch every tool opens a browser with
-dev-server/                the dev server's library: watcher, loops, reload channel, BiDi
-tools/
-  src/                     the `devtool` binary behind `ext:dev:hmr`
-  assets/                  its Node side: browser host, build worker, Firefox's component swap
+  browser.mjs              the browser launch behind `ext:sideload`
+devserver.toml             the shared dev server's settings
 companion/                 the paid Store app that reads Edge's journeys and tips (its own README)
 ```
 

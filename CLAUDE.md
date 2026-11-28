@@ -163,8 +163,6 @@ After each modification, lint with oxlint, ESLint, Stylelint, svelte-check, and 
 bun run lint && bun run stylelint && bun run svelte:check && bun run fallow
 ```
 
-- `bun run lint` also runs `cargo fmt`, `cargo clippy` and `cargo deny` on the two dev server crates;
-  `bun run dev-server:test` and `bun run tools:test` run their tests
 - `bun run fallow` is `fallow audit --base HEAD`: the incremental gate, scoped to what this change
   actually touched. Bare `fallow audit` compares against the far merge-base instead and reports the
   whole branch's accumulated work as though this change caused it
@@ -189,53 +187,32 @@ bun run lint && bun run stylelint && bun run svelte:check && bun run fallow
 
 # Dev server
 
-Never build - the dev server is always running and reloads the extension on any change under `src/`.
-Only run a build when explicitly asked.
+Never build - the dev server is always running. `bun run dev` (or `bun run dev:edge` /
+`bun run dev:firefox`) runs the shared dev server ext-dev-server (`github:avi12/ext-dev-server`,
+pinned by tag in `package.json`). Its settings are in `devserver.toml`, and its own documentation is
+the `README.md` and `CLAUDE.md` in `node_modules/ext-dev-server/`. A change to the server itself is
+made there and reaches this project by bumping the pin. Only run a build when explicitly asked.
 
-`bun run ext:dev:hmr` (the `devtool` binary in `tools/`) keeps the dev browser alive across rebuilds and exposes CDP on
-port 9223, so the new tab can be driven and screenshotted while it runs. One session per browser, so
-`-b edge` and `-b firefox` can be up at once - each has its own lock, output directory and port.
+It builds into `.output/<browser>-mv3-dev/` and runs a muted copy of the real browser profile, kept
+under `node_modules/.cache/ext-dev-server/profiles/`. Each session logs to `.dev-logs/<browser>.log`.
 
-`bun run ext:dev:hmr -b firefox` is the same loop in a different shape: Firefox refuses to load a
-remote script into an extension page, so there is no dev server there. It builds, keeps the window,
-and answers a change three ways. A `.svelte` edit is swapped into the running page and nothing
-reloads, state included - `tools/assets/hot-graph.mjs` builds a second, hot copy of the new tab's graph into
-the extension, so the modules are the add-on's own and only the word "changed" goes over a socket.
-Anything else under `src/` reloads the page. A change reaching the background or the manifest reloads
-the add-on. It is driven over WebDriver BiDi on port 9224 (`ws://127.0.0.1:9224/session`) rather than
-CDP, which Firefox 156 no longer has - and BiDi refuses screenshots and real input on an extension
-page, so drive it with `script.evaluate` and capture the window from the OS. Reaching an extension
-page at all takes `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS`, which `scripts/browser.mjs` sets for the Firefox
-it opens.
-
-**Neither browser ever needs restarting**, and if one does, that is a bug in the loop rather than
-something to work around. A change reloads the page, or the extension, and the window stays. Two
-things follow for anything driving them:
-
-- Firefox allows **one BiDi session at a time**, and `dev-server/src/driver/bidi.rs` takes one for a
-  moment on every rebuild - so a driver attached from outside is refused while a build is landing.
-  Retry rather than conclude the browser is gone.
-- The Firefox loop parks the extension's pages on `about:blank` for the length of a build and puts
-  them back by address afterwards. A tab reading `about:blank` mid-rebuild is the loop working. A
-  component edit skips the build and so skips the parking: the page is never navigated at all.
-
-The dev server is two Rust crates adapted from youtube-downloader's. `dev-server` is the library: the
-watcher (`changes/`), the two loops (`orchestrator/served.rs` keeps WXT's dev server alive for
-Chromium, `orchestrator/rebuilt.rs` builds for Firefox), the Firefox reload channel and the BiDi
-driver. `tools` is the `devtool` binary: the per-browser lock and the Node processes it talks to in
-`tools/assets/` - the browser host (web-ext through `scripts/browser.mjs`, which stays the one home
-of ports, profiles and launch flags) and the warm Firefox build worker. `--profile-dir` opens a
-session on a profile other than the kept one, and any flag it does not know goes to `wxt`. A change to
-the crates takes effect on the next launch, and Windows cannot rebuild the binary while a session of
-it is running, so stop every session first
+- A stylesheet change is swapped into the open page; any other page change reloads that page. The
+  `hot` page setting is not used: its compiler cannot resolve the `?raw` icon imports
+- Chrome and Edge serve CDP on port 9223 (the next free one when busy), which `.mcp.json` points at.
+  A rebuild reaches the new tab page only where it is open by its `chrome-extension://` address, as
+  the dev browser's first tab is - a tab showing it as `chrome://newtab` keeps the old build until it
+  is reloaded
+- Firefox starts on a blank page, since the add-on is installed after the browser opens: open a new
+  tab to see the page. It is driven over Marionette or WebDriver BiDi, whose ports the server prints
 
 # Companion app
 
-The opposite rule to the extension's: `companion/` has no watcher, so a change there is not running
-anywhere until it is built. After **any** edit under `companion/`, run `bun run journeys` without being
-asked - it stops the resident app, publishes the native build into `companion/bin/`, reconnects it to
-Edge and starts it again. An edit left unbuilt means the tray, and the extension reading through it,
-are still answering with the last build.
+A change under `companion/` is not running anywhere until it is built. A running dev server does that:
+its `companion` sidecar (`devserver.toml`) runs `bun run journeys` after an edit to the app's sources.
+With no dev server up, run it after **any** edit under `companion/` without being asked - it stops the
+resident app, publishes the native build into `companion/bin/`, reconnects it to Edge and starts it
+again. An edit left unbuilt means the tray, and the extension reading through it, are still answering
+with the last build.
 
 Never leave the app stopped: the extension's Copilot section goes offline with it.
 
