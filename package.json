@@ -13,8 +13,10 @@
     "#scripts/*": "./scripts/*"
   },
   "scripts": {
-    "ext:dev": "wxt",
-    "ext:dev:firefox": "wxt -b firefox",
+    "dev": "bun run devtool dev",
+    "dev:edge": "bun run devtool dev --edge",
+    "dev:firefox": "bun run devtool dev --firefox --start-url about:blank",
+    "devtool": "cargo run --release --quiet --manifest-path node_modules/ext-dev-server/Cargo.toml --target-dir node_modules/.cache/ext-dev-server --bin devtool --",
     "ext:build": "wxt build",
     "ext:build:firefox": "wxt build -b firefox",
     "ext:zip": "wxt zip",
@@ -48,6 +50,7 @@
     "@wxt-dev/module-svelte": "2.0.5",
     "eslint": "^10.12.0",
     "eslint-plugin-svelte": "3.23.1",
+    "ext-dev-server": "github:avi12/ext-dev-server#v0.2.1",
     "fallow": "^3.33.1",
     "globals": "^17.13.0",
     "lint-config": "github:avi12/lint-config#v0.13.1",

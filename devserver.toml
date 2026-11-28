@@ -1,0 +1,33 @@
+# The shared dev server's settings (ext-dev-server); everything else keeps its default
+# The new tab page by its own address, under the id `extension-identity.json` pins: the dev server
+# swaps a rebuild into it there, but not into a tab showing it as chrome://newtab. Firefox can't open
+# it, so `dev:firefox` starts on a blank page instead
+start-url = "chrome-extension://loeholjgiahjakohgpmglbhlfkhegccp/newtab.html"
+output-directory = ".output"
+output-template = "{browser}-mv3-dev"
+watch = ["src", "wxt.config.ts", "extension-identity.json", "package.json", "bun.lock"]
+# Outside the project's sources, so nothing watching them trips over a running browser's locked files
+profiles-directory = "node_modules/.cache/ext-dev-server/profiles"
+
+# The port `.mcp.json` points the chrome-devtools MCP at
+[ports]
+chrome = 9223
+edge = 9223
+
+# The companion app has no watcher of its own, and a change there runs nowhere until it is built
+[[sidecars]]
+name = "companion"
+watch = [
+  "companion/package.json",
+  "companion/packaging",
+  "companion/winui/package.json",
+  "companion/winui/src",
+  "companion/winui/scripts",
+  "companion/winui/assets",
+  "companion/winui/package",
+  "companion/winui/src-tauri/launcher/src",
+  "companion/winui/src-tauri/launcher/Cargo.toml"
+]
+command = ["bun", "run", "journeys"]
+# A public clone has no `companion/` submodule
+optional = true
