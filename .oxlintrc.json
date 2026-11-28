@@ -8,13 +8,7 @@
     "naming/convention": [
       "error",
       {
-        "presets": ["webextension-manifest", "webextension-messages", "hook-names"],
-        "allowedNames": [
-          {
-            "reason": "A Vite define key that the hot client reads as a global",
-            "names": ["__CP_HMR_DIR__"]
-          }
-        ]
+        "presets": ["webextension-manifest", "webextension-messages", "hook-names"]
       }
     ]
   },
@@ -34,8 +28,6 @@
     ".svelte-check/**",
     ".dev-logs/**",
     "reference/**",
-    "companion/**",
-    "dev-server/target/**",
-    "tools/target/**"
+    "companion/**"
   ]
 }

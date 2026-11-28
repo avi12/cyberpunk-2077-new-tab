@@ -5,17 +5,7 @@
   // all - a glob that matches nothing there is the intended state for a clone of the extension.
   // The tray is a third way in: the packaging scripts spawn it by path rather than importing it, so
   // nothing statically reaches it.
-  //
-  // The dev server spawns its Node workers by path, and `hmr-client.js` is the input of the second
-  // Vite build `tools/assets/hot-graph.mjs` runs, so nothing imports them and they are still entries.
-  "entry": [
-    "src/entrypoints/**",
-    "scripts/*.mjs",
-    "tools/assets/browser-host.mjs",
-    "tools/assets/build-worker.mjs",
-    "tools/assets/hmr-client.js",
-    "companion/packaging/*.mjs"
-  ],
+  "entry": ["src/entrypoints/**", "scripts/*.mjs", "companion/packaging/*.mjs"],
   // Svelte 5 rune modules are `*.svelte.ts`, imported without the `.ts`. Fallow's resolver reads
   // `foo.svelte` as a component file and cannot follow the edge, so the modules are declared
   // reachable here and their specifiers exempted from the unresolved-import check.
@@ -32,19 +22,17 @@
     "@/features/compose/access.svelte"
   ],
   // Both are used through tooling rather than an import: the Svelte Vite plugin by
-  // @wxt-dev/module-svelte, postcss-html as stylelint's customSyntax.
-  //
-  // `cp:hmr-entry` is not a package at all - it is the virtual specifier `tools/assets/hot-graph.mjs`
-  // resolves to the new tab's own entry, so the hot client can import it without naming a path.
+  // @wxt-dev/module-svelte, postcss-html as stylelint's customSyntax. `ext-dev-server` is a Rust
+  // crate `bun run devtool` builds from `node_modules`.
   "ignoreDependencies": [
     "lint-config",
     "stylelint-config-ccb",
     "typescript-eslint",
     "globals",
     "@sveltejs/vite-plugin-svelte",
-    "cp:hmr-entry",
     "postcss-html",
-    "tsrs"
+    "tsrs",
+    "ext-dev-server"
   ],
   "health": {
     "maxCognitive": 30,

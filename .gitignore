@@ -17,10 +17,6 @@ reference/
 # Written by `svelte-check --tsgo`, which type checks transpiled components from disk
 .svelte-check/
 
-# The dev server crates' build output
-dev-server/target/
-tools/target/
-
 # The companion app is built, not committed.
 companion/bin/
 
