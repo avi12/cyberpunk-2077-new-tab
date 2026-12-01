@@ -61,11 +61,11 @@ describe("the picker against fake profile ports", () => {
 
   test("choosing another profile writes it, and choosing it again writes nothing", () => {
     picker.uia({
-      action: "invoke",
+      action: "select",
       id: "profile-Profile 1"
     });
     picker.uia({
-      action: "invoke",
+      action: "select",
       id: "profile-Profile 1"
     });
     assert.deepEqual(picker.writes(), ["write Profile 1"]);
@@ -73,7 +73,7 @@ describe("the picker against fake profile ports", () => {
 
   test("the first row clears the choice", () => {
     picker.uia({
-      action: "invoke",
+      action: "select",
       id: "profile-automatic"
     });
     assert.deepEqual(picker.writes(), ["write Profile 1", "clear"]);

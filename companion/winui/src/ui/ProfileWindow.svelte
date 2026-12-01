@@ -2,6 +2,8 @@
   import { AUTOMATION_IDS, profileAutomationId } from "./picker-ports.ts";
   import type { PickerPorts } from "./picker-ports.ts";
   import { untrack } from "svelte";
+  import { elementRef } from "winui-svelte";
+  import type { ScrollViewer as NativeScrollViewer } from "winui-svelte/bindings/index";
   import {
     Border,
     Grid,
@@ -29,6 +31,7 @@
   interface Props {
     ports: PickerPorts;
     iconPath: string;
+    audit?: ((root: NativeScrollViewer) => void) | undefined;
   }
 
   const props: Props = $props();
@@ -45,6 +48,22 @@
   let windowHandle = $state<WindowHandle>();
   let maximumHeight = $state(MAXIMUM_HEIGHT);
   let isPlaced = false;
+  const AUDIT_DELAY_MILLISECONDS = 2000;
+  const page = elementRef<NativeScrollViewer>();
+
+  $effect(() => {
+    const { audit } = props;
+    if (!audit) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (page.current) {
+        audit(page.current);
+      }
+    }, AUDIT_DELAY_MILLISECONDS);
+    return () => clearTimeout(timer);
+  });
 
   function build() {
     const list = profilePort.list();
@@ -158,7 +177,7 @@
       <TextBlock class="title-name caption">{identity.displayName}</TextBlock>
     </StackPanel>
   {/snippet}
-  <ScrollViewer>
+  <ScrollViewer {@attach page.attach}>
     <StackPanel class="page">
       <TextBlock class="heading body-strong secondary-text">Edge profile</TextBlock>
       <InfoBar
@@ -216,20 +235,15 @@
   glyph: string;
   directory: string;
 })}
-  <Border class="row">
-    <SettingsCard
-      automationId={id}
-      {description}
-      {header}
-      headerIcon={glyph}
-      isClickEnabled
-      onclick={() => choose({ directory })}
-    >
+  <Border class="row" ontapped={() => choose({ directory })}>
+    <SettingsCard {description} {header} headerIcon={glyph}>
       <RadioButton
         class="radio"
+        automationId={id}
+        automationName={header}
         groupName={RADIO_GROUP}
         isChecked={chosen === directory}
-        isTabStop={false}
+        onchecked={() => choose({ directory })}
       />
     </SettingsCard>
   </Border>
