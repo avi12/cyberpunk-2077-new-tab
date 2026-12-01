@@ -121,6 +121,14 @@ export async function startPicker({ profiles, chosen = "" }: { profiles: FakePro
     }
   }
 
+  function audit() {
+    try {
+      return JSON.parse(readFileSync(path.join(directory, "audit.json"), "utf8"));
+    } catch {
+      return undefined;
+    }
+  }
+
   function writes() {
     return readFileSync(writesFile, "utf8")
       .split("\n")
@@ -142,6 +150,7 @@ export async function startPicker({ profiles, chosen = "" }: { profiles: FakePro
     uia,
     tryUia,
     writes,
+    audit,
     setState,
     stop,
     startMilliseconds: START_MILLISECONDS

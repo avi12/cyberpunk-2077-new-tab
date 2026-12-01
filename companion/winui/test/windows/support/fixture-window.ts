@@ -1,12 +1,15 @@
-import { appendFileSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { workerData } from "node:worker_threads";
+
+import { auditAccessibility } from "winui-svelte/accessibility/audit";
 
 import { runPickerWindow } from "#src/window/picker-window.ts";
 
 const POLL_MILLISECONDS = 100;
 const FIXTURE_DIRECTORY = process.env["PICKER_FIXTURE_DIR"] ?? "";
 const STATE_FILE = path.join(FIXTURE_DIRECTORY, "state.json");
+const AUDIT_FILE = path.join(FIXTURE_DIRECTORY, "audit.json");
 const WRITES_FILE = path.join(FIXTURE_DIRECTORY, "writes.log");
 
 interface State {
@@ -67,5 +70,15 @@ function createPorts() {
 
 await runPickerWindow({
   createPorts,
-  iconPath: String(workerData.iconPath)
+  iconPath: String(workerData.iconPath),
+  audit(root: Parameters<typeof auditAccessibility>[0]) {
+    const findings = auditAccessibility(root).map(({ ruleId, path, name, automationId, suggestion }) => ({
+      ruleId,
+      path,
+      name,
+      automationId,
+      suggestion
+    }));
+    writeFileSync(AUDIT_FILE, JSON.stringify(findings));
+  }
 });
