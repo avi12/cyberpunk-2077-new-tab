@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       winui-svelte:
-        specifier: ^0.0.19
-        version: 0.0.19(stylelint@17.16.0(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@26.6.6)(yaml@2.9.1))
+        specifier: ^0.0.20
+        version: 0.0.20(stylelint@17.16.0(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@26.6.6)(yaml@2.9.1))
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2264,14 +2264,14 @@ packages:
     engines: {node: '>= 8'}
     hasBin: true
 
-  winui-svelte@0.0.19:
-    resolution: {integrity: sha512-2qXMU4+psVgpaqo/U0zLTnpz6NhP1oVhYV/EdlKU8PVshNynhlu062UH1Z0DGLX+oAackffzYn+UJnzqSB7L/A==}
+  winui-svelte@0.0.20:
+    resolution: {integrity: sha512-fiQBvUuDvbR7CfRnKPs0KZO4iHM9L6bm9Yv2mEh3Ys3CfVYbvi+6NvD/se719uYWSSbP2CHxaYRBdpMmh5SxZg==}
     engines: {bun: '>=1.4.5', node: '>=24'}
     cpu: [x64, arm64]
     os: [win32]
     peerDependencies:
       stylelint: '>=16'
-      svelte: 5.51.1 - 5.57.3
+      svelte: 5.51.1 - 5.58.0
       vite: 8.x
     peerDependenciesMeta:
       stylelint:
@@ -4346,9 +4346,10 @@ snapshots:
     dependencies:
       isexe: 2.0.0
 
-  winui-svelte@0.0.19(stylelint@17.16.0(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@26.6.6)(yaml@2.9.1)):
+  winui-svelte@0.0.20(stylelint@17.16.0(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@26.6.6)(yaml@2.9.1)):
     dependencies:
       '@microsoft/dynwinrt': 0.1.0-preview.23
+      magic-string: 0.30.21
       svelte: 5.56.7(@typescript-eslint/types@8.72.2)
       vite: 8.3.4(@types/node@26.6.6)(yaml@2.9.1)
       zod: 4.6.7
