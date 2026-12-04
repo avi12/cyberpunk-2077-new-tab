@@ -1,5 +1,5 @@
-import { isElement } from "@/lib/validation/dom-guards";
 import { settings } from "@/lib/storage/settings.svelte";
+import { isElement } from "@/lib/validation/dom-guards";
 
 /**
  * The game's mouse menu sounds, `ui_menu_hover` (hash 435721760) and `ui_menu_mouse_click`
