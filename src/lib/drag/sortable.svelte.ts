@@ -1,9 +1,9 @@
 import { untrack } from "svelte";
 
 import { sortableEngine } from "./sortable";
-import type { SortableOptions } from "./sortable";
+import type { SortableOptions } from "./sortable-options";
 
-export type { SortableMove } from "./sortable";
+export type { SortableMove } from "./sortable-options";
 
 /**
  * Options arrive as a getter so the engine is built once per node. A rebuild mid-release would be a
