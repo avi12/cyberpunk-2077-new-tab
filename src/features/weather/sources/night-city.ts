@@ -1,5 +1,5 @@
-import type { WeatherSky } from "./model";
-import { WEATHER_REFRESH_MS, WeatherCondition } from "./model";
+import type { WeatherSky } from "@/features/weather/model";
+import { WEATHER_REFRESH_MS, WeatherCondition } from "@/features/weather/model";
 
 /** Invented weather, drawn only over `DEFAULT_WEATHER_LOCATION` and never over a real place. */
 

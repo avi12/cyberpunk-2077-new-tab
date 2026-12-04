@@ -4,7 +4,7 @@
   import type { WeatherReading } from "./model";
   import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
   import { DEFAULT_WEATHER_LOCATION } from "@/lib/storage/defaults";
-  import { askDeviceLocation, deviceLocation, forgetDeviceLocation } from "./geolocation";
+  import { askDeviceLocation, deviceLocation, forgetDeviceLocation } from "./location/geolocation";
   import {
     formatTemperature,
     isWeatherRefusal,
@@ -14,13 +14,13 @@
     WEATHER_REFUSAL_WORDING,
     WeatherRefusal
   } from "./model";
-  import { nightCitySky } from "./night-city";
-  import { readBingWeather } from "./bing";
-  import { IS_GOOGLE_READABLE, readGoogleWeather } from "./google";
-  import { WEATHER_SOURCES } from "./sources";
+  import { nightCitySky } from "./sources/night-city";
+  import { readBingWeather } from "./sources/bing";
+  import { IS_GOOGLE_READABLE, readGoogleWeather } from "./sources/google";
+  import { WEATHER_SOURCES } from "./sources/sources";
   import type { AccessRequest } from "@/lib/permissions";
   import { Glitch } from "@/lib/effects/glitch.svelte";
-  import LocationOverrideModal from "./LocationOverrideModal.svelte";
+  import LocationOverrideModal from "./location/LocationOverrideModal.svelte";
   import WidgetCard from "@/features/widgets/WidgetCard.svelte";
   import WidgetLocation from "./WidgetLocation.svelte";
   import type { WidgetProps } from "@/features/widgets/widget.svelte";

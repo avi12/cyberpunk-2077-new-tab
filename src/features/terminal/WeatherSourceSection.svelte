@@ -1,7 +1,7 @@
 <script lang="ts">
   import PanelSection from "@/ui/PanelSection.svelte";
-  import { IS_GOOGLE_READABLE } from "@/features/weather/google";
-  import { WEATHER_SOURCES } from "@/features/weather/sources";
+  import { IS_GOOGLE_READABLE } from "@/features/weather/sources/google";
+  import { WEATHER_SOURCES } from "@/features/weather/sources/sources";
   import iconSquare from "@/assets/icons/controls/square.svg?raw";
   import iconSquareCheck from "@/assets/icons/controls/square-check.svg?raw";
   import ToggleOption from "@/ui/ToggleOption.svelte";

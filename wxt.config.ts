@@ -40,7 +40,7 @@ const GOOGLE_WEATHER_ORIGIN = "https://www.google.com/*";
 /**
  * Bing's weather, the fallback behind Google and Firefox's only source. Optional on both builds and
  * asked for only from the terminal panel; until it is granted the widget says so. Duplicated from
- * `weather/bing.ts` because the manifest is built before `src/` is bundled.
+ * `weather/sources/bing.ts` because the manifest is built before `src/` is bundled.
  */
 const BING_WEATHER_ORIGIN = "https://api.msn.com/*";
 

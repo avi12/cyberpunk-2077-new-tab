@@ -1,17 +1,16 @@
 import { nonEmptyTextSchema } from "@/features/companion/model";
-import { fetchJson } from "@/lib/fetch";
-import { originAccess } from "@/lib/permissions";
-import type { GeoLocation } from "@/lib/storage/schema";
-import { z } from "@/lib/validation/zod";
-
-import { coordinatesSchema } from "./geolocation";
+import { coordinatesSchema } from "@/features/weather/location/geolocation";
 import {
   conditionFor,
   TEMPERATURE_CELSIUS_MAX,
   TEMPERATURE_CELSIUS_MIN,
   weatherReadingSchema,
   WeatherRefusal
-} from "./model";
+} from "@/features/weather/model";
+import { fetchJson } from "@/lib/fetch";
+import { originAccess } from "@/lib/permissions";
+import type { GeoLocation } from "@/lib/storage/schema";
+import { z } from "@/lib/validation/zod";
 
 /**
  * Bing's weather is MSN's weather: the same service answers bing.com's weather card, msn.com/weather

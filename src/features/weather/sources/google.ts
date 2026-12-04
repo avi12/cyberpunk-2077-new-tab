@@ -1,10 +1,9 @@
 import { nonEmptyTextSchema } from "@/features/companion/model";
+import { conditionFor, toFahrenheit, weatherReadingSchema } from "@/features/weather/model";
 import { fetchDocument } from "@/lib/fetch";
 import { originAccess } from "@/lib/permissions";
 import type { GeoLocation } from "@/lib/storage/schema";
 import { z } from "@/lib/validation/zod";
-
-import { conditionFor, toFahrenheit, weatherReadingSchema } from "./model";
 
 /**
  * Google's weather, scraped from the search page HTML (measured: the block is in the returned markup).
