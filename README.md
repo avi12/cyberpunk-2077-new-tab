@@ -207,21 +207,18 @@ opens Google's account chooser and Google answers with the real `given_name`. Th
 that needs no `oauth2` manifest key - the key Edge has never supported - and Firefox implements it
 too, so for the first time all three browsers answer the same way.
 
-On top of it runs the flow [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252) and OAuth 2.1
-ask for: authorization code with PKCE, `state` against CSRF, `nonce` against a replayed ID token. The
-code is redeemed at the token endpoint over TLS, which is what lets the ID token be read without
-verifying its signature - one arriving through a redirect fragment would have to be.
+It asks for an ID token directly (`response_type=id_token`), with `state` against CSRF and `nonce`
+against a replayed token. The authorization code flow is the usual advice, but Google's Web
+application type requires a client secret to redeem the code, and a secret shipped inside an extension
+is public.
 
-`VITE_GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_SECRET` live in `.env`, and both are inlined
-into the bundle. That is inherent rather than sloppy: an extension is a public client, and Google's
-Web application type requires the secret at the token endpoint even alongside PKCE. What binds the
-flow is the pair of redirect URIs, which only this extension can be sent to. `src/env.d.ts` types
-both keys, so a typo is a build error rather than an `any`.
+Only `VITE_GOOGLE_CLIENT_ID` lives in `.env`, and it is public by design. What binds the flow is the
+pair of redirect URIs, which only this extension can be sent to.
 
-What is deliberately absent is storage. The grant buys one claim: the ID token is checked against the
-request's `nonce` and read for `given_name`, the access token is handed straight back to Google's
-revoke endpoint, and neither is written anywhere. Nothing but the name is kept. The manifest asks for `identity` and not `identity.email`, so the install shows no "know your
-email address" warning.
+What is deliberately absent is storage. The ID token is checked against the request's `nonce` and
+`aud` and read for `given_name`. Its signature goes unverified, since the name only pre-fills a field
+you can edit. No access token is ever issued, and nothing but the name is kept. The manifest asks for
+`identity` and not `identity.email`, so the install shows no "know your email address" warning.
 
 The button fills the field - a `given_name` is a first name, and if you would rather be called
 something else it is one keystroke away. There is nothing to save: the field is the setting, and the
