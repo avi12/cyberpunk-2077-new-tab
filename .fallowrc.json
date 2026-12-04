@@ -19,7 +19,8 @@
     "@/lib/storage/settings.svelte",
     "./widget.svelte",
     "@/features/widgets/widget.svelte",
-    "@/features/compose/access.svelte"
+    "@/features/compose/access.svelte",
+    "@/features/netlinks/bookmarks/bookmarks.svelte"
   ],
   // Both are used through tooling rather than an import: the Svelte Vite plugin by
   // @wxt-dev/module-svelte, postcss-html as stylelint's customSyntax. `ext-dev-server` is a Rust
