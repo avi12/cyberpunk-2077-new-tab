@@ -11,8 +11,8 @@
   import { handOffPrompt, promptBudgetFor } from "@/features/compose/deliver";
   import type { Snippet } from "svelte";
   import { TabDisposition } from "@/lib/messaging";
-  import type { CardSubject } from "@/features/companion/context";
-  import { cardContextAccessFor, withCardContext } from "@/features/companion/context";
+  import type { CardSubject } from "@/features/companion/context/card-subject";
+  import { cardContextAccessFor, withCardContext } from "@/features/companion/context/card-context";
 
   const { kind, label, title, hint, actionLabel, prompt, subject = null, meta }: {
     kind: CopilotKind;
