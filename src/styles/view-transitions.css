@@ -1,0 +1,88 @@
+/* ---------- View transitions ---------- */
+
+/*
+ * Both halves of the root cross-fade must share the groups' timing: `plus-lighter` only sums to one
+ * for a symmetric fade, and a mismatch blinked the wallpaper on every edit-mode toggle.
+ */
+::view-transition-group(*),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--cp-ease);
+}
+
+/*
+ * Groups paint in capture order, not page order, so the page's own z-indexes are restated per group -
+ * otherwise the scan lines and widgets swap layers mid-transition.
+ */
+.identity {
+  view-transition-name: identity;
+}
+
+.system-button {
+  view-transition-name: system-button;
+}
+
+::view-transition-group(greeting),
+::view-transition-group(clock),
+::view-transition-group(search),
+::view-transition-group(quote),
+::view-transition-group(companion),
+::view-transition-group(copilot),
+::view-transition-group(netlinks),
+::view-transition-group(match-element) {
+  z-index: 10;
+}
+
+::view-transition-group(scan-lines) {
+  z-index: 15;
+}
+
+/* Widget slots share the `match-element` name with cards, so their class lifts them above the lines */
+::view-transition-group(*.above-scan-lines),
+::view-transition-group(widgets),
+::view-transition-group(system-button),
+::view-transition-group(terminal) {
+  z-index: 30;
+}
+
+/*
+ * A popover is in the top layer on the page but an ordinary group once captured. Above 30, since
+ * ties paint in tree order and `widgets` sorts later - Firefox drew the weather card over the menu.
+ */
+::view-transition-group(terminal-panel) {
+  z-index: 50;
+}
+
+/* A snapshot paints at its captured size, so a slot growing in edit mode would hang over its neighbours */
+::view-transition-image-pair(*.above-scan-lines) {
+  overflow: clip;
+}
+
+::view-transition-group(identity) {
+  z-index: 40;
+}
+
+.view-item {
+  view-transition-name: match-element;
+}
+
+.clock {
+  view-transition-name: clock;
+}
+
+.search {
+  view-transition-name: search;
+}
+
+.quote {
+  view-transition-name: quote;
+}
+
+.netlinks {
+  view-transition-name: netlinks;
+}
+
+.widget-layer {
+  view-transition-name: widgets;
+}

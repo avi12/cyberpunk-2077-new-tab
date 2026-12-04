@@ -1,0 +1,39 @@
+/* ---------- Overlays ---------- */
+
+.scan-lines,
+.scan-lines-below {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(rgb(18 16 16 / 0%) 50%, rgb(0 0 0 / 25%) 50%) 0 0 / 100% 4px;
+  pointer-events: none;
+}
+
+.scan-lines {
+  z-index: 15;
+  view-transition-name: scan-lines;
+}
+
+.scan-lines-below {
+  z-index: 1;
+}
+
+.cyberpunk-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(circle, transparent 50%, rgb(0 0 0 / 70%) 150%);
+  pointer-events: none;
+}
+
+/* ---------- Scrollbars & selection ---------- */
+
+::selection {
+  background: color-mix(in sRGB, var(--cp-neon-magenta) 70%, transparent);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.scrollbar-cyberpunk {
+  scrollbar-color: var(--cp-neon-cyan) #1a1a1a;
+  scrollbar-width: thin;
+}

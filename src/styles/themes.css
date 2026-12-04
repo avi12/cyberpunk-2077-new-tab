@@ -1,0 +1,111 @@
+/* The base theme's tokens; the two alternate theme classes redefine only what differs */
+.cyberpunk-container {
+  --cp-mono: ui-monospace, sfmono-regular, menlo, monaco, consolas, "Liberation Mono", "Courier New", monospace;
+  --cp-column: 64rem;
+
+  /* Identical in all three themes */
+  --cp-on-accent: #000000;
+  --cp-text: #ffffff;
+  --cp-danger: #7f1d1d;
+  --cp-danger-hover: #991b1b;
+
+  /* Cyan stays constant across all three themes */
+  --cp-primary: #22d3ee;
+  --cp-primary-hover: #67e8f9;
+  --cp-accent: #fde047;
+  --cp-accent-hi: #fef08a;
+  --cp-accent-lo: #facc15;
+  --cp-secondary: #ec4899;
+  --cp-secondary-hi: #f472b6;
+  --cp-surface: #111827;
+  --cp-surface-2: #1f2937;
+  --cp-surface-3: #374151;
+  --cp-outline: #4b5563;
+  --cp-text-dim: #d1d5db;
+  --cp-text-dimmer: #9ca3af;
+  --cp-text-faint: #6b7280;
+
+  /* Aliases, so an alternate theme only re-points the one each follows */
+  --cp-glitch-a: var(--cp-neon-magenta);
+  --cp-glitch-b: var(--cp-neon-cyan);
+  --cp-accent-vivid: var(--cp-neon-yellow);
+  --cp-pulse: var(--cp-neon-cyan);
+  --cp-glitch-c: var(--cp-accent-vivid);
+  --cp-greeting-glow: var(--cp-accent-vivid);
+  --cp-quote-glow: var(--cp-pulse);
+  --cp-slider-fill: var(--cp-secondary);
+  --cp-slider-thumb: var(--cp-primary);
+
+  position: relative;
+  overflow: hidden;
+  background-color: var(--cp-bg);
+  background-position: 50%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  transition: all 500ms ease-in-out;
+}
+
+.cyberninja {
+  --cp-accent: #ef4444;
+  --cp-accent-hi: #f87171;
+  --cp-accent-lo: #dc2626;
+  --cp-secondary: #ef4444;
+  --cp-secondary-hi: #f87171;
+  --cp-surface: #1a1a1a;
+  --cp-surface-2: #2a2a2a;
+  --cp-surface-3: #3a3a3a;
+  --cp-outline: #4a4a4a;
+  --cp-text-dim: #e5e7eb;
+  --cp-text-dimmer: #d1d5db;
+  --cp-text-faint: #9ca3af;
+  --cp-glitch-a: #ef4444;
+  --cp-accent-vivid: #ef4444;
+  --cp-pulse: #ef4444;
+  --cp-cursor-pointer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23000c14' stroke-width='6'%3E%3C/path%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23ef4444'%3E%3C/path%3E%3C/svg%3E")
+      12 12,
+    pointer;
+}
+
+.edgerunners {
+  --cp-accent: #10b981;
+  --cp-accent-hi: #34d399;
+  --cp-accent-lo: #059669;
+  --cp-secondary: #8b5cf6;
+  --cp-secondary-hi: #a78bfa;
+  --cp-surface: #1a1a1a;
+  --cp-surface-2: #2a2a2a;
+  --cp-surface-3: #3a3a3a;
+  --cp-outline: #4a4a4a;
+  --cp-text-dim: #e5e7eb;
+  --cp-text-dimmer: #d1d5db;
+  --cp-text-faint: #9ca3af;
+  --cp-glitch-a: #8b5cf6;
+  --cp-accent-vivid: #10b981;
+  --cp-pulse: #10b981;
+  --cp-slider-thumb: #10b981;
+  --cp-cursor-pointer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14' stroke='%23000c14' stroke-width='6'%3E%3C/path%3E%3Cpath d='M12 5v14M5 12h14' stroke='%2310b981'%3E%3C/path%3E%3C/svg%3E")
+      12 12,
+    pointer;
+}
+
+/*
+ * The UA stylesheet sets its own cursor on inputs, textareas and labels (measured in both engines),
+ * which breaks inheritance. The rule below still outranks this, so submit and button inputs keep
+ * the reticle.
+ */
+input,
+textarea,
+label {
+  cursor: var(--cp-cursor);
+}
+
+:is(a, button, [role="button"], .drop-zone, select, summary, [type="submit"], [type="button"]) {
+  cursor: var(--cp-cursor-pointer);
+}
+
+:disabled {
+  cursor: var(--cp-cursor);
+}

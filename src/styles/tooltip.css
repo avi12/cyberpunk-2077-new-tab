@@ -1,0 +1,56 @@
+/* ---------- Tooltip ---------- */
+
+/*
+ * `anchor-scope` lets every trigger reuse the same anchor name. Never transform a trigger
+ * (`translate`, `scale`, `rotate`, `filter`): that makes it the containing block for the `fixed`
+ * hint, which then lands across the card. Animate a child instead.
+ */
+[data-tooltip] {
+  anchor-name: --tooltip;
+  anchor-scope: --tooltip;
+
+  &::after {
+    content: attr(data-tooltip);
+
+    /* Fixed, not absolute: inside a tiny positioned ancestor every hint fell back to `block-end` */
+    position: fixed;
+    width: max-content;
+    max-width: min(16rem, 100vw - 1rem);
+    margin: 8px;
+    padding: 6px 12px;
+    border: 2px solid color-mix(in sRGB, var(--cp-neon-cyan) 80%, transparent);
+    background-color: rgb(17 24 39 / 95%);
+    color: var(--cp-text);
+    font-family: "Courier New", monospace;
+    font-weight: 400;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-transform: uppercase;
+    opacity: 0%;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+    transition: opacity 200ms;
+    position-anchor: --tooltip;
+    position-area: block-start;
+    position-try-fallbacks:
+      block-end,
+      block-start span-inline-end,
+      block-start span-inline-start,
+      block-end span-inline-end,
+      block-end span-inline-start;
+  }
+
+  &:is(:hover, :focus-visible)::after {
+    opacity: 100%;
+  }
+
+  &:has(+ [popover]:popover-open)::after {
+    opacity: 0%;
+  }
+}
+
+/* Every card's `view-transition-name` is a stacking context, so a hint would paint under the next card */
+.view-item:has([data-tooltip]:is(:hover, :focus-visible)) {
+  position: relative;
+  z-index: 1;
+}

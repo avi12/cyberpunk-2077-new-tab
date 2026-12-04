@@ -1,4 +1,4 @@
-/** A Svelte transition writes inline styles from JS, so the reduced-motion rule in `app.css` never reaches it. */
+/** A Svelte transition writes inline styles from JS, so the reduced-motion rule in `styles/decorations.css` never reaches it. */
 export function prefersReducedMotion() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

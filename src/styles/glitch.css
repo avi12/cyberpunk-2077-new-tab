@@ -1,0 +1,388 @@
+/* ---------- Glitch effects ---------- */
+
+/* Matches the game's menu: two or three frames along x only, done inside about 130ms */
+.hover-glitch {
+  position: relative;
+
+  /* `.hover-glitch-host` lets a whole card trigger the tear of the label inside it */
+  &:is(:hover, :focus-visible),
+  .hover-glitch-host:is(:hover, :focus-visible) & {
+    animation: 130ms steps(2, end) hover-glitch;
+
+    .edgerunners & {
+      animation-name: edgerunners-hover-glitch;
+    }
+  }
+}
+
+/* Edgerunners cycles a third colour, so it has its own keyframes */
+@keyframes hover-glitch {
+  0% {
+    text-shadow:
+      2px 2px var(--cp-glitch-a),
+      -2px -2px var(--cp-glitch-b);
+    translate: 0;
+  }
+
+  25% {
+    text-shadow:
+      -2px 2px var(--cp-glitch-a),
+      2px -2px var(--cp-glitch-b);
+    translate: 1px;
+  }
+
+  50% {
+    text-shadow:
+      2px -2px var(--cp-glitch-a),
+      -2px 2px var(--cp-glitch-b);
+    translate: -1px;
+  }
+
+  75% {
+    text-shadow:
+      -2px -2px var(--cp-glitch-a),
+      2px 2px var(--cp-glitch-b);
+    translate: 1px;
+  }
+
+  100% {
+    text-shadow: none;
+    translate: 0;
+  }
+}
+
+@keyframes edgerunners-hover-glitch {
+  0% {
+    text-shadow:
+      2px 2px var(--cp-glitch-a),
+      -2px -2px var(--cp-glitch-b);
+    translate: 0;
+  }
+
+  25% {
+    text-shadow:
+      -2px 2px var(--cp-glitch-c),
+      2px -2px var(--cp-glitch-a);
+    translate: 1px;
+  }
+
+  50% {
+    text-shadow:
+      2px -2px var(--cp-glitch-b),
+      -2px 2px var(--cp-glitch-c);
+    translate: -1px;
+  }
+
+  75% {
+    text-shadow:
+      -2px -2px var(--cp-glitch-a),
+      2px 2px var(--cp-glitch-c);
+    translate: 1px;
+  }
+
+  100% {
+    text-shadow: none;
+    translate: 0;
+  }
+}
+
+.glitch {
+  position: relative;
+  text-shadow:
+    0.1em 0 color-mix(in sRGB, var(--cp-glitch-a) 90%, transparent),
+    -0.05em -0.1em color-mix(in sRGB, var(--cp-glitch-b) 90%, transparent),
+    0.05em 0.1em color-mix(in sRGB, var(--cp-glitch-c) 90%, transparent);
+  animation: 100ms infinite glitch;
+}
+
+.glitch-1 {
+  text-shadow: -0.1em 0 color-mix(in sRGB, var(--cp-glitch-a) 90%, transparent);
+  animation: 100ms infinite glitch-1;
+}
+
+.glitch-2 {
+  text-shadow: 0.1em 0 color-mix(in sRGB, var(--cp-glitch-b) 90%, transparent);
+  animation: 100ms infinite glitch-2;
+
+  .edgerunners & {
+    text-shadow: 0.1em 0 color-mix(in sRGB, var(--cp-glitch-c) 90%, transparent);
+  }
+}
+
+@keyframes glitch {
+  0% {
+    filter: hue-rotate(0deg);
+    translate: 0;
+  }
+
+  10% {
+    filter: hue-rotate(90deg);
+    scale: 1.02;
+    translate: -4px 4px;
+  }
+
+  20% {
+    filter: hue-rotate(180deg);
+    scale: 0.98;
+    translate: -4px -4px;
+  }
+
+  30% {
+    filter: hue-rotate(270deg);
+    scale: 1.01;
+    translate: 4px 4px;
+  }
+
+  40% {
+    filter: hue-rotate(360deg);
+    scale: 0.99;
+    translate: 4px -4px;
+  }
+
+  50% {
+    filter: hue-rotate(45deg);
+    scale: 1.03;
+    translate: -2px 2px;
+  }
+
+  60% {
+    filter: hue-rotate(135deg);
+    scale: 0.97;
+    translate: 2px -2px;
+  }
+
+  70% {
+    filter: hue-rotate(225deg);
+    scale: 1.02;
+    translate: -3px -3px;
+  }
+
+  80% {
+    filter: hue-rotate(315deg);
+    scale: 0.98;
+    translate: 3px 3px;
+  }
+
+  90% {
+    filter: hue-rotate(180deg);
+    scale: 1.01;
+    translate: -1px 1px;
+  }
+
+  100% {
+    filter: hue-rotate(0deg);
+    translate: 0;
+  }
+}
+
+@keyframes glitch-1 {
+  0% {
+    clip-path: inset(0);
+    translate: 0;
+  }
+
+  20% {
+    clip-path: inset(20% 0 60%);
+    translate: -4px 4px;
+  }
+
+  40% {
+    clip-path: inset(60% 0 20%);
+    translate: -4px -4px;
+  }
+
+  60% {
+    clip-path: inset(40% 0);
+    translate: 4px 4px;
+  }
+
+  80% {
+    clip-path: inset(10% 0 80%);
+    translate: 4px -4px;
+  }
+
+  100% {
+    clip-path: inset(0);
+    translate: 0;
+  }
+}
+
+@keyframes glitch-2 {
+  0% {
+    clip-path: inset(0);
+    translate: 0;
+  }
+
+  25% {
+    clip-path: inset(80% 0 10%);
+    translate: 4px 4px;
+  }
+
+  50% {
+    clip-path: inset(30% 0 50%);
+    translate: 4px -4px;
+  }
+
+  75% {
+    clip-path: inset(70% 0 20%);
+    translate: -4px 4px;
+  }
+
+  100% {
+    clip-path: inset(0);
+    translate: 0;
+  }
+}
+
+.quote-hover:hover {
+  animation: 200ms steps(3, end) quote-glitch;
+}
+
+@keyframes quote-glitch {
+  0% {
+    clip-path: inset(50% 0 30%);
+    transform: skew(54deg, 1deg);
+  }
+
+  10% {
+    clip-path: inset(10% 0 85%);
+    transform: skew(90deg, 3deg);
+  }
+
+  50% {
+    clip-path: inset(40% 0 43%);
+    transform: skew(-90deg, -2deg);
+  }
+
+  100% {
+    clip-path: none;
+    translate: none;
+  }
+}
+
+/* Each theme has a different number of colour stops, so one keyframe reading tokens cannot cover it */
+.glitch-border {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    border: 2px solid transparent;
+  }
+
+  &:hover::before {
+    border-color: var(--cp-accent-vivid);
+    animation: 1000ms infinite border-glitch;
+
+    .cyberninja & {
+      animation-name: cyberninja-border-glitch;
+    }
+
+    .edgerunners & {
+      animation-name: edgerunners-border-glitch;
+    }
+  }
+}
+
+@keyframes border-glitch {
+  0% {
+    border-color: var(--cp-accent-vivid);
+  }
+
+  25% {
+    border-color: var(--cp-glitch-b);
+  }
+
+  50% {
+    border-color: var(--cp-glitch-a);
+  }
+
+  75% {
+    border-color: var(--cp-glitch-b);
+  }
+
+  100% {
+    border-color: var(--cp-accent-vivid);
+  }
+}
+
+@keyframes cyberninja-border-glitch {
+  0% {
+    border-color: var(--cp-accent-vivid);
+  }
+
+  50% {
+    border-color: var(--cp-glitch-b);
+  }
+
+  100% {
+    border-color: var(--cp-accent-vivid);
+  }
+}
+
+@keyframes edgerunners-border-glitch {
+  0% {
+    border-color: var(--cp-accent-vivid);
+  }
+
+  33% {
+    border-color: var(--cp-glitch-b);
+  }
+
+  66% {
+    border-color: var(--cp-secondary);
+  }
+
+  100% {
+    border-color: var(--cp-accent-vivid);
+  }
+}
+
+.scanning-effect {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in sRGB, var(--cp-neon-cyan) 20%, transparent),
+      transparent
+    );
+    animation: 2000ms infinite scan;
+  }
+}
+
+@keyframes scan {
+  0% {
+    left: -100%;
+  }
+
+  100% {
+    left: 200%;
+  }
+}
+
+.scanning-text {
+  animation: 2000ms infinite scanning-text-color;
+}
+
+@keyframes scanning-text-color {
+  0%,
+  100% {
+    color: var(--cp-neon-cyan);
+  }
+
+  50% {
+    color: var(--cp-neon-magenta);
+  }
+}

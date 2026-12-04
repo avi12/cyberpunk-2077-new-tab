@@ -236,7 +236,8 @@ A feature is one folder, and its markup lives beside the logic that feeds it - t
 
 ```
 src/
-  app.css                  reset, theme tokens, cross-component effects (glitch, scan lines, tooltip)
+  app.css                  imports styles/ in cascade order
+  styles/                  reset, theme tokens, cross-component effects (glitch, scan lines, tooltip)
   controls.css             shared control primitives (dialogs, inputs, buttons, option tiles)
   entrypoints/
     background.ts          topSites, default-engine search, the companion call - @webext-core/messaging
@@ -276,7 +277,7 @@ companion/                 the paid Store app that reads Edge's journeys and tip
 The page is built out of things that move: labels tear, borders glitch, a headline breathes, a
 panel grows out of its button. A reader who has asked their system for less motion gets none of it.
 
-One rule in `app.css` does that, under `prefers-reduced-motion: reduce`, rather than a list of the
+One rule in `styles/decorations.css` does that, under `prefers-reduced-motion: reduce`, rather than a list of the
 selectors that animate - a list has to be extended every time something new moves, and had already
 fallen behind. Animations and transitions are cut to a millisecond rather than removed outright, so
 a popover and a dialog still get the discrete transition that opens and closes them; they simply
@@ -290,7 +291,7 @@ its slot.
   redefines only the tokens that differ. Two effects (`border-glitch`, `hover-glitch`) genuinely vary
   in step count between themes and keep per-theme keyframes.
 - **No `@dnd-kit`.** The category list, each bookmark grid and the widget list are the only drag
-  targets, and they only need reordering - `lib/drag/sortable.ts` covers all three in ~180 lines.
+  targets, and they only need reordering - the engine in `lib/drag/` covers all three.
 - **Semantic HTML.** `<main>`, `<nav>`, `<section>`, `<article>`, `<blockquote>`/`<cite>`,
   `<time datetime>`, `<dialog>` for modals and `<details>` for the Terminal Display sections, in
   place of the original's divs and hand-rolled overlays.

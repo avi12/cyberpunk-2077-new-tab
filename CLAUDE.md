@@ -118,13 +118,13 @@
 - Overlays belong in the top layer: `<dialog>` with `showModal()`, `popover` for menus, positioned
   with CSS anchor positioning - never a hand-rolled outside-click listener or a z-index ladder
 - Never the `title` attribute - a hint is `data-tooltip="..."`, which the `[data-tooltip]` rule in
-  `src/app.css` draws as the trigger's own `::after`, and the accessible name is `aria-label`
+  `src/styles/tooltip.css` draws as the trigger's own `::after`, and the accessible name is `aria-label`
 
 # CSS
 
 - Nesting over repeated selectors - nest child and state selectors under their parent (`&:hover`, a
   nested `.child`) instead of repeating the parent in flat sibling rules
-- Always respect `prefers-reduced-motion` - never ship an ungated transition/animation. `src/app.css`
+- Always respect `prefers-reduced-motion` - never ship an ungated transition/animation. `src/styles/decorations.css`
   carries the blanket CSS override; a JS/Svelte transition is not covered by it and has to read
   `prefersReducedMotion()` and collapse its duration to 0
 - Never hand-write vendor prefixes (`-webkit-` etc.) - author the unprefixed standard only
