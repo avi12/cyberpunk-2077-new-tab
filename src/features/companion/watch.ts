@@ -1,8 +1,8 @@
 import type { Browser } from "wxt/browser";
 
 import { CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 import { NATIVE_MESSAGING } from "./bridge";
 import { HOST_NAME } from "./native";

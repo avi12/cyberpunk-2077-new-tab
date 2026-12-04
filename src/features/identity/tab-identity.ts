@@ -1,6 +1,6 @@
 import type { IconName } from "@/features/netlinks/icons/choices";
 import { iconByName } from "@/features/netlinks/icons/choices";
-import { isLinkElement } from "@/lib/dom-guards";
+import { isLinkElement } from "@/lib/validation/dom-guards";
 import { DEFAULT_TAB_FAVICON, DEFAULT_TAB_TITLE } from "@/lib/storage/defaults";
 
 const TITLE_CACHE_KEY = "tabTitle";

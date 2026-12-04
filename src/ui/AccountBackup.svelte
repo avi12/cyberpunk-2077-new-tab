@@ -13,10 +13,10 @@
 
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import iconCloud from "@/assets/icons/cloud.svg?raw";
+  import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
   import { formatTimestamp } from "@/features/clock/time";
-  import iconSave from "@/assets/icons/save.svg?raw";
-  import iconTrash2 from "@/assets/icons/trash2.svg?raw";
+  import iconSave from "@/assets/icons/edit/save.svg?raw";
+  import iconTrash2 from "@/assets/icons/edit/trash2.svg?raw";
 
   /** Presentational: each panel keeps its own restore step, since it replaces the whole panel with a warning */
   const {

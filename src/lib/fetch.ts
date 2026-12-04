@@ -1,4 +1,4 @@
-import type { z } from "./zod";
+import type { z } from "@/lib/validation/zod";
 
 /**
  * Nothing here throws: a missing network, an error status, a bad body and a changed shape all come

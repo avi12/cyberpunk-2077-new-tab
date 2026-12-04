@@ -1,19 +1,19 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import iconChevronDown from "@/assets/icons/chevron-down.svg?raw";
-  import iconChevronUp from "@/assets/icons/chevron-up.svg?raw";
+  import iconChevronDown from "@/assets/icons/controls/chevron-down.svg?raw";
+  import iconChevronUp from "@/assets/icons/controls/chevron-up.svg?raw";
   import { readProxied } from "./cors-proxy";
-  import iconExternalLink from "@/assets/icons/external-link.svg?raw";
+  import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import { DEFAULT_MAX_ITEMS, MAX_ITEMS, MIN_ITEMS, parseFeed, readFeedUrl, readMaxItems } from "@/features/widgets/rss/model";
   import type { FeedItem } from "@/features/widgets/rss/model";
-  import iconRss from "@/assets/icons/rss.svg?raw";
-  import iconSettings from "@/assets/icons/settings.svg?raw";
+  import iconRss from "@/assets/icons/widgets/rss.svg?raw";
+  import iconSettings from "@/assets/icons/panels/settings.svg?raw";
   import { untrack } from "svelte";
   import { configSaver } from "./widget.svelte";
   import type { WidgetProps } from "./widget.svelte";
   import WidgetCard from "./WidgetCard.svelte";
-  import iconWifiOff from "@/assets/icons/wifi-off.svg?raw";
+  import iconWifiOff from "@/assets/icons/status/wifi-off.svg?raw";
 
   const { config, onConfigChange }: WidgetProps = $props();
 

@@ -2,13 +2,13 @@
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { GeoLocation } from "@/lib/storage/schema";
   import { LATITUDE_MAX, LATITUDE_MIN, LONGITUDE_MAX, LONGITUDE_MIN } from "@/lib/storage/schema";
-  import iconMapPin from "@/assets/icons/map-pin.svg?raw";
-  import iconSparkles from "@/assets/icons/sparkles.svg?raw";
+  import iconMapPin from "@/assets/icons/places/map-pin.svg?raw";
+  import iconSparkles from "@/assets/icons/symbols/sparkles.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import type { AskedLocation } from "./geolocation";
   import { locationAccess, LocationRefusal, LocationSource, roundCoordinate } from "./geolocation";
   import { wait } from "@/lib/wait";
-  import { z } from "@/lib/zod";
+  import { z } from "@/lib/validation/zod";
 
   const {
     isOpen,

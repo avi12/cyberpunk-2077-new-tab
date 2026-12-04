@@ -1,8 +1,8 @@
-import { PromptTargetId, withShippedPromptTarget } from "@/features/companion/prompt-target";
+import { PromptTargetId, withShippedPromptTarget } from "@/features/companion/prompt/prompt-target";
 import { ICON_NAMES } from "@/features/netlinks/icons/choices";
 import { plainCopy } from "@/lib/plain";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 import { DEFAULT_WIDGET_ORDER, DEFAULT_WIDGETS } from "./defaults";
 import {

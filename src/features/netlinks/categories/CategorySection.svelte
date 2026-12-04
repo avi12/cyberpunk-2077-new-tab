@@ -1,16 +1,16 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
-  import BookmarkCard from "./BookmarkCard.svelte";
-  import iconChevronDown from "@/assets/icons/chevron-down.svg?raw";
-  import iconChevronRight from "@/assets/icons/chevron-right.svg?raw";
-  import iconGrip from "@/assets/icons/grip.svg?raw";
-  import iconPlus from "@/assets/icons/plus.svg?raw";
+  import BookmarkCard from "@/features/netlinks/bookmarks/BookmarkCard.svelte";
+  import iconChevronDown from "@/assets/icons/controls/chevron-down.svg?raw";
+  import iconChevronRight from "@/assets/icons/controls/chevron-right.svg?raw";
+  import iconGrip from "@/assets/icons/controls/grip.svg?raw";
+  import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import type { Snippet } from "svelte";
-  import { sortable } from "@/lib/sortable.svelte";
-  import type { SortableMove } from "@/lib/sortable.svelte";
-  import iconSquarePen from "@/assets/icons/square-pen.svg?raw";
-  import iconTrash2 from "@/assets/icons/trash2.svg?raw";
+  import { sortable } from "@/lib/drag/sortable.svelte";
+  import type { SortableMove } from "@/lib/drag/sortable.svelte";
+  import iconSquarePen from "@/assets/icons/edit/square-pen.svg?raw";
+  import iconTrash2 from "@/assets/icons/edit/trash2.svg?raw";
 
   const {
     category,

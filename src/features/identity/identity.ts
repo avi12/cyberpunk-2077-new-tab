@@ -1,5 +1,5 @@
 import { browser } from "#imports";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /*
  * No browser API exposes the profile's name (`identity.getProfileUserInfo` only gives an email), so

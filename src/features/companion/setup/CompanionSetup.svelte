@@ -7,8 +7,8 @@
     RECONNECT_ITEM,
     requestCompanionPermission,
     startCompanionSetup
-  } from "./bridge";
-  import iconExternalLink from "@/assets/icons/external-link.svg?raw";
+  } from "@/features/companion/bridge";
+  import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import { companion } from "./connection.svelte";
   import { companionAnsweredItem } from "@/lib/storage/items";
   import CompanionNotice from "./CompanionNotice.svelte";
@@ -18,12 +18,12 @@
     COPILOT_SETTINGS_URL,
     JOURNEYS_SETTING,
     openCopilotSettings
-  } from "./edge-copilot";
+  } from "@/features/companion/copilot/edge-copilot";
   import { IS_COMPANION_REACHABLE } from "./platform";
   import { slide } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
-  import { motionDuration } from "@/lib/motion";
-  import { Glitch } from "@/lib/glitch.svelte";
+  import { motionDuration } from "@/lib/effects/motion";
+  import { Glitch } from "@/lib/effects/glitch.svelte";
 
   const COLLAPSE_MS = 220;
 

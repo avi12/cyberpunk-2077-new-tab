@@ -4,8 +4,8 @@ import { SEEDED_CATEGORY } from "@/lib/storage/defaults";
 import { bookmarksItem, bookmarksSeededItem } from "@/lib/storage/items";
 import type { Bookmark } from "@/lib/storage/schema";
 import { openableUrlSchema } from "@/lib/url";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 import { hostOf } from "./link";
 

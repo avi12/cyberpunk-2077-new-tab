@@ -11,15 +11,15 @@
     readNetlinksFile
   } from "./netlinks-file";
   import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
-  import iconCloud from "@/assets/icons/cloud.svg?raw";
-  import { isInputElement } from "@/lib/dom-guards";
-  import { isError } from "@/lib/error-guards";
+  import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
+  import { isInputElement } from "@/lib/validation/dom-guards";
+  import { isError } from "@/lib/validation/error-guards";
   import { downloadFile, jsonFileName } from "@/lib/download";
-  import iconDownload from "@/assets/icons/download.svg?raw";
-  import { dropZone } from "@/lib/drop-zone";
+  import iconDownload from "@/assets/icons/edit/download.svg?raw";
+  import { dropZone } from "@/lib/drag/drop-zone";
   import Modal from "@/ui/Modal.svelte";
-  import iconTriangleAlert from "@/assets/icons/triangle-alert.svg?raw";
-  import iconUpload from "@/assets/icons/upload.svg?raw";
+  import iconTriangleAlert from "@/assets/icons/status/triangle-alert.svg?raw";
+  import iconUpload from "@/assets/icons/edit/upload.svg?raw";
 
   const {
     isOpen,

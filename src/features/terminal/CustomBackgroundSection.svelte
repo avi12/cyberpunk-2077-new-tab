@@ -3,16 +3,16 @@
   import { BACKGROUND_BRIGHTNESS_MAX, BACKGROUND_BRIGHTNESS_MIN, BackgroundMediaType } from "@/lib/storage/schema";
   import { BACKGROUND_COLORS, BACKGROUND_IMAGES, DEFAULT_BACKGROUND, DEFAULT_BACKGROUND_BRIGHTNESS } from "@/lib/storage/defaults";
   import { CACHED_MEDIA_PREFIX, clearMedia, MediaSlot, saveMedia } from "@/lib/storage/media-store";
-  import { isInputElement } from "@/lib/dom-guards";
-  import { dropZone } from "@/lib/drop-zone";
+  import { isInputElement } from "@/lib/validation/dom-guards";
+  import { dropZone } from "@/lib/drag/drop-zone";
   import { fetchBlob } from "@/features/widgets/cors-proxy";
-  import iconImage from "@/assets/icons/image.svg?raw";
+  import iconImage from "@/assets/icons/panels/image.svg?raw";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
-  import iconTrash2 from "@/assets/icons/trash2.svg?raw";
-  import iconUpload from "@/assets/icons/upload.svg?raw";
-  import iconVideo from "@/assets/icons/video.svg?raw";
-  import iconXMark from "@/assets/icons/x-mark.svg?raw";
+  import iconTrash2 from "@/assets/icons/edit/trash2.svg?raw";
+  import iconUpload from "@/assets/icons/edit/upload.svg?raw";
+  import iconVideo from "@/assets/icons/panels/video.svg?raw";
+  import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
   type UploadableMedia = BackgroundMediaType.IMAGE | BackgroundMediaType.VIDEO;
 

@@ -1,14 +1,14 @@
-import iconClock from "@/assets/icons/clock.svg?raw";
-import iconLightbulb from "@/assets/icons/lightbulb.svg?raw";
+import iconClock from "@/assets/icons/widgets/clock.svg?raw";
+import iconLightbulb from "@/assets/icons/status/lightbulb.svg?raw";
 import { readJourneys, rememberedJourneys } from "@/features/journeys/bridge";
 import type { Journey } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
-import type { CompanionRead } from "./bridge";
-import { CompanionState, CompanionUnreachable, MAX_CARDS } from "./bridge";
+import type { CompanionRead } from "@/features/companion/bridge";
+import { CompanionState, CompanionUnreachable, MAX_CARDS } from "@/features/companion/bridge";
 
 /**
  * Journeys and tips share one row, as in Edge, but are read apart: a journey goes stale in an hour,

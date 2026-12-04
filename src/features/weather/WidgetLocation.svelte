@@ -1,6 +1,6 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import iconMapPin from "@/assets/icons/map-pin.svg?raw";
+  import iconMapPin from "@/assets/icons/places/map-pin.svg?raw";
 
   const {
     name,

@@ -1,10 +1,10 @@
 <script lang="ts">
   import PanelSection from "@/ui/PanelSection.svelte";
-  import { previewTick } from "@/lib/sound";
+  import { previewTick } from "@/lib/effects/sound";
   import { settings } from "@/lib/storage/settings.svelte";
   import ToggleOption from "@/ui/ToggleOption.svelte";
-  import iconVolume from "@/assets/icons/volume-2.svg?raw";
-  import iconVolumeOff from "@/assets/icons/volume-x.svg?raw";
+  import iconVolume from "@/assets/icons/status/volume-2.svg?raw";
+  import iconVolumeOff from "@/assets/icons/status/volume-x.svg?raw";
 
   const TOGGLE_LABEL = "Hover sounds";
 

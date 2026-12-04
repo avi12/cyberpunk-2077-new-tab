@@ -2,7 +2,7 @@ import { formatTimestamp } from "@/features/clock/time";
 import { MAX_CARDS } from "@/features/companion/bridge";
 import { nonEmptyTextSchema, validRecords } from "@/features/companion/model";
 import { openableUrlSchema } from "@/lib/url";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /**
  * Edge writes fractional seconds at varying precision ("...:29.2Z"), so the parser is the check.

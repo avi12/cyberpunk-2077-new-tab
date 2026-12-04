@@ -2,8 +2,8 @@
   import PanelSection from "@/ui/PanelSection.svelte";
   import { IS_GOOGLE_READABLE } from "@/features/weather/google";
   import { WEATHER_SOURCES } from "@/features/weather/sources";
-  import iconSquare from "@/assets/icons/square.svg?raw";
-  import iconSquareCheck from "@/assets/icons/square-check.svg?raw";
+  import iconSquare from "@/assets/icons/controls/square.svg?raw";
+  import iconSquareCheck from "@/assets/icons/controls/square-check.svg?raw";
   import ToggleOption from "@/ui/ToggleOption.svelte";
 
   const note = IS_GOOGLE_READABLE

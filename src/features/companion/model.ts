@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 export const nonEmptyTextSchema = z.string().min(1);
 

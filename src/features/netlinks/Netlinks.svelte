@@ -1,25 +1,25 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
-  import { addCategory, categoryOf, deleteCategory, normalizeName, renameCategory, toggleCollapsed } from "./categories";
-  import BookmarkForm from "./BookmarkForm.svelte";
+  import { addCategory, categoryOf, deleteCategory, normalizeName, renameCategory, toggleCollapsed } from "@/features/netlinks/categories/categories";
+  import BookmarkForm from "@/features/netlinks/bookmarks/BookmarkForm.svelte";
   import { arrowFocus } from "@/lib/arrow-focus";
-  import CategorySection from "./CategorySection.svelte";
-  import iconDownload from "@/assets/icons/download.svg?raw";
-  import NetlinksTransferModal from "./NetlinksTransferModal.svelte";
+  import CategorySection from "@/features/netlinks/categories/CategorySection.svelte";
+  import iconDownload from "@/assets/icons/edit/download.svg?raw";
+  import NetlinksTransferModal from "@/features/netlinks/transfer/NetlinksTransferModal.svelte";
   import { importTopSites } from "./top-sites";
   import Modal from "@/ui/Modal.svelte";
   import { pickCategory } from "@/features/netlinks/icons/auto";
   import { SEEDED_CATEGORY } from "@/lib/storage/defaults";
-  import NameForm from "./NameForm.svelte";
-  import iconPlus from "@/assets/icons/plus.svg?raw";
+  import NameForm from "@/features/netlinks/categories/NameForm.svelte";
+  import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import { settings } from "@/lib/storage/settings.svelte";
-  import type { SortableMove } from "@/lib/sortable.svelte";
-  import iconSave from "@/assets/icons/save.svg?raw";
-  import iconSettings from "@/assets/icons/settings.svg?raw";
-  import { sortable } from "@/lib/sortable.svelte";
-  import iconTriangleAlert from "@/assets/icons/triangle-alert.svg?raw";
-  import { withViewTransition } from "@/lib/view-transition";
+  import type { SortableMove } from "@/lib/drag/sortable.svelte";
+  import iconSave from "@/assets/icons/edit/save.svg?raw";
+  import iconSettings from "@/assets/icons/panels/settings.svg?raw";
+  import { sortable } from "@/lib/drag/sortable.svelte";
+  import iconTriangleAlert from "@/assets/icons/status/triangle-alert.svg?raw";
+  import { withViewTransition } from "@/lib/effects/view-transition";
 
   const EDIT_LABEL = "Edit netlinks";
   const TRANSFER_LABEL = "Export, import or back up netlinks";

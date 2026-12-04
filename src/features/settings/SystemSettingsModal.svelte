@@ -3,14 +3,14 @@
   import { backupTakenAtMs, deleteBackup, restoreBackup, saveBackup } from "./settings-sync";
   import { exportSettings, importSettings, INVALID_SETTINGS_FILE, SETTINGS_FILE_STEM } from "./settings-file";
   import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
-  import { isInputElement } from "@/lib/dom-guards";
-  import { isError } from "@/lib/error-guards";
+  import { isInputElement } from "@/lib/validation/dom-guards";
+  import { isError } from "@/lib/validation/error-guards";
   import { downloadFile, jsonFileName } from "@/lib/download";
-  import { dropZone } from "@/lib/drop-zone";
-  import iconCloud from "@/assets/icons/cloud.svg?raw";
-  import iconDownload from "@/assets/icons/download.svg?raw";
-  import iconTriangleAlert from "@/assets/icons/triangle-alert.svg?raw";
-  import iconUpload from "@/assets/icons/upload.svg?raw";
+  import { dropZone } from "@/lib/drag/drop-zone";
+  import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
+  import iconDownload from "@/assets/icons/edit/download.svg?raw";
+  import iconTriangleAlert from "@/assets/icons/status/triangle-alert.svg?raw";
+  import iconUpload from "@/assets/icons/edit/upload.svg?raw";
   import Modal from "@/ui/Modal.svelte";
 
   const {

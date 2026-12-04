@@ -1,5 +1,5 @@
 <script lang="ts">
-  import IconPicker from "@/features/netlinks/IconPicker.svelte";
+  import IconPicker from "@/features/netlinks/bookmarks/IconPicker.svelte";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
 </script>

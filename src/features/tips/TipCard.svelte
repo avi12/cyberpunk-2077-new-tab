@@ -1,6 +1,6 @@
 <script lang="ts">
-  import CompanionCard from "@/features/companion/CompanionCard.svelte";
-  import { CopilotKind } from "@/features/companion/copilot";
+  import CompanionCard from "@/features/companion/cards/CompanionCard.svelte";
+  import { CopilotKind } from "@/features/companion/copilot/copilot";
   import type { Tip } from "./model";
 
   const { tip }: { tip: Tip } = $props();

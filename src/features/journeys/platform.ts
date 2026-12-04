@@ -1,4 +1,4 @@
-import { IS_MAC, IS_WINDOWS } from "@/features/companion/platform";
+import { IS_MAC, IS_WINDOWS } from "@/features/companion/setup/platform";
 
 /** Microsoft only generates journeys on Windows and Mac. */
 export const JOURNEYS_SUPPORT_URL =

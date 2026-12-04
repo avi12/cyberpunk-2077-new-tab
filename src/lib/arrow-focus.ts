@@ -6,9 +6,9 @@
  * categories are both rows a column count would get wrong.
  */
 
-import { isHtmlElement } from "@/lib/dom-guards";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { isHtmlElement } from "@/lib/validation/dom-guards";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 const LINK_SELECTOR = "a[href]";
 

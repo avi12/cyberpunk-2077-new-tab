@@ -1,6 +1,6 @@
 import type { CompanionRequest } from "@/lib/messaging";
 import { CompanionAnswer } from "@/lib/messaging";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /**
  * Runs in the background worker, not the new tab: a page's API bindings are never refreshed when an

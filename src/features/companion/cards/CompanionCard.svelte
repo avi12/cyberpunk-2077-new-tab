@@ -1,18 +1,18 @@
 <script lang="ts">
-  import iconChevronRight from "@/assets/icons/chevron-right.svg?raw";
-  import { COPILOT_KINDS } from "./copilot";
-  import { composeSiteFor, promptUrl } from "./prompt-target";
-  import { promptDestination } from "./prompt-destination";
+  import iconChevronRight from "@/assets/icons/controls/chevron-right.svg?raw";
+  import { COPILOT_KINDS } from "@/features/companion/copilot/copilot";
+  import { composeSiteFor, promptUrl } from "@/features/companion/prompt/prompt-target";
+  import { promptDestination } from "@/features/companion/prompt/prompt-destination";
   import type { ComposeSiteId } from "@/features/compose/sites";
-  import type { CopilotKind } from "./copilot";
+  import type { CopilotKind } from "@/features/companion/copilot/copilot";
   import { AnalyticsEvent, AnalyticsParam } from "@/lib/analytics/definitions";
   import { reportQuietly } from "@/lib/analytics/report";
   import { composeAccess } from "@/features/compose/access.svelte";
   import { handOffPrompt, promptBudgetFor } from "@/features/compose/deliver";
   import type { Snippet } from "svelte";
   import { TabDisposition } from "@/lib/messaging";
-  import type { CardSubject } from "./context";
-  import { cardContextAccessFor, withCardContext } from "./context";
+  import type { CardSubject } from "@/features/companion/context";
+  import { cardContextAccessFor, withCardContext } from "@/features/companion/context";
 
   const { kind, label, title, hint, actionLabel, prompt, subject = null, meta }: {
     kind: CopilotKind;

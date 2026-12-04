@@ -1,9 +1,9 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import CompanionCard from "@/features/companion/CompanionCard.svelte";
+  import CompanionCard from "@/features/companion/cards/CompanionCard.svelte";
   import { copilotPrompt, journeyHeadline, journeySubject } from "./model";
-  import { CopilotKind } from "@/features/companion/copilot";
-  import iconExternalLink from "@/assets/icons/external-link.svg?raw";
+  import { CopilotKind } from "@/features/companion/copilot/copilot";
+  import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import { hostOf } from "@/features/netlinks/link";
   import type { Journey } from "./model";
 

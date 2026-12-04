@@ -1,5 +1,5 @@
 import { storage } from "#imports";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 import { definePlainItem } from "./plain-item";
 

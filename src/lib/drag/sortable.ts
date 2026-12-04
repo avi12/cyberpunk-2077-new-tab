@@ -1,11 +1,11 @@
 import { tick } from "svelte";
 
-import { isElement, isHtmlElement } from "@/lib/dom-guards";
+import { isElement, isHtmlElement } from "@/lib/validation/dom-guards";
 
-import { prefersReducedMotion } from "./motion";
+import { prefersReducedMotion } from "@/lib/effects/motion";
 import { insertionIndex, reorderedIds } from "./reorder";
 import type { SlotCenter } from "./reorder";
-import { withViewTransition } from "./view-transition";
+import { withViewTransition } from "@/lib/effects/view-transition";
 
 /**
  * Geometry is snapshotted once at lift, so the landing slot is decided against a layout that is not

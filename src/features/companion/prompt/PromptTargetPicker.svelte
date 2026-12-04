@@ -4,7 +4,7 @@
   import { composeSiteFor, PROMPT_TARGET_OPTIONS, PromptTargetId } from "./prompt-target";
   import { promptDestination } from "./prompt-destination";
   import OptionGroup from "@/ui/OptionGroup.svelte";
-  import iconSettings from "@/assets/icons/settings.svg?raw";
+  import iconSettings from "@/assets/icons/panels/settings.svg?raw";
   import { settings } from "@/lib/storage/settings.svelte";
 
   const PICKER_ID = "prompt-target-picker";

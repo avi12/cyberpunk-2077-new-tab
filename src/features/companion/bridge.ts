@@ -5,8 +5,8 @@ import {
   type CompanionSnapshot,
   type StorageItem
 } from "@/lib/storage/items";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 /**
  * The companion app reads Edge's journeys and Copilot tips, since an extension cannot open a browser

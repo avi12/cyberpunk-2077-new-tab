@@ -2,7 +2,7 @@ import { nonEmptyTextSchema } from "@/features/companion/model";
 import { fetchJson } from "@/lib/fetch";
 import { originAccess } from "@/lib/permissions";
 import type { GeoLocation } from "@/lib/storage/schema";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 import { coordinatesSchema } from "./geolocation";
 import {

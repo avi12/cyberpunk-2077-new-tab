@@ -290,7 +290,7 @@ its slot.
   redefines only the tokens that differ. Two effects (`border-glitch`, `hover-glitch`) genuinely vary
   in step count between themes and keep per-theme keyframes.
 - **No `@dnd-kit`.** The category list, each bookmark grid and the widget list are the only drag
-  targets, and they only need reordering - `lib/sortable.ts` covers all three in ~180 lines.
+  targets, and they only need reordering - `lib/drag/sortable.ts` covers all three in ~180 lines.
 - **Semantic HTML.** `<main>`, `<nav>`, `<section>`, `<article>`, `<blockquote>`/`<cite>`,
   `<time datetime>`, `<dialog>` for modals and `<details>` for the Terminal Display sections, in
   place of the original's divs and hand-rolled overlays.

@@ -1,18 +1,18 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import { motionDuration } from "@/lib/motion";
+  import { motionDuration } from "@/lib/effects/motion";
   import type { Widget, WidgetConfig } from "@/lib/storage/schema";
   import { WidgetType } from "@/lib/storage/schema";
   import type { Component } from "svelte";
-  import iconGrip from "@/assets/icons/grip.svg?raw";
+  import iconGrip from "@/assets/icons/controls/grip.svg?raw";
   import RssWidget from "./RssWidget.svelte";
   import ScratchPadWidget from "./ScratchPadWidget.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
   import { slide } from "svelte/transition";
-  import iconSettings from "@/assets/icons/settings.svg?raw";
+  import iconSettings from "@/assets/icons/panels/settings.svg?raw";
   import { cubicOut } from "svelte/easing";
-  import { sortable } from "@/lib/sortable.svelte";
-  import { withViewTransition } from "@/lib/view-transition";
+  import { sortable } from "@/lib/drag/sortable.svelte";
+  import { withViewTransition } from "@/lib/effects/view-transition";
   import TaskListWidget from "./TaskListWidget.svelte";
   import WeatherWidget from "@/features/weather/WeatherWidget.svelte";
   import type { WidgetProps } from "./widget.svelte";

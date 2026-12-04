@@ -5,8 +5,8 @@
   import OptionGroup from "@/ui/OptionGroup.svelte";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
-  import { withViewTransition } from "@/lib/view-transition";
-  import iconXMark from "@/assets/icons/x-mark.svg?raw";
+  import { withViewTransition } from "@/lib/effects/view-transition";
+  import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
   const FALLBACK_SWATCH = "#00ffff";
   const DEFAULT_CUSTOM_COLOR = "#003333";

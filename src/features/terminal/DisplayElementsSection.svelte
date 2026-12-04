@@ -1,17 +1,17 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { DisplayPreferences } from "@/lib/storage/schema";
-  import iconEye from "@/assets/icons/eye.svg?raw";
-  import iconEyeOff from "@/assets/icons/eye-off.svg?raw";
-  import { GLITCH_SHORT_MS } from "@/lib/glitch.svelte";
-  import { isCopilotShowing } from "@/features/companion/visibility";
-  import { BROWSER_LABEL, IS_EDGE } from "@/features/companion/platform";
+  import iconEye from "@/assets/icons/controls/eye.svg?raw";
+  import iconEyeOff from "@/assets/icons/controls/eye-off.svg?raw";
+  import { GLITCH_SHORT_MS } from "@/lib/effects/glitch.svelte";
+  import { isCopilotShowing } from "@/features/companion/cards/visibility";
+  import { BROWSER_LABEL, IS_EDGE } from "@/features/companion/setup/platform";
   import Modal from "@/ui/Modal.svelte";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
   import ToggleOption from "@/ui/ToggleOption.svelte";
   import { wait } from "@/lib/wait";
-  import { withViewTransition } from "@/lib/view-transition";
+  import { withViewTransition } from "@/lib/effects/view-transition";
 
   const { onElementGlitch }: { onElementGlitch: (key: keyof DisplayPreferences | null) => void } = $props();
 

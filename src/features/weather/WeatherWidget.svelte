@@ -2,7 +2,7 @@
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { GeoLocation } from "@/lib/storage/schema";
   import type { WeatherReading } from "./model";
-  import iconCloud from "@/assets/icons/cloud.svg?raw";
+  import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
   import { DEFAULT_WEATHER_LOCATION } from "@/lib/storage/defaults";
   import { askDeviceLocation, deviceLocation, forgetDeviceLocation } from "./geolocation";
   import {
@@ -19,7 +19,7 @@
   import { IS_GOOGLE_READABLE, readGoogleWeather } from "./google";
   import { WEATHER_SOURCES } from "./sources";
   import type { AccessRequest } from "@/lib/permissions";
-  import { Glitch } from "@/lib/glitch.svelte";
+  import { Glitch } from "@/lib/effects/glitch.svelte";
   import LocationOverrideModal from "./LocationOverrideModal.svelte";
   import WidgetCard from "@/features/widgets/WidgetCard.svelte";
   import WidgetLocation from "./WidgetLocation.svelte";

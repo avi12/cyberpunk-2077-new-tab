@@ -1,7 +1,7 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import { googleAccountName, IS_GOOGLE_ACCOUNT_CONFIGURED } from "./identity";
-  import iconFingerprint from "@/assets/icons/fingerprint.svg?raw";
+  import iconFingerprint from "@/assets/icons/places/fingerprint.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
   import { DEFAULT_USER_NAME } from "@/lib/storage/defaults";

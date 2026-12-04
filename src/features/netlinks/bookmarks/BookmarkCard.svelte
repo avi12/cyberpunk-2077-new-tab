@@ -8,11 +8,11 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
-  import iconGripVertical from "@/assets/icons/grip-vertical.svg?raw";
+  import iconGripVertical from "@/assets/icons/controls/grip-vertical.svg?raw";
   import { iconByName } from "@/features/netlinks/icons/choices";
   import { isOpenableUrl } from "@/lib/url";
-  import iconSquarePen from "@/assets/icons/square-pen.svg?raw";
-  import iconXMark from "@/assets/icons/x-mark.svg?raw";
+  import iconSquarePen from "@/assets/icons/edit/square-pen.svg?raw";
+  import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
   const {
     bookmark,

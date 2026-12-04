@@ -1,8 +1,8 @@
 import type { AccessRequest } from "@/lib/permissions";
 import { hasAccess } from "@/lib/permissions";
 import { openableUrlSchema } from "@/lib/url";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
+import { z } from "@/lib/validation/zod";
+import { createGuard } from "@/lib/validation/zod-guard";
 
 /**
  * Stands in for the open tabs Copilot inside Edge is handed with every question, since every

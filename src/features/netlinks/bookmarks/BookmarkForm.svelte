@@ -1,13 +1,13 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
-  import { normalizeUrl, resolveTitle } from "./link";
+  import { normalizeUrl, resolveTitle } from "@/features/netlinks/link";
   import { isOpenableUrl } from "@/lib/url";
   import { pickIcon } from "@/features/netlinks/icons/auto";
-  import iconSparkles from "@/assets/icons/sparkles.svg?raw";
-  import iconSquareCheck from "@/assets/icons/square-check.svg?raw";
+  import iconSparkles from "@/assets/icons/symbols/sparkles.svg?raw";
+  import iconSquareCheck from "@/assets/icons/controls/square-check.svg?raw";
   import { untrack } from "svelte";
-  import iconXMark from "@/assets/icons/x-mark.svg?raw";
+  import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
   const {
     bookmarkToEdit,

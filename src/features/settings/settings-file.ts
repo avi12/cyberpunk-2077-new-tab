@@ -2,7 +2,7 @@ import { DEFAULT_BACKGROUND } from "@/lib/storage/defaults";
 import { CACHED_MEDIA_PREFIX } from "@/lib/storage/media-store";
 import { BackgroundMediaType } from "@/lib/storage/schema";
 import { allSettings, settings } from "@/lib/storage/settings.svelte";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 // Export and import both walk `allSettings` rather than listing keys, so a new setting needs no
 // second edit here.

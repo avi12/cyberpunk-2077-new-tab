@@ -53,17 +53,17 @@
   format tests on external/storage/message payloads) becomes a module-level zod schema +
   `safeParse` or a type guard. Bounds always come from the existing `SCREAMING_SNAKE_CASE` constants via
   `.min()`/`.max()`; reuse an existing schema before authoring one; a schema consumed only for its
-  inferred type stays un-exported. Import `z` from `@/lib/zod`. NOT zod material: single trivial
+  inferred type stays un-exported. Import `z` from `@/lib/validation/zod`. NOT zod material: single trivial
   checks, TS union narrowing of already-typed values, hot-loop arithmetic guards
 - A check that goes on to use the value itself is a type guard: `createGuard(schema)` from
-  `@/lib/zod-guard` turns a module-level schema into an `is`-prefixed guard, and `createLazyGuard`
-  does the same for browser-only classes (the DOM ones live in `@/lib/dom-guards`). Reuse an existing
+  `@/lib/validation/zod-guard` turns a module-level schema into an `is`-prefixed guard, and `createLazyGuard`
+  does the same for browser-only classes (the DOM ones live in `@/lib/validation/dom-guards`). Reuse an existing
   guard or schema first. A guard returns the original value, so keep `safeParse` wherever `.data` or
   `.error` is consumed. No `z.custom`
 - A schema check takes exactly two forms, chosen by what is consumed. Validity only: a type guard,
-  never `safeParse(x).success` at the call site. `createGuard(schema)` from `@/lib/zod-guard` turns a
+  never `safeParse(x).success` at the call site. `createGuard(schema)` from `@/lib/validation/zod-guard` turns a
   schema into an `is`-prefixed guard, and `createLazyGuard` does the same for browser-only classes
-  (the DOM ones live in `@/lib/dom-guards`); reuse an existing guard or schema first, and no
+  (the DOM ones live in `@/lib/validation/dom-guards`); reuse an existing guard or schema first, and no
   `z.custom`. `.data`/`.error` consumed (a guard returns the original value, so transforms and
   defaults need this): store the `safeParse` result as `parsed` (`parsed<Subject>` when one scope
   holds several parses) and guard with `parsed.success` - never name it `result`/`<x>Parse`

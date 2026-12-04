@@ -1,6 +1,6 @@
 import type { ComposeSiteId } from "@/features/compose/sites";
 import { openableUrlSchema } from "@/lib/url";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /**
  * The app's types are inferred from these schemas, so an imported settings file is checked against

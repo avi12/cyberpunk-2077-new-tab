@@ -2,7 +2,7 @@ import { nonEmptyTextSchema } from "@/features/companion/model";
 import { fetchJson } from "@/lib/fetch";
 import type { GeoLocation } from "@/lib/storage/schema";
 import { geoLocationSchema } from "@/lib/storage/schema";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 const POSITION_MAX_AGE_MS = 120_000;
 const POSITION_TIMEOUT_MS = 8000;

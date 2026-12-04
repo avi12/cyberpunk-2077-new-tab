@@ -4,11 +4,11 @@
   import { BACKGROUND_IMAGES, COLOR_THEMES, SCAN_LINES_MODES } from "@/lib/storage/defaults";
   import CustomBackgroundSection from "./CustomBackgroundSection.svelte";
   import DisplayElementsSection from "./DisplayElementsSection.svelte";
-  import iconMonitor from "@/assets/icons/monitor.svg?raw";
+  import iconMonitor from "@/assets/icons/panels/monitor.svg?raw";
   import OptionGroup from "@/ui/OptionGroup.svelte";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
-  import { withViewTransition } from "@/lib/view-transition";
+  import { withViewTransition } from "@/lib/effects/view-transition";
   import SolidColorsSection from "./SolidColorsSection.svelte";
   import SoundSection from "./SoundSection.svelte";
   import TabIdentitySection from "./TabIdentitySection.svelte";

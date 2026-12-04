@@ -1,8 +1,8 @@
 import type { Bookmark } from "@/lib/storage/schema";
 import { allSettings, settings } from "@/lib/storage/settings.svelte";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
-import { categoryOf } from "./categories";
+import { categoryOf } from "@/features/netlinks/categories/categories";
 
 // The grid apart from the full settings file, which also carries a reader's name, location, theme
 // and wallpaper - nothing to hand over, or to accept, along with someone's links

@@ -1,11 +1,11 @@
-import iconCloudLightning from "@/assets/icons/cloud-lightning.svg?raw";
-import iconCloudRain from "@/assets/icons/cloud-rain.svg?raw";
-import iconCloudSnow from "@/assets/icons/cloud-snow.svg?raw";
-import iconCloud from "@/assets/icons/cloud.svg?raw";
-import iconSun from "@/assets/icons/sun.svg?raw";
-import iconWind from "@/assets/icons/wind.svg?raw";
+import iconCloudLightning from "@/assets/icons/weather/cloud-lightning.svg?raw";
+import iconCloudRain from "@/assets/icons/weather/cloud-rain.svg?raw";
+import iconCloudSnow from "@/assets/icons/weather/cloud-snow.svg?raw";
+import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
+import iconSun from "@/assets/icons/weather/sun.svg?raw";
+import iconWind from "@/assets/icons/weather/wind.svg?raw";
 import { nonEmptyTextSchema } from "@/features/companion/model";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 export enum WeatherCondition {
   CLEAR = "clear",

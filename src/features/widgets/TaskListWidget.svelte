@@ -3,11 +3,11 @@
   import type { Task } from "@/lib/storage/schema";
   import { taskSchema } from "@/lib/storage/schema";
   import { validRecords } from "@/features/companion/model";
-  import iconClipboardList from "@/assets/icons/clipboard-list.svg?raw";
-  import { GLITCH_LONG_MS } from "@/lib/glitch.svelte";
-  import iconPlus from "@/assets/icons/plus.svg?raw";
-  import iconSquare from "@/assets/icons/square.svg?raw";
-  import iconSquareCheck from "@/assets/icons/square-check.svg?raw";
+  import iconClipboardList from "@/assets/icons/widgets/clipboard-list.svg?raw";
+  import { GLITCH_LONG_MS } from "@/lib/effects/glitch.svelte";
+  import iconPlus from "@/assets/icons/edit/plus.svg?raw";
+  import iconSquare from "@/assets/icons/controls/square.svg?raw";
+  import iconSquareCheck from "@/assets/icons/controls/square-check.svg?raw";
   import { untrack } from "svelte";
   import { configSaver, counterFormat } from "./widget.svelte";
   import type { WidgetProps } from "./widget.svelte";

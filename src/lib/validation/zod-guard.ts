@@ -1,4 +1,4 @@
-import type { z } from "@/lib/zod";
+import type { z } from "./zod";
 
 /** The checked value is used as it is, never the parsed copy, so a transform or a stripped key is not applied */
 export function createGuard<Schema extends z.ZodType>(schema: Schema) {

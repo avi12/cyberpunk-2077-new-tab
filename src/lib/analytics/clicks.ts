@@ -1,4 +1,4 @@
-import { isElement } from "@/lib/dom-guards";
+import { isElement } from "@/lib/validation/dom-guards";
 
 import { AnalyticsEvent, AnalyticsParam } from "./definitions";
 import { reportQuietly } from "./report";

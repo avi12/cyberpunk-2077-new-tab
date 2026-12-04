@@ -1,6 +1,6 @@
 import { nonEmptyTextSchema } from "@/features/companion/model";
 import { openableUrlSchema } from "@/lib/url";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 const INVALID_FEED_MESSAGE = "Feed is not XML";
 

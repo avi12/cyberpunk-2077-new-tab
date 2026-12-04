@@ -1,11 +1,11 @@
 <script generics="TCard extends { id: string }" lang="ts">
-  import type { CompanionRead } from "./bridge";
-  import { companion } from "./connection.svelte";
-  import { CompanionState, hasCompanionSpoken, MAX_CARDS } from "./bridge";
-  import { Glitch } from "@/lib/glitch.svelte";
+  import type { CompanionRead } from "@/features/companion/bridge";
+  import { companion } from "@/features/companion/setup/connection.svelte";
+  import { CompanionState, hasCompanionSpoken, MAX_CARDS } from "@/features/companion/bridge";
+  import { Glitch } from "@/lib/effects/glitch.svelte";
   import { rememberedRow, rememberRow } from "./row";
   import type { Snippet } from "svelte";
-  import { withViewTransition } from "@/lib/view-transition";
+  import { withViewTransition } from "@/lib/effects/view-transition";
 
   const {
     id,

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { AnalyticsAction, AnalyticsEvent, AnalyticsParam } from "@/lib/analytics/definitions";
   import { capturePage } from "@/features/capture/page-image";
-  import iconBug from "@/assets/icons/bug.svg?raw";
-  import iconCamera from "@/assets/icons/camera.svg?raw";
+  import iconBug from "@/assets/icons/status/bug.svg?raw";
+  import iconCamera from "@/assets/icons/panels/camera.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import { reportQuietly } from "@/lib/analytics/report";
 

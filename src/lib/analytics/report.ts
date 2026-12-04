@@ -1,4 +1,4 @@
-import { BROWSER_NAME } from "@/features/companion/platform";
+import { BROWSER_NAME } from "@/features/companion/setup/platform";
 import { analyticsSessionItem } from "@/lib/storage/items";
 
 import { getOrCreateClientId } from "./client-id";

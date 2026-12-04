@@ -12,10 +12,10 @@
   "dynamicallyLoaded": ["src/**/*.svelte.ts"],
   // Vite resolves `?raw` to the file's text; fallow sees the query and gives up on the path.
   "ignoreUnresolvedImports": [
-    "@/assets/icons/*.svg?raw",
-    "@/features/companion/connection.svelte",
-    "@/lib/glitch.svelte",
-    "@/lib/sortable.svelte",
+    "@/assets/icons/*/*.svg?raw",
+    "@/features/companion/setup/connection.svelte",
+    "@/lib/effects/glitch.svelte",
+    "@/lib/drag/sortable.svelte",
     "@/lib/storage/settings.svelte",
     "./widget.svelte",
     "@/features/widgets/widget.svelte",

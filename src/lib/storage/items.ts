@@ -1,6 +1,6 @@
 import type { WxtStorageItem } from "wxt/utils/storage";
 
-import type { PromptTargetId } from "@/features/companion/prompt-target";
+import type { PromptTargetId } from "@/features/companion/prompt/prompt-target";
 import type { ComposeSiteId } from "@/features/compose/sites";
 import type { IconName } from "@/features/netlinks/icons/choices";
 

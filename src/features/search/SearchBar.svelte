@@ -1,5 +1,5 @@
 <script lang="ts">
-  import iconChevronDown from "@/assets/icons/chevron-down.svg?raw";
+  import iconChevronDown from "@/assets/icons/controls/chevron-down.svg?raw";
   import type { ComposeSiteId } from "@/features/compose/sites";
   import { composeAccess } from "@/features/compose/access.svelte";
   import { DEFAULT_SEARCH_ENGINES } from "@/lib/storage/defaults";

@@ -2,7 +2,7 @@ import { AnalyticsEvent } from "@/lib/analytics/definitions";
 import { reportQuietly } from "@/lib/analytics/report";
 import { MessageType, onMessage } from "@/lib/messaging";
 
-import { CompanionState, NATIVE_MESSAGING } from "./bridge";
+import { CompanionState, NATIVE_MESSAGING } from "@/features/companion/bridge";
 
 /** One per machine rather than per card family, since journeys and tips come through the same app. */
 class Companion {

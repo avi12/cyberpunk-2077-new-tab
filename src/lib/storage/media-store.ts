@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /**
  * Uploads live in IndexedDB: a background runs to tens of megabytes, which `storage.local` is not

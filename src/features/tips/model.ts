@@ -1,6 +1,6 @@
 import { MAX_CARDS } from "@/features/companion/bridge";
 import { nonEmptyTextSchema, validRecords } from "@/features/companion/model";
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /** `description` and `prompt` hold the same sentence in every entry, but the card shows one and sends the other. */
 const tipSchema = z.object({

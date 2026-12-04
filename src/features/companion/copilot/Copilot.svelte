@@ -1,14 +1,14 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import iconBot from "@/assets/icons/bot.svg?raw";
-  import CardSection from "./CardSection.svelte";
-  import { COMPANION_NAME } from "./bridge";
-  import CompanionNotice from "./CompanionNotice.svelte";
+  import iconBot from "@/assets/icons/work/bot.svg?raw";
+  import CardSection from "@/features/companion/cards/CardSection.svelte";
+  import { COMPANION_NAME } from "@/features/companion/bridge";
+  import CompanionNotice from "@/features/companion/setup/CompanionNotice.svelte";
   import type { CopilotCard } from "./copilot";
   import { CopilotKind, readCopilot, rememberedCopilot } from "./copilot";
-  import iconExternalLink from "@/assets/icons/external-link.svg?raw";
-  import PromptTargetPicker from "./PromptTargetPicker.svelte";
-  import { IS_COMPANION_REACHABLE } from "./platform";
+  import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
+  import PromptTargetPicker from "@/features/companion/prompt/PromptTargetPicker.svelte";
+  import { IS_COMPANION_REACHABLE } from "@/features/companion/setup/platform";
   import JourneyCard from "@/features/journeys/JourneyCard.svelte";
   import { JOURNEYS_AVAILABILITY, JOURNEYS_SUPPORT_URL, JourneysAvailability } from "@/features/journeys/platform";
   import TipCard from "@/features/tips/TipCard.svelte";

@@ -1,4 +1,4 @@
-import { isHtmlElement } from "@/lib/dom-guards";
+import { isHtmlElement } from "@/lib/validation/dom-guards";
 
 /**
  * The page re-rendered as a PNG through an SVG `foreignObject`, the way `html-to-image` does it.

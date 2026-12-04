@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod";
+import { z } from "@/lib/validation/zod";
 
 /**
  * The last measured row height, so placeholders match from the first frame. In `localStorage` because
