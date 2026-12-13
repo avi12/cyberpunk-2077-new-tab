@@ -90,8 +90,8 @@ export function build() {
     cwd: LAUNCHER_DIRECTORY
   });
   run({
-    file: process.execPath,
-    args: ["scripts/build-app.ts"],
+    file: "pnpm",
+    args: ["exec", "winui", "build"],
     cwd: WINUI_DIRECTORY
   });
 }

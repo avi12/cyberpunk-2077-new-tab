@@ -16,9 +16,10 @@
     "#scripts/*.ts": "./scripts/*.ts"
   },
   "scripts": {
-    "build": "node --disable-warning=ExperimentalWarning scripts/build-app.ts",
-    "start": "pnpm build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
-    "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
+    "build": "winui build",
+    "dev": "winui dev",
+    "start": "winui build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
+    "check": "winui check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
     "lint": "avi12-lint --fix && pnpm check && pnpm fallow",
     "fallow": "fallow audit --base HEAD",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
@@ -30,7 +31,7 @@
     "lint:verify": "avi12-lint && pnpm check && pnpm fallow"
   },
   "dependencies": {
-    "winui-svelte": "^0.0.20",
+    "winui-svelte": "link:../../../winui-svelte",
     "zod": "^4.6.7"
   },
   "devDependencies": {

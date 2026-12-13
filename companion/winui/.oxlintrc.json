@@ -20,5 +20,12 @@
       }
     ]
   },
+  "overrides": [
+    {
+      // The winui CLI imports the default export of an entrypoint and of winui.config.ts.
+      "files": ["entrypoints/**", "winui.config.ts"],
+      "rules": { "no-restricted-exports": "off" }
+    }
+  ],
   "ignorePatterns": ["node_modules/**", "src-tauri/**", "dist/**", "dist-app/**"]
 }
