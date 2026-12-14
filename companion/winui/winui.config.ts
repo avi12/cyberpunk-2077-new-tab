@@ -11,7 +11,6 @@ export default defineConfig({
   },
   build: {
     entries: {
-      main: path.join(PROJECT_ROOT, "src", "main.ts"),
       "picker-worker": path.join(PROJECT_ROOT, "src", "app", "picker-worker.ts")
     },
     outDirectory: "dist-app"

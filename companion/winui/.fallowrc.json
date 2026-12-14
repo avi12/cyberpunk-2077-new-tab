@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
-    "src/main.ts",
+    "entrypoints/background.ts",
     "src/app/picker-worker.ts",
     "scripts/build-app.ts",
     "scripts/package-msix.ts",
