@@ -104,15 +104,15 @@ built launcher run by hand against a sandbox `LOCALAPPDATA` on 2026-11-14
 
 ## Packaging and the checkout
 
-| Id   | C# behaviour                                                                              | State               | Evidence                                                                                                         |
-| ---- | ----------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Id   | C# behaviour                                                                                 | State               | Evidence                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | PK-1 | `bun run journeys` builds, installs and starts from the checkout (`packaging/companion.mjs`) | Covered             | Rewritten to stage `winui/` into `bin/`; `live` run of `node packaging/companion.mjs status`                     |
 | PK-2 | `bun run journeys:package` builds the MSIX (`packaging/build.mjs`)                           | Covered             | Delegates to `winui/scripts/package-msix.ts`; not run to the end here (needs the SDK `makeappx`)                 |
-| PK-3 | One `Application`, two aliases, startup task, capabilities, virtualization exclusions     | Covered             | `unit:package-manifest`                                                                                          |
-| PK-4 | Self-contained .NET and Windows App SDK in the package                                    | Different           | The package holds a pinned `node.exe` and declares the Windows App Runtime as a dependency (`docs/packaging.md`) |
-| PK-5 | The executable is the app                                                                 | Different           | A launcher executable starts Node; same arguments, same exit code                                                |
-| PK-6 | Installer and standalone build                                                            | Different           | The C# had no standalone installer; the port adds a setup exe and a feed (extra)                                 |
-| PK-7 | Runs on a real Store install                                                              | Covered, unverified | The real-machine checklist in `docs/packaging.md` is open; no code is missing                                    |
+| PK-3 | One `Application`, two aliases, startup task, capabilities, virtualization exclusions        | Covered             | `unit:package-manifest`                                                                                          |
+| PK-4 | Self-contained .NET and Windows App SDK in the package                                       | Different           | The package holds a pinned `node.exe` and declares the Windows App Runtime as a dependency (`docs/packaging.md`) |
+| PK-5 | The executable is the app                                                                    | Different           | A launcher executable starts Node; same arguments, same exit code                                                |
+| PK-6 | Installer and standalone build                                                               | Different           | The C# had no standalone installer; the port adds a setup exe and a feed (extra)                                 |
+| PK-7 | Runs on a real Store install                                                                 | Covered, unverified | The real-machine checklist in `docs/packaging.md` is open; no code is missing                                    |
 
 ## Counts
 
