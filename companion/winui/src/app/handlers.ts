@@ -23,6 +23,7 @@ import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
 import { handOver, isHandingOver, registerSteamCopy, removeSteamCopies, stopRunning } from "#src/setup/runtime.ts";
 import { launchPickerWindow } from "#src/window/picker-launch.ts";
 
+import { startActivePings } from "./active-users.ts";
 import { createPickerGuard } from "./picker-guard.ts";
 import { runPicker } from "./picker-session.ts";
 import {
@@ -160,6 +161,7 @@ export function createHandlers({
         writeLog({ message: "started again after an update" });
       }
 
+      startActivePings();
       return runTray({
         options: {
           presence,

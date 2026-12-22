@@ -11,6 +11,12 @@ const APP_FOLDER = "app";
 const STEAM_LAUNCHER_RECORD = "steam-launcher.txt";
 const LAUNCHER_ENV = "CYBER_JOURNEYS_LAUNCHER";
 const PACKAGED_APPS_SEGMENT = String.raw`\WindowsApps`;
+const PUBLISHER_KEY = String.raw`Software\avi12`;
+
+/** The app's own key below `HKCU`, which holds what the app keeps of its own (the install ID); uninstall removes it */
+export function settingsKey(identity: Pick<typeof IDENTITY, "appDataFolder"> = IDENTITY) {
+  return `${PUBLISHER_KEY}\\${identity.appDataFolder}`;
+}
 
 export type FileSystem = Pick<
   typeof nodeFs,
@@ -75,6 +81,7 @@ export function resolveContext(options: SetupOptions = {}) {
     hostDirectory,
     manifestPath: join(hostDirectory, `${identity.hostName}.json`),
     nativeMessagingKey: `Software\\Microsoft\\Edge\\NativeMessagingHosts\\${identity.hostName}`,
+    settingsKey: settingsKey(identity),
     versionsDirectory,
     copyDirectory: join(versionsDirectory, identity.version),
     copyPath: join(versionsDirectory, identity.version, basename(executablePath)),

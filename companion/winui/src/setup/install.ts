@@ -101,12 +101,13 @@ export function tryPerform(options: InstallOptions = {}) {
 }
 
 /**
- * Removes Edge's key and the manifest, and an unpackaged build's login entry (a deliberate difference from the C# app,
+ * Removes Edge's key, the app's own key and the manifest, and an unpackaged build's login entry (a deliberate difference from the C# app,
  * which left it); both already gone is fine
  */
 export function remove(options: SetupOptions = {}) {
   const context = resolveContext(options);
   context.registry.deleteKey(context.nativeMessagingKey);
+  context.registry.deleteKey(context.settingsKey);
 
   if (context.fs.existsSync(context.manifestPath)) {
     context.fs.rmSync(context.manifestPath);
