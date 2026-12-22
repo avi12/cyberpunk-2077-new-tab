@@ -19,7 +19,7 @@ lto = true
 strip = true
 panic = "abort"
 
-# avi12-lint:begin rust-config (generated from rust-config-avi12; edit avi12-rust.local.toml)
+# avi12-lint:begin rust-config (generated from lint-config rust-config; edit avi12-rust.local.toml)
 [lints.rust]
 # warnings-are-errors, no-suppression, naming-case, no-unused, no-dead-code
 unsafe_code = "forbid"
@@ -51,6 +51,7 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 indexing_slicing = "deny"
+# no-unchecked-cast
 as_conversions = "deny"
 cast_possible_truncation = "deny"
 undocumented_unsafe_blocks = "deny"

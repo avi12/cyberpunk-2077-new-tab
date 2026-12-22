@@ -1,0 +1,4 @@
+
+# winui-svelte's crates are taken by rev from its repository, not from crates.io
+[deny.sources]
+allow-git = ["https://github.com/avi12/winui-svelte"]
