@@ -9,13 +9,17 @@ Run; a tag push builds the release and uploads it to a Cloud Storage bucket
 git tag vX.Y.Z  ->  GitHub Actions (windows-latest)
                       build the payload, then createRelease (output in .output/companion-winui/standalone)
                       sign in to Google with a short-lived token, no key file
-                      deploy.ps1: check, upload (zips first, releases.json last), verify
+                      gcloud run deploy --source: the server's code (token, volume and account stay)
+                      deploy.ps1: check, upload (zips and setup exes first, releases.json last), verify
                     -> gs://cyberpunk-2077-new-tab-journeys-updates/<token>/journeys/
                     <- Cloud Run service cyber-journeys-updates (me-west1) mounts the bucket
                        https://<service>.run.app/<token>/journeys/
                          releases.json                  never cached
                          cyber-journeys-<version>.zip   cached for a year, its name has the version
-                         Install-CyberJourneys.ps1
+                         cyber-journeys-<version>.exe   setup pinned to that version, never cached, counted
+                         cyber-journeys-setup.exe       setup of the newest release, never cached, counted
+                         latest                         302 (no-store) to the newest cyber-journeys-<version>.exe
+                         downloads                      {"count":N}, CORS for https://avi12.com
 ```
 
 - The tray asks `releases.json` two minutes after it starts and every six
@@ -26,8 +30,14 @@ git tag vX.Y.Z  ->  GitHub Actions (windows-latest)
   (`infra/gcp/server`): it serves files of the bucket under
   `/<token>/journeys/` only and answers 404 to every other path, with no
   listing and no fallback page; `/health` answers 200
-- The bucket is mounted into the service as a volume, so a release is an
-  upload and needs no redeploy; the service is deployed once, by `setup.ps1`
+- The bucket is mounted into the service as a volume, so a release's files are
+  an upload; the workflow also redeploys the server's code from source before
+  the upload, so new routes are live before the files they serve; `setup.ps1`
+  makes the service once and is the only place the token is set
+- A setup exe download is counted once per completed GET with no Range, or a
+  Range from byte 0; HEAD, resumed ranges and bots are not; the count is one
+  JSON object in its own bucket (`COUNTER_BUCKET`), written with
+  `ifGenerationMatch` and retried, so two instances never lose a download
 - The feed address comes from one repository variable, `UPDATE_SERVICE_URL`:
   the workflow joins it with the token and the app into the base URL that the
   build embeds in `identity.json` as `updateFeedUrl` and that `deploy.ps1`
@@ -39,10 +49,37 @@ git tag vX.Y.Z  ->  GitHub Actions (windows-latest)
 
 ## What a user does once
 
-1. Get `Install-CyberJourneys.ps1` from the feed, or from Avi
-2. Run it in PowerShell: no administrator rights, no certificate
+1. Download `<feed>/latest` (the newest `cyber-journeys-<version>.exe`) or
+   `cyber-journeys-setup.exe`
+2. Run it: no administrator rights, no certificate; it is unsigned, so
+   SmartScreen warns on first run
 
 From then on the app updates itself; Settings, Apps removes it
+
+## The setup exe
+
+`cyber-journeys-setup` (`src-tauri/setup`) is the old install script as a small
+native exe; the work is `winui-svelte-setup` (`winui-svelte/setup`), shared
+with any-stt, and this crate only names the app: no console window, a message
+box while it works, then one that says it is installed or why it failed. It
+reads `releases.json` (no cache), downloads the zip into the install root,
+checks its SHA-256 against the feed, unpacks it into `app-x.y.z.staging`,
+renames that into place, copies the launcher to the root, runs
+`cyber-journeys.exe install` (waiting for it), then starts the tray.
+`--root <folder>` installs elsewhere
+
+What it installs is compiled in, so the exe takes no input:
+
+| Variable at `cargo build`     | Meaning                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `WINUI_SVELTE_SETUP_FEED_URL` | the `releases.json` URL; without it the exe says it has no feed             |
+| `WINUI_SVELTE_SETUP_VERSION`  | unset or empty: the newest release; set: exactly that version, still hashed |
+
+`buildSetupExes` of `winui-svelte/updater` sets both and builds twice, after
+`createRelease` (`scripts/release-standalone.ts`); Cargo rebuilds when either
+changes: `cyber-journeys-<version>.exe` pinned to the version it packs, and
+`cyber-journeys-setup.exe` for the newest. `deploy.ps1` refuses to upload them
+unless each holds this feed's URL. Both are unsigned
 
 ## Cutting a release
 
@@ -80,8 +117,8 @@ The workflow and `deploy.ps1` refuse to publish when any of these fail
 
 - The tag is not `v` plus the `package.json` version, or the run is not from a
   tag
-- The install script does not name this feed's `releases.json` (a build made
-  without a base URL)
+- A setup exe is missing, or does not carry this feed's `releases.json` URL
+  (a build made without a base URL)
 - A release listed has no zip, or the zip's size or SHA-256 differs from the
   feed
 - The live newest version is not lower than this one (`allow_older` to
@@ -148,12 +185,14 @@ Only Avi can confirm these
       and `/<token>/` answer 404 in a browser
 - [ ] A new `releases.json` is live within the verify step's wait (the bucket
       volume may cache a listing for a short while)
-- [ ] `Install-CyberJourneys.ps1` installs on a clean PC without a prompt
+- [ ] `cyber-journeys-setup.exe` installs on a clean PC without a prompt
+      (past SmartScreen) and the tray starts
+- [ ] `latest` downloads the newest exe and `downloads` counts it once
 - [ ] First end-to-end update: install version N, publish N+1, restart the tray
       and wait for the first check: the tray restarts into N+1 and Settings,
       Apps shows N+1
 - [ ] Uninstall from Settings, Apps leaves nothing: no entry, no shortcut, no
       `Run` value, no Edge key, no folder
-- [ ] Token rotation: the new token works, the new script installs, the old
+- [ ] Token rotation: the new token works, a rebuilt setup installs, the old
       link answers 404
 - [ ] Rollback: re-uploading the previous tag with the box ticked works

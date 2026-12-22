@@ -1,12 +1,13 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
-import { createRelease } from "winui-svelte/updater";
+import { buildSetupExes, createRelease } from "winui-svelte/updater";
 
 /**
  * Builds the standalone release: the payload zipped into `cyber-journeys-<version>.zip`, `releases.json` for
- * `winui-svelte/updater`, and the script that installs it for the current user, in `.output/companion-winui/standalone`
+ * `winui-svelte/updater`, and the setup exes that install it for the current user, in `.output/companion-winui/standalone`
  *
  *   node scripts/release-standalone.ts --base-url=<where the folder is hosted> [--skip-build]
  *   node scripts/release-standalone.ts --stage-only [--skip-build]
@@ -15,16 +16,16 @@ import { createRelease } from "winui-svelte/updater";
  * `--stage-only` writes just the payload, with no feed, for the sandbox tests: an app with no feed is never
  * registered as an installed program and never updates itself
  */
-import { LAUNCHER_FILE_NAME, VARIANT } from "#src/core/variants.ts";
+import { VARIANT } from "#src/core/variants.ts";
 
 import { build, companionVersion, OUTPUT_DIRECTORY, stagePayload } from "./payload.ts";
-import { buildInstallScript, INSTALL_SCRIPT_NAME } from "./standalone-files.ts";
 
 const RELEASE_NAME = "cyber-journeys";
 const FEED_FILE = "releases.json";
 const BASE_URL_FLAG = "--base-url=";
 const STAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "stage-standalone");
 const RELEASE_DIRECTORY = join(OUTPUT_DIRECTORY, "standalone");
+const SETUP_CRATE_DIRECTORY = fileURLToPath(new URL("../src-tauri/setup/", import.meta.url));
 
 const IS_STAGE_ONLY = process.argv.includes("--stage-only");
 const BASE_URL =
@@ -66,12 +67,12 @@ const release = await createRelease({
   version,
   outputDirectory: RELEASE_DIRECTORY
 });
-writeFileSync(
-  join(RELEASE_DIRECTORY, INSTALL_SCRIPT_NAME),
-  buildInstallScript({
-    feedUrl: FEED_URL,
-    launcherName: LAUNCHER_FILE_NAME
-  }),
-  "utf8"
-);
+await buildSetupExes({
+  crateDirectory: SETUP_CRATE_DIRECTORY,
+  binaryName: "cyber-journeys-setup",
+  feedUrl: FEED_URL,
+  name: RELEASE_NAME,
+  version,
+  outputDirectory: RELEASE_DIRECTORY
+});
 console.log(`${release.file}: ${release.size} bytes, sha256 ${release.sha256}`);

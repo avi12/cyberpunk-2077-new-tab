@@ -65,7 +65,7 @@ jobs:
         working-directory: winui
         run: pnpm install --frozen-lockfile
 
-      - name: Build the standalone release
+      - name: Build the standalone release, its feed and the setup exes (cyber-journeys-setup.exe, cyber-journeys-<version>.exe)
         working-directory: winui
         run: pnpm package:standalone "--base-url=$env:UPDATE_BASE_URL"
 

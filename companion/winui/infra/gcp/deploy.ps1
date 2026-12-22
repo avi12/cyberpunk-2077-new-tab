@@ -4,19 +4,20 @@
 
 .DESCRIPTION
   Reads the files the release script wrote (releases.json, the zips, the
-  Install-*.ps1 script), refuses to publish when they disagree, uploads them to
+  setup exes cyber-journeys-setup.exe and cyber-journeys-<version>.exe),
+  refuses to publish when they disagree, uploads them to
   gs://<bucket>/<token>/<app>/ and fetches the live releases.json and verifies
   it. The Cloud Run service reads the bucket as a volume, so nothing is
   redeployed
 
   Checks before the upload (any failure stops it):
-    - the install script names this feed's releases.json (catches a build made
-      without a base URL)
+    - both setup exes exist and carry this feed's releases.json URL, compiled
+      in (catches a build made without a base URL)
     - every release listed has its zip, with the size and SHA-256 the feed says
     - the live releases.json, when there is one, has a lower newest version
       (-AllowDowngrade for a re-deploy); the updater never installs a lower one
 
-  The upload order is zips and the install script first, releases.json last, so
+  The upload order is zips and the setup exes first, releases.json last, so
   a reader never sees a feed that names a zip that is not there yet
 
   The token never appears in the output: it is replaced by *** everywhere
@@ -79,7 +80,6 @@ function Copy-ToBucket([string[]] $Files) {
 
 Write-Step "Reading $SourceDirectory"
 $feedFile = Get-Single 'releases.json' 'feed'
-$scriptFile = Get-Single 'Install-*.ps1' 'install script'
 $feed = Get-Content -LiteralPath $feedFile.FullName -Raw | ConvertFrom-Json
 $releases = @($feed.releases)
 if ($releases.Count -eq 0) { Fail 'releases.json lists no release' }
@@ -87,8 +87,15 @@ $newest = $releases | Sort-Object { [version]$_.version } -Descending | Select-O
 $feedUrl = "$BaseUrl/releases.json"
 
 Write-Step 'Checking the files agree'
-if (-not (Get-Content -LiteralPath $scriptFile.FullName -Raw).Contains($feedUrl)) {
-  Fail "$($scriptFile.Name) does not name $feedUrl (built without a base URL?)"
+# The exe holds the feed URL as an ASCII string literal (embedded! of winui-svelte-setup);
+# Latin-1 maps each byte to one character, so the search is a plain Contains
+$setupFiles = @()
+foreach ($setupName in @('cyber-journeys-setup.exe', "cyber-journeys-$($newest.version).exe")) {
+  $setupPath = Join-Path $SourceDirectory $setupName
+  if (-not (Test-Path -LiteralPath $setupPath)) { Fail "$setupName is missing" }
+  $isFeedInSetup = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($setupPath)).Contains($feedUrl)
+  if (-not $isFeedInSetup) { Fail "$setupName does not name $feedUrl (built without a base URL?)" }
+  $setupFiles += $setupPath
 }
 $zips = @()
 foreach ($release in $releases) {
@@ -122,7 +129,7 @@ if ($CheckOnly) {
 }
 
 Write-Step "Uploading to $destination"
-Copy-ToBucket (@($zips | ForEach-Object { $_.FullName }) + @($scriptFile.FullName))
+Copy-ToBucket (@($zips | ForEach-Object { $_.FullName }) + $setupFiles)
 Copy-ToBucket @($feedFile.FullName)
 
 Write-Step 'Verifying the live feed'

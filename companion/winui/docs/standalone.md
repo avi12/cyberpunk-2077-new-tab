@@ -7,7 +7,7 @@ that updates itself: no MSIX, no certificate, no administrator rights
 
 |                             | Store                              | Standalone                                             |
 | --------------------------- | ---------------------------------- | ------------------------------------------------------ |
-| Installed by                | the Microsoft Store                | `Install-CyberJourneys.ps1`, run by the user           |
+| Installed by                | the Microsoft Store                | `cyber-journeys-setup.exe`, run by the user            |
 | Where                       | the package under WindowsApps      | `%LOCALAPPDATA%\Cyber Journeys`                        |
 | Layout                      | one package                        | `app-x.y.z` folders beside a root `cyber-journeys.exe` |
 | Updates                     | the Store                          | the app itself, from the update feed                   |
@@ -69,8 +69,9 @@ build with a feed, `Runtime.requestUpdateCheck()` of
 
 # Install and uninstall
 
-- `Install-CyberJourneys.ps1` downloads `releases.json`, verifies the newest zip,
-  unpacks it into `app-x.y.z`, copies the launcher to the root, then runs
+- The setup exe (`cyber-journeys-setup.exe`, or `cyber-journeys-<version>.exe`
+  for one version) downloads `releases.json`, verifies the zip, unpacks it into
+  `app-x.y.z`, copies the launcher to the root, then runs
   `cyber-journeys.exe install` and `start`; it needs no administrator rights
 - `install` (the word, or the launcher's `--install` switch) connects Edge and,
   for a build with a feed, calls `install` of `winui-svelte/updater`: the Add or
@@ -90,7 +91,8 @@ build with a feed, `Runtime.requestUpdateCheck()` of
 
 - `cyber-journeys-<version>.zip` and `releases.json`, made by `createRelease`
   of `winui-svelte/updater`
-- `Install-CyberJourneys.ps1`, which names `<base-url>/releases.json`
+- `cyber-journeys-<version>.exe` and `cyber-journeys-setup.exe`, the setup
+  exes, each with `<base-url>/releases.json` compiled in
 
 The version is the one in `companion/package.json`; the app reads the feed
 address from `identity.json`, which the build writes into every payload; the
