@@ -59,7 +59,7 @@
 </script>
 
 <section class="category view-item">
-  <header class="category__header">
+  <header class="category__header cyber-glass">
     {#if isEditing}
       <span class="category__grip" aria-hidden="true">{@html iconGrip}</span>
     {/if}
@@ -157,6 +157,8 @@
     gap: 0.5rem;
     align-items: center;
     margin-bottom: 0.5rem;
+    padding-block-start: 0.25rem;
+    padding-inline: 0.5rem;
   }
 
   .category__grip {
