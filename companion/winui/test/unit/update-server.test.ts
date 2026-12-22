@@ -69,7 +69,8 @@ before(async () => {
   server = createUpdateServer({
     rootDirectory: directory,
     token: TOKEN,
-    app: "journeys"
+    app: "journeys",
+    releaseName: "cyber-journeys"
   });
   await new Promise<void>(resolve => {
     server.listen(0, "127.0.0.1", resolve);
