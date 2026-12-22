@@ -11,9 +11,9 @@ of the entitlement.
 ## Building it
 
 ```bash
-pnpm journeys:package             # stage the payload and pack it into an .msix
-pnpm journeys:package --sign      # ...and sign it with a self-signed certificate
-pnpm journeys:package --register  # ...or register the staged files in place, unsigned
+bun run journeys:package             # stage the payload and pack it into an .msix
+bun run journeys:package --sign      # ...and sign it with a self-signed certificate
+bun run journeys:package --register  # ...or register the staged files in place, unsigned
 ```
 
 Everything lands in `.output/companion-winui/`. `companion/packaging/build.mjs` hands the flags to

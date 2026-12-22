@@ -1,6 +1,6 @@
 # The Steam build
 
-`pnpm package:steam --app-id=<id> --depot-id=<id>` stages `.output/companion-winui/steam`; `--stage-only` needs no ids
+`bun run package:steam --app-id=<id> --depot-id=<id>` stages `.output/companion-winui/steam`; `--stage-only` needs no ids
 
 - `content/` is the depot: the shared payload, `variant.json` naming `steam`, `redist/` with the pinned Windows App Runtime installer, and `installscript.vdf`
 - The app runs unpackaged from a copy in `%LOCALAPPDATA%\\Cyber Journeys\\app\\<version>`, so nothing resident holds the library folder open and Steam can update it; it never updates itself

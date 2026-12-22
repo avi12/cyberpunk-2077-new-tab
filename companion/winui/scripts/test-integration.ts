@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-// `pnpm test:integration`: the tray menu and the picker against real ports in a
+// `bun run test:integration`: the tray menu and the picker against real ports in a
 // sandbox (a temp folder and a throwaway HKCU subtree); needs a desktop session
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..");

@@ -136,7 +136,7 @@ export function createTrayMenu(context): MenuItem[];                     // defi
 - Style: Google TypeScript plus the rules in `winui/CLAUDE.md` (full words, `is/has/can/should` booleans, early returns, named conditions, no `any`, no assertions, no em dash, minimal comments, 2+ parameters take one destructured object)
 - Own files only; anything outside the list goes back to the lead as a note
 - A unit test for each behaviour id; fixtures are small hand-made files (a tiny SQLite file built by the test with `node:sqlite`, a fake `Local State`)
-- Agents run only their own tests, `pnpm check`, and `eslint`/`oxlint` on their files; the lead runs the full `pnpm lint`
+- Agents run only their own tests, `bun run check`, and `eslint`/`oxlint` on their files; the lead runs the full `bun run lint`
 
 ## Order
 

@@ -1,4 +1,4 @@
-# The app is built, not committed - `pnpm journeys` produces it and the packaging
+# The app is built, not committed - `bun run journeys` produces it and the packaging
 # script copies it here.
 bin/
 
@@ -10,7 +10,7 @@ bin/
 dist/
 
 # Files a running host still had open when the app was rebuilt over it -
-# moved aside by `pnpm journeys`, and cleared on the next run.
+# moved aside by `bun run journeys`, and cleared on the next run.
 .held/
 
 # What a lint run builds, apart from the dev build.

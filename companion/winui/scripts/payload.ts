@@ -90,8 +90,8 @@ export function build() {
     cwd: LAUNCHER_DIRECTORY
   });
   run({
-    file: "pnpm",
-    args: ["exec", "winui", "build"],
+    file: "bun",
+    args: ["run", "build"],
     cwd: WINUI_DIRECTORY
   });
 }

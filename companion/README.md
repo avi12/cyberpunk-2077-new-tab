@@ -36,7 +36,7 @@ they exchange one JSON object over stdio and neither is linked into the other.
   this app is built or tested against.
 - **Nothing else.** The Store package carries its own pinned Node, and Windows App Runtime comes as a
   declared dependency the Store installs. SQLite is Node's own `node:sqlite`.
-- **Node, pnpm and the Rust toolchain** to build it, which a reader never needs: the launcher is a
+- **Node, Bun and the Rust toolchain** to build it, which a reader never needs: the launcher is a
   small Rust program, the app is TypeScript on [winui-svelte](https://github.com/avi12/winui-svelte).
 
 ## Use
@@ -56,8 +56,8 @@ Installed from the Store none of that is typed. Launching the app is the setup: 
 itself to Edge the first time it starts, says so in a balloon, and says so too if it could not. Every
 login after that Windows starts it again, and it finds itself already connected.
 
-From a clone of the extension repo, `pnpm journeys` builds it, connects it and starts it in one go -
-that is the whole setup. `pnpm journeys:status`, `pnpm journeys:stop` and `pnpm journeys:uninstall`
+From a clone of the extension repo, `bun run journeys` builds it, connects it and starts it in one go -
+that is the whole setup. `bun run journeys:status`, `bun run journeys:stop` and `bun run journeys:uninstall`
 are the rest, and each of them builds first, so what answers is what you last wrote.
 
 `install` writes a host manifest into `%LOCALAPPDATA%\Cyber Journeys\host` and points
@@ -180,4 +180,4 @@ The app is `winui/`, a Node app on winui-svelte; its own contributor rules are i
 | `winui/package/` | The `AppxManifest.xml` the package is built from |
 | `winui/scripts/` | The build, the MSIX, the standalone release and `parity/run.ts` |
 | `winui/docs/` | The packaging notes, the standalone variant, the parity plan, report and matrix |
-| `packaging/` | What the extension checkout calls: `pnpm journeys` and `pnpm journeys:package`, see [PACKAGING.md](PACKAGING.md) |
+| `packaging/` | What the extension checkout calls: `bun run journeys` and `bun run journeys:package`, see [PACKAGING.md](PACKAGING.md) |

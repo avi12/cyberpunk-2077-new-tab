@@ -1,9 +1,9 @@
 /**
  * Builds the companion's MSIX from the app in `winui/`.
  *
- *   pnpm journeys:package             stage the payload and pack it
- *   pnpm journeys:package --sign      ...and sign it with a self-signed certificate
- *   pnpm journeys:package --register  ...or skip packing and register the staged files in place
+ *   bun run journeys:package             stage the payload and pack it
+ *   bun run journeys:package --sign      ...and sign it with a self-signed certificate
+ *   bun run journeys:package --register  ...or skip packing and register the staged files in place
  *
  * Everything is `winui/scripts/package-msix.ts`, which takes the same flags, and the result lands in
  * `.output/companion-winui/`. `--register` is the one to test with: it needs Developer Mode rather

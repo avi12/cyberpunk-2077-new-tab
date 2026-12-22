@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node packaging/companion.mjs status",
     "package": "node packaging/build.mjs",
-    "lint": "pnpm --dir winui lint",
-    "test": "pnpm --dir winui test"
+    "lint": "bun run --cwd winui lint",
+    "test": "bun run --cwd winui test"
   }
 }

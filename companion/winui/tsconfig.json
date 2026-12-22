@@ -25,5 +25,13 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["entrypoints/**/*.ts", "winui.config.ts", "src/**/*.ts", "src/**/*.svelte", "test/**/*.ts", "scripts/**/*.ts", "infra/**/*.ts"]
+  "include": [
+    "entrypoints/**/*.ts",
+    "winui.config.ts",
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "test/**/*.ts",
+    "scripts/**/*.ts",
+    "infra/**/*.ts"
+  ]
 }

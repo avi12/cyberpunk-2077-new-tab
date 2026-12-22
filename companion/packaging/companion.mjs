@@ -1,10 +1,10 @@
 /**
  * The one way to run the companion out of this checkout.
  *
- *   pnpm journeys            build it, connect it to Edge, and start it
- *   pnpm journeys:status     what it says about itself
- *   pnpm journeys:stop       switch it off without disconnecting it
- *   pnpm journeys:uninstall  disconnect it from Edge
+ *   bun run journeys            build it, connect it to Edge, and start it
+ *   bun run journeys:status     what it says about itself
+ *   bun run journeys:stop       switch it off without disconnecting it
+ *   bun run journeys:uninstall  disconnect it from Edge
  *
  * Every one of those builds first, because a command that runs the app you last built is a command
  * that lies to you after an edit. The build is incremental - the launcher is a cargo build and the

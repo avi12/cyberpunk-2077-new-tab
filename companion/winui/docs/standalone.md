@@ -86,7 +86,7 @@ build with a feed, `Runtime.requestUpdateCheck()` of
 
 # Building
 
-`pnpm package:standalone --base-url=<where the folder is hosted>` writes to
+`bun run package:standalone --base-url=<where the folder is hosted>` writes to
 `.output/companion-winui/standalone`
 
 - `cyber-journeys-<version>.zip` and `releases.json`, made by `createRelease`

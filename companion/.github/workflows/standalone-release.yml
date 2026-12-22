@@ -46,15 +46,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          package_json_file: winui/package.json
+          bun-version-file: winui/package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: winui/pnpm-lock.yaml
 
       - name: The tag matches the package version
         run: |
@@ -63,11 +61,11 @@ jobs:
 
       - name: Install
         working-directory: winui
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build the standalone release, its feed and the setup exes (cyber-journeys-setup.exe, cyber-journeys-<version>.exe)
         working-directory: winui
-        run: pnpm package:standalone "--base-url=$env:UPDATE_BASE_URL"
+        run: bun run package:standalone "--base-url=$env:UPDATE_BASE_URL"
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:

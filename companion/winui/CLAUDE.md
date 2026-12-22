@@ -4,7 +4,7 @@ The Edge companion of the Cyberpunk 2077 new tab as a Node app: tray, native mes
 
 # Stack
 
-- pnpm only; Node 24 and later, ESM, TypeScript with `erasableSyntaxOnly` (no `enum`, use `as const` objects), Svelte 5 runes for the picker
+- Bun only (`bun install`, `bun run`, `bun.lock`); Node 24 and later, ESM, TypeScript with `erasableSyntaxOnly` (no `enum`, use `as const` objects), Svelte 5 runes for the picker
 - winui-svelte (npm) for the tray, the standalone popup menu and the window; zod for loose data; `node:sqlite` for Edge's database
 - Windows only
 
@@ -23,7 +23,7 @@ The Edge companion of the Cyberpunk 2077 new tab as a Node app: tray, native mes
 
 # Checks
 
-`pnpm check`, `pnpm lint`, `pnpm test`; the pre-commit hook runs the fixers; never skip it
+`bun run check`, `bun run lint`, `bun run test`; the pre-commit hook runs the fixers; never skip it
 
 # Safety
 

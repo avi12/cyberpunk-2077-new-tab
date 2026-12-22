@@ -20,7 +20,7 @@
     "dev": "winui dev",
     "start": "winui build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
     "check": "winui check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "avi12-lint --fix && pnpm check && pnpm fallow",
+    "lint": "avi12-lint --fix && bun run check && bun run fallow",
     "fallow": "fallow audit --base HEAD",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
     "package:standalone": "node --disable-warning=ExperimentalWarning scripts/release-standalone.ts",
@@ -28,42 +28,42 @@
     "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
     "hooks:install": "simple-git-hooks",
     "lint:staged": "lint-staged",
-    "lint:verify": "avi12-lint && pnpm check && pnpm fallow"
+    "lint:verify": "avi12-lint && bun run check && bun run fallow"
   },
   "dependencies": {
-    "winui-svelte": "link:../../../winui-svelte",
+    "winui-svelte": "link:winui-svelte",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "avi12-lint": "github:avi12/lint-config#v0.4.14&path:/packages/avi12-lint",
     "eslint": "^10.12.0",
-    "eslint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/eslint-config",
     "eslint-plugin-svelte": "^3.23.1",
-    "fallow": "2.103.0",
-    "fallow-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/fallow-config",
+    "fallow": "^3.33.1",
+    "globals": "^17.13.0",
+    "lint-config": "github:avi12/lint-config#v0.13.1",
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.78.0",
-    "oxfmt-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxfmt-config",
     "oxlint": "1.90.0",
-    "oxlint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-config",
-    "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-plugin-naming",
     "postcss": "^8.5.31",
     "postcss-html": "^1.8.1",
     "simple-git-hooks": "^2.14.0",
     "stylelint": "^17.16.0",
-    "stylelint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/stylelint-config",
+    "stylelint-config-ccb": "^3.32.0",
     "svelte": "5.56.7",
     "svelte-check": "^4.7.7",
     "svelte-eslint-parser": "^1.10.0",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
     "vite": "8.3.4"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+    "pre-commit": "bunx lint-staged"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.13.1"
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [
+    "esbuild"
+  ]
 }
