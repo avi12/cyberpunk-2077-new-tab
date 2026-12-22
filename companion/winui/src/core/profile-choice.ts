@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { isChoosable } from "./edge-profile.ts";
 import type { EdgeProfile } from "./edge-profile.ts";
+import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 
@@ -13,10 +14,6 @@ function choiceFile(directory: string) {
   return path.join(directory, PROFILE_CHOICE_FILE_NAME);
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /** The chosen profile directory, or "" for none or on any failure */
 export function readProfileChoice(directory = appDataDirectory()) {
   try {
@@ -25,7 +22,7 @@ export function readProfileChoice(directory = appDataDirectory()) {
     return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
   } catch (error) {
     writeLog({
-      message: `profile choice: could not be read - ${errorMessage(error)}`,
+      message: `profile choice: could not be read - ${describeError(error)}`,
       directory
     });
 
@@ -49,7 +46,7 @@ export function writeProfileChoice({
     });
   } catch (error) {
     writeLog({
-      message: `profile choice: could not be written - ${errorMessage(error)}`,
+      message: `profile choice: could not be written - ${describeError(error)}`,
       directory
     });
   }
@@ -67,7 +64,7 @@ export function clearProfileChoice(directory = appDataDirectory()) {
     }
   } catch (error) {
     writeLog({
-      message: `profile choice: could not be cleared - ${errorMessage(error)}`,
+      message: `profile choice: could not be cleared - ${describeError(error)}`,
       directory
     });
   }

@@ -18,16 +18,16 @@ const overrideSchema = z.object({
   updateFeedUrl: z.string().optional()
 });
 
-const packageSchema = z.object({
+export const packageSchema = z.object({
   name: z.string(),
   version: z.string()
 });
 
 const variantSchema = z.object({ variant: z.enum(VARIANT) });
 
-const storeIdentitySchema = z.object({ displayName: z.string() });
+export const storeIdentitySchema = z.object({ displayName: z.string() });
 
-const extensionIdentitySchema = z.object({ extensionId: z.string() });
+export const extensionIdentitySchema = z.object({ extensionId: z.string() });
 
 export type IdentityOverride = z.infer<typeof overrideSchema>;
 

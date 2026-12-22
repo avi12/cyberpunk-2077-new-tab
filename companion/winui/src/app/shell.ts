@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import type { SpawnOptions } from "node:child_process";
 import { basename } from "node:path";
 
+import { describeError } from "#src/core/errors.ts";
+
 const EXPLORER = "explorer.exe";
 const NODE_EXECUTABLE = "node.exe";
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning", "--enable-source-maps"];
@@ -69,7 +71,7 @@ export function createShell({
       child.once("error", error => log(`could not start ${described} - ${error.message}`));
       child.unref();
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = describeError(error);
       log(`could not start ${described} - ${message}`);
     }
   }

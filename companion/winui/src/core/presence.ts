@@ -1,6 +1,7 @@
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { isPermissionDenied } from "./errors.ts";
 import { IDENTITY } from "./identity.ts";
 
 export const PIPE_PREFIX = "\\\\.\\pipe\\";
@@ -76,7 +77,7 @@ function isProcessAlive(processId: number) {
 
     return true;
   } catch (error) {
-    return error instanceof Error && "code" in error && error.code === "EPERM";
+    return isPermissionDenied(error);
   }
 }
 

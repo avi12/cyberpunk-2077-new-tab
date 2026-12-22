@@ -1,3 +1,5 @@
+import { describeError } from "#src/core/errors.ts";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { hostEntryIn, writeHostManifest } from "./host-manifest.ts";
@@ -93,7 +95,7 @@ export function tryPerform(options: InstallOptions = {}) {
   } catch (error) {
     return {
       ok: false as const,
-      detail: error instanceof Error ? error.message : String(error)
+      detail: describeError(error)
     };
   }
 }

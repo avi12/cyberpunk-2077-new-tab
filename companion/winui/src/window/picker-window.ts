@@ -1,6 +1,7 @@
 import type { ComponentProps } from "svelte";
 import { runOnUiThread } from "winui-svelte/thread";
 
+import { describeError } from "#src/core/errors.ts";
 import type { PickerPorts } from "#src/ui/picker-ports.ts";
 import type ProfileWindow from "#src/ui/ProfileWindow.svelte";
 
@@ -30,7 +31,7 @@ export async function runPickerWindow({
         });
       },
       onerror({ error }) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = describeError(error);
         ports.log.write(`picker: ${message}`);
       }
     });

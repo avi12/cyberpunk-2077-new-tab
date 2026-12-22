@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { resolveJourneysProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
+import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
@@ -36,10 +37,6 @@ interface NewestRow {
   data: string;
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function textOf(value: unknown) {
   if (isText(value)) {
     return value;
@@ -55,7 +52,7 @@ function queryNewest({ databasePath, isReadOnly }: { databasePath: string; isRea
   } catch (error) {
     return {
       isOk: false as const,
-      error: `could not open ${databasePath} - ${errorMessage(error)}`
+      error: `could not open ${databasePath} - ${describeError(error)}`
     };
   }
 
@@ -83,7 +80,7 @@ function queryNewest({ databasePath, isReadOnly }: { databasePath: string; isRea
   } catch (error) {
     return {
       isOk: false as const,
-      error: errorMessage(error)
+      error: describeError(error)
     };
   } finally {
     database.close();
@@ -127,7 +124,7 @@ function interpret(row: NewestRow | undefined) {
   } catch (error) {
     return {
       snapshot: undefined,
-      error: errorMessage(error)
+      error: describeError(error)
     };
   }
 }
@@ -169,7 +166,7 @@ function readCopy({ databasePath, directory }: { databasePath: string; directory
   } catch (error) {
     return {
       snapshot: undefined,
-      error: errorMessage(error)
+      error: describeError(error)
     };
   }
 }

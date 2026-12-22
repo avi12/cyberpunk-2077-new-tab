@@ -1,3 +1,5 @@
+import { describeError } from "#src/core/errors.ts";
+
 import { commandFrom, expectedCommands, isCommand } from "./command.ts";
 import type { Command } from "./command.ts";
 
@@ -41,7 +43,7 @@ export async function dispatch({
     report.finish(appName);
     return code;
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = describeError(error);
     log(`${command} failed - ${message}`);
     report.failure({
       title: appName,

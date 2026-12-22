@@ -1,6 +1,8 @@
 import { watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 
+import { describeError } from "./errors.ts";
+
 export interface DirectoryWatch {
   close(): void;
 }
@@ -33,7 +35,7 @@ export function watchDirectory({
       }
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = describeError(error);
     onProblem(`${directory} could not be watched - ${message}`);
 
     return undefined;

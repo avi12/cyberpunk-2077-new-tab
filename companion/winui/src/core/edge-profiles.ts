@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 import { journeysDatabasePath, localStatePath, profileDirectoriesWith, userDataDirectory } from "./edge-paths.ts";
+import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { isTrueMember, objectMember, readRootObject, textMember } from "./raw-json.ts";
@@ -58,7 +59,7 @@ function readNames({ userData, directory }: { userData: string; directory: strin
       }
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = describeError(error);
     writeLog({
       message: `profiles: names could not be read - ${message}`,
       directory

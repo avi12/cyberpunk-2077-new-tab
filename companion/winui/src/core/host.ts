@@ -3,6 +3,7 @@ import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
 
 import type { ProfileLocation } from "./edge-paths.ts";
+import { describeError } from "./errors.ts";
 import { appDataDirectory, IDENTITY } from "./identity.ts";
 import { readJourneys } from "./journeys.ts";
 import { writeLog } from "./log.ts";
@@ -61,7 +62,7 @@ function readOrRefuse({ kind, profile, location }: { kind: string; profile: stri
           location
         });
   } catch (error) {
-    return Answer.refusal(error instanceof Error ? error.message : String(error));
+    return Answer.refusal(describeError(error));
   }
 }
 

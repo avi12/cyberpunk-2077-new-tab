@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 
 import { resolveTipsProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
+import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
@@ -61,7 +62,7 @@ export function readTips({ profile, location = {} }: { profile: string; location
         })
       });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = describeError(error);
     writeLog({
       message: `tips: could not be read - ${message}`,
       directory: location.appDataDirectory ?? appDataDirectory()

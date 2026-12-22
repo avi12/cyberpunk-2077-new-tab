@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { isPermissionDenied } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 
 const SCRATCH_FOLDER = "snapshot";
@@ -16,7 +17,7 @@ function isAlive(processId: number) {
 
     return true;
   } catch (error) {
-    const isDenied = error instanceof Error && "code" in error && error.code === "EPERM";
+    const isDenied = isPermissionDenied(error);
 
     return isDenied;
   }

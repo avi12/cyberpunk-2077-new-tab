@@ -10,7 +10,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { localAppData } from "#src/core/identity.ts";
+import { extensionIdentitySchema, localAppData, packageSchema, storeIdentitySchema } from "#src/core/identity.ts";
 import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
 import type { Variant } from "#src/core/variants.ts";
 
@@ -114,18 +114,18 @@ function readCompanionJson(relativePath: string) {
 
 /** The version of the app, which is the one the release and the identity share */
 export function companionVersion() {
-  return readCompanionJson("package.json").version;
+  return packageSchema.parse(readCompanionJson("package.json")).version;
 }
 
 /** What the app reads from the repository when run from source, written down: a package has no repository around it */
 function payloadIdentity(updateFeedUrl: string) {
-  const app = readCompanionJson("package.json");
+  const app = packageSchema.parse(readCompanionJson("package.json"));
   return {
     updateFeedUrl,
     appName: app.name,
     version: app.version,
-    displayName: readCompanionJson("packaging/store-identity.json").displayName,
-    extensionId: readCompanionJson("../extension-identity.json").extensionId
+    displayName: storeIdentitySchema.parse(readCompanionJson("packaging/store-identity.json")).displayName,
+    extensionId: extensionIdentitySchema.parse(readCompanionJson("../extension-identity.json")).extensionId
   };
 }
 

@@ -1,6 +1,8 @@
 import { balloons, createStandaloneTray, MenuColorScheme, menuIcons } from "winui-svelte/tray/standalone";
 import type { MenuItem } from "winui-svelte/tray/standalone";
 
+import { describeError } from "#src/core/errors.ts";
+
 import type {
   Balloon,
   InstallPort,
@@ -193,7 +195,7 @@ export async function startTray(options: TrayOptions) {
       isStartingWithWindows = startup.set(!isStartingWithWindows);
       log.write(`start with Windows is ${isStartingWithWindows ? "on" : "off"}`);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = describeError(error);
       log.write(`could not change start with Windows - ${message}`);
       notify({
         title: "Could not change that",
@@ -205,7 +207,7 @@ export async function startTray(options: TrayOptions) {
   function checkForUpdate() {
     if (runtime.canUpdateItself) {
       void runtime.requestUpdateCheck().catch((error: unknown) => {
-        log.write(`update check failed - ${error instanceof Error ? error.message : String(error)}`);
+        log.write(`update check failed - ${describeError(error)}`);
       });
       return;
     }
