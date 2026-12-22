@@ -3,14 +3,17 @@
   One-time Google Cloud setup for the standalone update feed
 
 .DESCRIPTION
-  Per run: one Cloud Storage bucket that holds the feed, one Cloud Run service
-  (a tiny static server, infra/gcp/server) that serves the bucket under the
-  unlisted token path, a runtime service account that may read the bucket, a
-  publisher service account that may write it, and one Workload Identity pool
-  and provider that trusts only tag pushes of ONE GitHub repository
+  Per run: one Cloud Storage bucket that holds the feed, one small bucket that
+  holds the setup exe download count, one Cloud Run service (a tiny static
+  server, infra/gcp/server) that serves the bucket under the unlisted token
+  path, a runtime service account that may read the feed bucket and write only
+  the counter bucket, a publisher service account that may write the feed and
+  redeploy the server's code, and one Workload Identity pool and provider that
+  trusts only tag pushes of ONE GitHub repository
 
-  A release is an upload to the bucket (deploy.ps1): the service reads the
-  bucket as a mounted volume, so a release needs no redeploy. Cloud Run serves
+  A release is an upload to the bucket (deploy.ps1) plus a redeploy of the
+  server's code from source: the service reads the bucket as a mounted volume,
+  and the token, volume and account are kept across deploys. Cloud Run serves
   from one region (-Region) with no CDN in front; every download comes from
   there
 
@@ -42,6 +45,7 @@ param(
   [string] $Region = 'me-west1',
   [string] $Service = 'cyber-journeys-updates',
   [string] $Bucket = 'cyberpunk-2077-new-tab-journeys-updates',
+  [string] $CounterBucket = 'cyberpunk-2077-new-tab-journeys-counters',
   [string] $GithubOwner = 'avi12',
   [string] $Repository = 'cyberpunk-journeys',
   [ValidatePattern('^([0-9a-f]{32})?$')] [string] $Token = ''
@@ -142,7 +146,18 @@ if ($bucketExists) {
   )
 }
 
-Write-Step 'Runtime service account (reads the bucket)'
+Write-Step "Counter bucket gs://$CounterBucket"
+$counterBucketExists = Test-Exists gcloud @('storage', 'buckets', 'describe', "gs://$CounterBucket", '--project', $ProjectId)
+if ($counterBucketExists) {
+  Write-Host "exists: gs://$CounterBucket"
+} else {
+  Invoke-Change gcloud @(
+    'storage', 'buckets', 'create', "gs://$CounterBucket", '--project', $ProjectId, '--location', $Region,
+    '--uniform-bucket-level-access', '--public-access-prevention'
+  )
+}
+
+Write-Step 'Runtime service account (reads the feed bucket, writes only the counter bucket)'
 $runtimeAccount = "$runtimeName@$ProjectId.iam.gserviceaccount.com"
 $runtimeExists = Test-Exists gcloud @('iam', 'service-accounts', 'describe', $runtimeAccount, '--project', $ProjectId)
 if ($runtimeExists) {
@@ -157,10 +172,15 @@ Invoke-Change gcloud @(
   'storage', 'buckets', 'add-iam-policy-binding', "gs://$Bucket",
   '--member', "serviceAccount:$runtimeAccount", '--role', 'roles/storage.objectViewer'
 )
+# objectUser reads and overwrites objects but cannot change their IAM; it is
+# granted on the counter bucket only, so the release files stay read-only
+Invoke-Change gcloud @(
+  'storage', 'buckets', 'add-iam-policy-binding', "gs://$CounterBucket",
+  '--member', "serviceAccount:$runtimeAccount", '--role', 'roles/storage.objectUser'
+)
 
-# The role is on the bucket, not the project: the account cannot touch the
-# extension's other buckets. The workflow only uploads, so it holds no Cloud
-# Run role
+# The storage role is on the bucket, not the project: the account cannot touch
+# the extension's other buckets
 Write-Step 'Publisher service account (writes the bucket)'
 $publisherAccount = "$publisherName@$ProjectId.iam.gserviceaccount.com"
 $publisherExists = Test-Exists gcloud @('iam', 'service-accounts', 'describe', $publisherAccount, '--project', $ProjectId)
@@ -175,6 +195,21 @@ if ($publisherExists) {
 Invoke-Change gcloud @(
   'storage', 'buckets', 'add-iam-policy-binding', "gs://$Bucket",
   '--member', "serviceAccount:$publisherAccount", '--role', 'roles/storage.objectAdmin'
+)
+
+# The release workflow also redeploys the server's code from source, so it may
+# build and deploy Cloud Run services and run them as the runtime account only
+Write-Step 'Let the publisher redeploy the server'
+foreach ($role in 'roles/run.sourceDeveloper', 'roles/serviceusage.serviceUsageConsumer') {
+  Invoke-Change gcloud @(
+    'projects', 'add-iam-policy-binding', $ProjectId,
+    '--member', "serviceAccount:$publisherAccount", '--role', $role, '--condition', 'None', '--quiet'
+  )
+}
+Invoke-Change gcloud @(
+  'iam', 'service-accounts', 'add-iam-policy-binding', $runtimeAccount, '--project', $ProjectId,
+  '--member', "serviceAccount:$publisherAccount", '--role', 'roles/iam.serviceAccountUser',
+  '--condition', 'None', '--quiet'
 )
 
 Write-Step 'Workload Identity pool and GitHub provider'
@@ -235,12 +270,17 @@ if ($Token) {
     'run', 'deploy', $Service, '--source', (Join-Path $PSScriptRoot 'server'),
     '--project', $ProjectId, '--region', $Region, '--service-account', $runtimeAccount,
     '--allow-unauthenticated', '--min-instances', '0', '--max-instances', '2',
-    '--execution-environment', 'gen2', '--set-env-vars', "UPDATE_TOKEN=$Token",
+    '--execution-environment', 'gen2', '--set-env-vars', "UPDATE_TOKEN=$Token,COUNTER_BUCKET=$CounterBucket",
     '--add-volume', "name=$volumeName,type=cloud-storage,bucket=$Bucket,readonly=true,mount-options=implicit-dirs",
     '--add-volume-mount', "volume=$volumeName,mount-path=$volumePath", '--quiet'
   )
 } else {
-  Write-Host "exists: $Service (left as it is)"
+  Write-Host "exists: $Service (token and code left as they are)"
+  # Setting a variable to the value it already has changes nothing
+  Invoke-Change gcloud @(
+    'run', 'services', 'update', $Service, '--project', $ProjectId, '--region', $Region,
+    '--update-env-vars', "COUNTER_BUCKET=$CounterBucket", '--quiet'
+  )
 }
 
 $serviceUrlArguments = @('run', 'services', 'describe', $Service, '--project', $ProjectId, '--region', $Region, '--format', 'value(status.url)')

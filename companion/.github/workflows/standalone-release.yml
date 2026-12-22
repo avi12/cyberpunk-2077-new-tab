@@ -75,6 +75,16 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
+      # The update server ships with the release: its routes (latest, the counted
+      # setup downloads) must be live before the files they serve are. Only the
+      # code changes; the token, volume and service account stay
+      - name: Deploy the update server
+        run: |
+          gcloud run deploy cyber-journeys-updates --source winui/infra/gcp/server `
+            --project $env:GCP_PROJECT --region me-west1 --quiet
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+
       - name: Check, upload and verify the feed
         env:
           ALLOW_OLDER: ${{ inputs.allow_older }}
