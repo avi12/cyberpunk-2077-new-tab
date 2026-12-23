@@ -5,7 +5,7 @@
     "": {
       "name": "cyber-journeys-winui",
       "dependencies": {
-        "winui-svelte": "0.2.1",
+        "winui-svelte": "0.2.2",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -853,7 +853,7 @@
 
     "which": ["which@2.0.2", "", { "dependencies": { "isexe": "^2.0.0" }, "bin": { "node-which": "./bin/node-which" } }, "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA=="],
 
-    "winui-svelte": ["winui-svelte@0.2.1", "", { "dependencies": { "@microsoft/dynwinrt": "0.1.0-preview.24", "zod": "^4.6.7" }, "peerDependencies": { "@microsoft/winappcli": "0.8.0", "node-api-dotnet": "0.9.47", "stylelint": ">=16", "svelte": "5.51.1 - 5.58.1", "vite": "^8.4.2" }, "optionalPeers": ["@microsoft/winappcli", "node-api-dotnet", "stylelint"], "os": "win32", "cpu": [ "x64", "arm64", ], "bin": { "winui": "dist/cli/bin.js" } }, "sha512-Pmcl6VVek38p58Z7DQEQhtEZvPDiKTb1DS9G6k8UD7tdPU1LVY5Lm6UkqHZZ/7rYxFpqp+Rakt2I9/nnAgfX5A=="],
+    "winui-svelte": ["winui-svelte@0.2.2", "", { "dependencies": { "@microsoft/dynwinrt": "0.1.0-preview.24", "zod": "^4.6.7" }, "peerDependencies": { "@microsoft/winappcli": "0.8.0", "node-api-dotnet": "0.9.47", "stylelint": ">=16", "svelte": "5.51.1 - 5.58.1", "vite": "^8.4.2" }, "optionalPeers": ["@microsoft/winappcli", "node-api-dotnet", "stylelint"], "os": "win32", "cpu": [ "x64", "arm64", ], "bin": { "winui": "dist/cli/bin.js" } }, "sha512-3T+1XtdrT3/OXWrB8YGHYTPdcEXd8EJX92sHqZchZ113CeZZgZhc00VHpKuOUn66H+1MF2/3qDqkbBFe13P5Jg=="],
 
     "word-wrap": ["word-wrap@1.2.5", "", {}, "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA=="],
 
