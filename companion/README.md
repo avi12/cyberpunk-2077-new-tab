@@ -28,6 +28,10 @@ say to each other - the host's name, the requests and the shape of the answers. 
 nothing, has no enums and touches no browser or Node API, so the same files run on both sides, and the
 app imports them only through `winui/src/core/shared.ts`.
 
+The two still ship apart: the app has its own version (`package.json` here), its own dependencies and its
+own `companion-v*` release tags, and either can be updated without the other. That is why the messages
+only ever gain names, which `winui/test/unit/protocol-compatibility.test.ts` holds them to.
+
 ## Requirements
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one

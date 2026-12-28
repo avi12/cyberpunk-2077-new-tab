@@ -228,6 +228,15 @@ Both start at `0.0.1` and neither has shipped yet. Two versions, not one: the ex
 in `package.json` and the companion in `companion/package.json`, each the only place its own build
 reads, and each ships on its own.
 
+**They update independently, so either may meet an older copy of the other.** A release of one never
+needs a release of the other:
+
+- `src/shared/companion-protocol.ts` only grows: never rename or remove a name, or change what one means.
+  `companion/winui/test/unit/protocol-compatibility.test.ts` fails when a shipped name goes, so run
+  `bun run --cwd companion/winui test` after an edit there
+- A side that uses something new keeps working without it: an older app refuses an unknown request, and
+  an older extension ignores a field or a message it does not know
+
 **Never bump a version as part of ordinary work.** A version is only raised when that thing is
 actually deployed, and only then - a fix, a feature and a refactor all leave it exactly where it is.
 

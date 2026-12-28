@@ -1,6 +1,8 @@
 /**
  * What the extension and the companion app say to each other over native messaging. The app compiles
  * this same file, so it stays free of imports, enums and browser or Node APIs.
+ *
+ * The two update independently, so this only grows: an installed copy still uses every name here.
  */
 
 /** The name Edge finds the app's native messaging host by */
