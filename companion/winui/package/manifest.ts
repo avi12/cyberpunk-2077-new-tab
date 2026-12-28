@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { z } from "zod";
 
+import { loadIdentity } from "#src/core/identity.ts";
 import { COMPANION_HOST_NAME } from "#src/core/shared.ts";
 import { STORE_PACKAGE } from "#src/core/variants.ts";
 
@@ -16,16 +17,12 @@ const XML_ESCAPES = new Map([
   ['"', "&quot;"]
 ]);
 
-const packageSchema = z.object({
-  version: z.string(),
-  description: z.string()
-});
+const packageSchema = z.object({ description: z.string() });
 
-const identitySchema = z.object({
+const publisherSchema = z.object({
   name: z.string(),
   publisher: z.string(),
-  publisherDisplayName: z.string(),
-  displayName: z.string()
+  publisherDisplayName: z.string()
 });
 
 export type ManifestValues = ReturnType<typeof readManifestValues>;
@@ -35,17 +32,18 @@ function escapeXml(text: string) {
 }
 
 /** A JSON file of the companion, by its path from `companion/` */
-export function readCompanionJson(relativePath: string) {
+function readCompanionJson(relativePath: string) {
   return JSON.parse(readFileSync(new URL(relativePath, COMPANION_ROOT), "utf8"));
 }
 
 /** The values the manifest is built from, read from the files that own them */
 export function readManifestValues() {
-  const { version, description } = packageSchema.parse(readCompanionJson("package.json"));
-  const identity = identitySchema.parse(readCompanionJson("packaging/store-identity.json"));
+  const { version, displayName } = loadIdentity();
+  const { description } = packageSchema.parse(readCompanionJson("package.json"));
+  const publisher = publisherSchema.parse(readCompanionJson("packaging/store-identity.json"));
   return {
-    ...identity,
-    name: STORE_PACKAGE.PACKAGE_NAME,
+    ...publisher,
+    displayName,
     trayAlias: STORE_PACKAGE.TRAY_ALIAS,
     hostAlias: STORE_PACKAGE.HOST_ALIAS,
     hostName: COMPANION_HOST_NAME,

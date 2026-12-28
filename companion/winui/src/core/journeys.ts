@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { resolveJourneysProfile } from "./edge-paths.ts";
-import type { ProfileLocation } from "./edge-paths.ts";
+import type { ProfileRequest } from "./edge-paths.ts";
 import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
@@ -27,11 +27,6 @@ const MAXIMUM_UNIX_MILLISECONDS = 253_402_300_799_999n;
 const DATABASE_FILE_SUFFIXES = ["", "-wal", "-shm"];
 
 const NEWEST_SNAPSHOT_QUERY = "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
-
-interface NewestRow {
-  timeStamp: bigint;
-  data: string;
-}
 
 function textOf(value: unknown) {
   if (typeof value === "string") {
@@ -81,7 +76,7 @@ function isoTime(milliseconds: bigint) {
   return new Date(Number(milliseconds)).toISOString();
 }
 
-function interpret(row: NewestRow | undefined) {
+function interpret(row: ReturnType<typeof queryNewest>) {
   if (!row) {
     return {
       journeys: "[]",
@@ -146,12 +141,9 @@ function queryLiveOrCopy({ databasePath, directory }: { databasePath: string; di
 }
 
 /** Always answers; a refusal is a result, not an exception */
-export function readJourneys({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  const directory = location.appDataDirectory ?? appDataDirectory();
-  const candidate = resolveJourneysProfile({
-    profile,
-    location
-  });
+export function readJourneys(request: ProfileRequest) {
+  const directory = request.location?.appDataDirectory ?? appDataDirectory();
+  const candidate = resolveJourneysProfile(request);
   if (!candidate) {
     return Answer.nothingToRead("No Edge profile on this machine has generated any journeys yet");
   }
@@ -193,11 +185,8 @@ export function readJourneys({ profile, location = {} }: { profile: string; loca
  * The raw time_stamp of the newest snapshot and nothing else, from the live file only; 0n for every
  * way of not being able to tell. The watch compares it to learn whether Edge wrote a journey
  */
-export function newestSnapshotTime({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  const candidate = resolveJourneysProfile({
-    profile,
-    location
-  });
+export function newestSnapshotTime(request: ProfileRequest) {
+  const candidate = resolveJourneysProfile(request);
   if (!candidate) {
     return NO_SNAPSHOT_TIME;
   }

@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { appDataDirectory } from "./identity.ts";
@@ -22,7 +22,6 @@ function rotateWhenFull(file: string) {
   const { size = 0 } = statSync(file, { throwIfNoEntry: false }) ?? {};
   const isFull = size >= MAXIMUM_LOG_BYTES;
   if (isFull) {
-    rmSync(`${file}.1`, { force: true });
     renameSync(file, `${file}.1`);
   }
 }

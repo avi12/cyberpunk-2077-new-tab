@@ -19,7 +19,7 @@ import { VARIANT } from "#src/core/variants.ts";
 
 import {
   build,
-  companionVersion,
+  COMPANION_VERSION,
   downloadPinned,
   localCacheDirectory,
   OUTPUT_DIRECTORY,
@@ -110,7 +110,7 @@ writeFileSync(
   join(CONTENT_DIRECTORY, INSTALL_SCRIPT_FILE_NAME),
   installScript({
     appId,
-    version: companionVersion()
+    version: COMPANION_VERSION
   }),
   "utf8"
 );
@@ -120,7 +120,7 @@ writeFileSync(
   appBuildScript({
     appId,
     depotId,
-    description: `Cyber Journeys ${companionVersion()}`
+    description: `Cyber Journeys ${COMPANION_VERSION}`
   }),
   "utf8"
 );

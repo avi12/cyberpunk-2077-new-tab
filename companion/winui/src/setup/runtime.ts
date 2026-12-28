@@ -4,6 +4,7 @@ import { basename, dirname } from "node:path";
 import { COMMAND } from "#src/cli/command.ts";
 import { readPayloadIdentity } from "#src/core/identity.ts";
 import { writeLog } from "#src/core/log.ts";
+import type { PresenceClient } from "#src/core/presence.ts";
 import { APP_DIRECTORY_ENV, REDIST_FOLDER } from "#src/core/variants.ts";
 
 import { resolveContext } from "./context.ts";
@@ -15,11 +16,7 @@ import { isStartWithWindowsEnabled, setStartWithWindows } from "./startup.ts";
 
 const COMPLETE_MARKER = ".complete";
 
-export interface RuntimePresence {
-  ask(word: "version"): Promise<string>;
-  requestStop(): Promise<boolean>;
-  waitUntilRunning(isRunning: boolean): Promise<boolean>;
-}
+type RuntimePresence = Pick<PresenceClient, "ask" | "requestStop" | "waitUntilRunning">;
 
 type RuntimeOptions = SetupOptions & {
   startDetached?: (command: { file: string; argument: string }) => void;

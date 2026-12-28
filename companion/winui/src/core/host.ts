@@ -88,7 +88,8 @@ export async function runHost({
       message,
       directory: location.appDataDirectory
     })
-}: Omit<WatchOptions, "profile" | "startWith">) {
+}: Pick<WatchOptions, "stdin" | "stdout" | "presence"> &
+  Partial<Pick<WatchOptions, "location" | "settleMilliseconds" | "version" | "isStoreBuild" | "log">>) {
   stdout.on("error", () => {});
 
   const { kind, profile } = parseRequest(await readFirstMessage({ stream: stdin }));

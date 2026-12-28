@@ -9,8 +9,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { readCompanionJson } from "#package/manifest.ts";
-import { extensionIdentitySchema, localAppData, packageSchema, storeIdentitySchema } from "#src/core/identity.ts";
+import { loadIdentity, localAppData } from "#src/core/identity.ts";
 import { IDENTITY_FILE_NAME, LAUNCHER_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
 import type { Variant } from "#src/core/variants.ts";
 
@@ -24,6 +23,11 @@ const BUNDLE_DIRECTORY = join(WINUI_DIRECTORY, "dist-app");
 /** Raise both together: the hash is node-v<version>-win-x64.zip's line in https://nodejs.org/dist/v<version>/SHASUMS256.txt */
 const NODE_VERSION = "26.13.0";
 const NODE_ZIP_SHA256 = "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a";
+
+/** What the repository says the app is, written into the payload: a package has no repository around it */
+const { appName, version, displayName, extensionId } = loadIdentity();
+export const COMPANION_VERSION = version;
+
 export function localCacheDirectory(name: string) {
   return join(localAppData(), "cyber-journeys", name);
 }
@@ -100,23 +104,6 @@ async function writeStoreImages(directory: string) {
   writeAssets(directory);
 }
 
-/** The version of the app, which is the one the release and the identity share */
-export function companionVersion() {
-  return packageSchema.parse(readCompanionJson("package.json")).version;
-}
-
-/** What the app reads from the repository when run from source, written down: a package has no repository around it */
-function payloadIdentity(updateFeedUrl: string) {
-  const app = packageSchema.parse(readCompanionJson("package.json"));
-  return {
-    updateFeedUrl,
-    appName: app.name,
-    version: app.version,
-    displayName: storeIdentitySchema.parse(readCompanionJson("packaging/store-identity.json")).displayName,
-    extensionId: extensionIdentitySchema.parse(readCompanionJson("../extension-identity.json")).extensionId
-  };
-}
-
 /** Removes what is inside, not the folder: a running host has it as its working directory, which Windows keeps */
 function emptyDirectory(directory: string) {
   mkdirSync(directory, { recursive: true });
@@ -151,6 +138,13 @@ export async function stagePayload({
   cpSync(BUNDLE_DIRECTORY, join(directory, "dist-app"), { recursive: true });
   cpSync(join(WINUI_DIRECTORY, "assets"), join(directory, "assets"), { recursive: true });
   await writeStoreImages(join(directory, "assets"));
-  writeFileSync(join(directory, IDENTITY_FILE_NAME), `${JSON.stringify(payloadIdentity(updateFeedUrl))}\n`, "utf8");
+  const identity = {
+    updateFeedUrl,
+    appName,
+    version,
+    displayName,
+    extensionId
+  };
+  writeFileSync(join(directory, IDENTITY_FILE_NAME), `${JSON.stringify(identity)}\n`, "utf8");
   writeFileSync(join(directory, VARIANT_FILE_NAME), `${JSON.stringify({ variant })}\n`, "utf8");
 }

@@ -14,9 +14,8 @@ export type Variant = (typeof VARIANT)[keyof typeof VARIANT];
 /** The file the build writes beside the launcher to say which variant the payload is */
 export const VARIANT_FILE_NAME = "variant.json";
 
-/** The package identity and the two execution aliases of the Store package, which the manifest and the app both read */
+/** The two execution aliases of the Store package, which the manifest and the app both read */
 export const STORE_PACKAGE = {
-  PACKAGE_NAME: "avi12.CyberpunkJourneys",
   TRAY_ALIAS: "cyber-journeys-tray.exe",
   HOST_ALIAS: "cyber-journeys-host.exe"
 } as const;

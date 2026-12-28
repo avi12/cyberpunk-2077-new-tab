@@ -10,10 +10,9 @@ import {
   resolveJourneysProfile,
   resolveTipsProfile
 } from "./edge-paths.ts";
-import type { ProfileLocation } from "./edge-paths.ts";
-import { appDataDirectory, IDENTITY } from "./identity.ts";
+import type { ProfileLocation, ProfileRequest } from "./edge-paths.ts";
+import { appDataDirectory } from "./identity.ts";
 import { newestSnapshotTime, NO_SNAPSHOT_TIME } from "./journeys.ts";
-import { writeLog } from "./log.ts";
 import { frame, readFirstMessage } from "./native-message.ts";
 import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
@@ -40,55 +39,37 @@ export interface WatchOptions {
   presence: PresenceClient;
   /** `hold` when the watch is up; `await` when the app is off and its start is waited for */
   startWith: "hold" | "await";
-  location?: ProfileLocation;
+  location: ProfileLocation;
   settleMilliseconds?: number | undefined;
-  version?: string;
-  isStoreBuild?: boolean;
-  log?: (message: string) => void;
+  version: string;
+  isStoreBuild: boolean;
+  log: (message: string) => void;
 }
 
 /**
  * The families that have a file to watch, each with the question that says whether it moved; both
  * resolve the way a read does, so the watch is about whichever profile the extension is answered about
  */
-export function watchSources({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
+export function watchSources(request: ProfileRequest) {
   const sources: Source[] = [];
-  const journeys = resolveJourneysProfile({
-    profile,
-    location
-  });
+  const journeys = resolveJourneysProfile(request);
   if (journeys) {
     sources.push({
       kind: CompanionRequest.JOURNEYS,
       directory: path.dirname(journeys.path),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
       isMatch: name => name.toLowerCase().startsWith(JOURNEYS_DATABASE_FILE_NAME.toLowerCase()),
-      fingerprint: () =>
-        newestSnapshotTime({
-          profile,
-          location
-        })
+      fingerprint: () => newestSnapshotTime(request)
     });
   }
 
-  const tips = resolveTipsProfile({
-    profile,
-    location
-  });
+  const tips = resolveTipsProfile(request);
   if (tips) {
     sources.push({
       kind: CompanionRequest.TIPS,
       directory: path.dirname(tips.path),
       isMatch: name => name.toLowerCase() === COPILOT_TIPS_FILE_NAME.toLowerCase(),
-      fingerprint: () =>
-        BigInt(
-          Math.trunc(
-            tipsCachedAt({
-              profile,
-              location
-            }) * MICROSECONDS_PER_MILLISECOND
-          )
-        )
+      fingerprint: () => BigInt(Math.trunc(tipsCachedAt(request) * MICROSECONDS_PER_MILLISECOND))
     });
   }
 
@@ -96,8 +77,8 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
 }
 
 /** Whether there is anything to watch, answered in the shapes a read gives */
-export function watchReady(options: { profile: string; location?: ProfileLocation }) {
-  const hasSources = watchSources(options).length > 0;
+export function watchReady(request: ProfileRequest) {
+  const hasSources = watchSources(request).length > 0;
 
   return hasSources
     ? Answer.success().addBoolean({
@@ -125,18 +106,12 @@ export async function runWatch({
   stdout,
   presence,
   startWith,
-  location = {},
+  location,
   settleMilliseconds = SETTLE_MILLISECONDS,
-  version = IDENTITY.version,
-  isStoreBuild = IDENTITY.isStoreBuild,
-  log = message =>
-    writeLog({
-      message,
-      directory: location.appDataDirectory
-    })
+  version,
+  isStoreBuild,
+  log
 }: WatchOptions) {
-  stdout.on("error", () => {});
-
   function send(answer: Answer) {
     try {
       stdout.write(
@@ -173,6 +148,10 @@ export async function runWatch({
 
   /** Resolves with what ended the watch: the port or the app */
   async function hold() {
+    const request = {
+      profile,
+      location
+    };
     const seen = new Map<string, bigint>();
     const sourceWatchers: FSWatcher[] = [];
     let sources: Source[] = [];
@@ -190,13 +169,6 @@ export async function runWatch({
       }
     });
 
-    function readSources() {
-      return watchSources({
-        profile,
-        location
-      });
-    }
-
     function closeSourceWatchers() {
       for (const watcher of sourceWatchers.splice(0)) {
         watcher.close();
@@ -204,7 +176,7 @@ export async function runWatch({
     }
 
     function arm() {
-      sources = readSources();
+      sources = watchSources(request);
       closeSourceWatchers();
       for (const source of sources) {
         if (!seen.has(source.kind)) {
@@ -234,7 +206,7 @@ export async function runWatch({
         return;
       }
 
-      const isMoved = keyOf(readSources()) !== keyOf(sources);
+      const isMoved = keyOf(watchSources(request)) !== keyOf(sources);
       if (isMoved) {
         arm();
         log(`watch: following the profile - ${kindsOf(sources)}`);

@@ -19,16 +19,16 @@ const overrideSchema = z.object({
   updateFeedUrl: z.string().optional()
 });
 
-export const packageSchema = z.object({
+const packageSchema = z.object({
   name: z.string(),
   version: z.string()
 });
 
 const variantSchema = z.object({ variant: z.enum(VARIANT) });
 
-export const storeIdentitySchema = z.object({ displayName: z.string() });
+const storeIdentitySchema = z.object({ displayName: z.string() });
 
-export const extensionIdentitySchema = z.object({ extensionId: z.string() });
+const extensionIdentitySchema = z.object({ extensionId: z.string() });
 
 const SOURCE_TO_COMPANION_ROOT = "../../../";
 const BUNDLE_TO_COMPANION_ROOT = "../../";

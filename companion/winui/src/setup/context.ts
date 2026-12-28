@@ -53,7 +53,7 @@ function recordedLauncher({ recordPath, fs }: { recordPath: string; fs: FileSyst
     return undefined;
   }
 
-  const launcher = String(fs.readFileSync(recordPath, "utf8"));
+  const launcher = fs.readFileSync(recordPath, "utf8");
   return fs.existsSync(launcher) ? launcher : undefined;
 }
 

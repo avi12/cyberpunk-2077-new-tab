@@ -5,7 +5,7 @@ const MessageKind = {
   INFORMATION: "information",
   ERROR: "error"
 } as const;
-export type MessageKind = (typeof MessageKind)[keyof typeof MessageKind];
+type MessageKind = (typeof MessageKind)[keyof typeof MessageKind];
 
 interface ReportOptions {
   isConsoleAttached?: () => boolean;

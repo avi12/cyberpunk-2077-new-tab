@@ -21,6 +21,12 @@ export interface ProfileLocation {
   choice?: () => string;
 }
 
+/** What a read or a watch is about: a profile directory, or "" for the reader's choice or the newest */
+export interface ProfileRequest {
+  profile: string;
+  location?: ProfileLocation;
+}
+
 export function userDataDirectory() {
   return path.join(localAppData(), "Microsoft", "Edge", "User Data");
 }
@@ -63,41 +69,31 @@ export function profileDirectoriesWith({
     .map(entry => entry.name);
 }
 
-interface ProfileFile {
-  profile: string;
-  path: string;
-  writtenAt: bigint;
-}
-
-function newestProfileWith(options: { fileFor: (profile: string) => string; userData: string }) {
-  let newest: ProfileFile | undefined;
-  for (const profile of profileDirectoriesWith(options)) {
-    const file = options.fileFor(profile);
-    const writtenAt = statSync(file, { bigint: true }).mtimeNs;
-    const isNewer = newest === undefined || writtenAt > newest.writtenAt;
-    if (isNewer) {
-      newest = {
-        profile,
-        path: file,
-        writtenAt
-      };
-    }
-  }
+/** A tie keeps the first listed, since the sort is stable */
+function newestProfileWith({ fileFor, userData }: { fileFor: (profile: string) => string; userData: string }) {
+  const [newest] = profileDirectoriesWith({
+    fileFor,
+    userData
+  })
+    .map(profile => ({
+      profile,
+      path: fileFor(profile),
+      writtenAt: statSync(fileFor(profile), { bigint: true }).mtimeNs
+    }))
+    .toSorted((first, second) => Number(second.writtenAt - first.writtenAt));
 
   return newest;
 }
 
 /**
  * The requested profile, else the reader's choice, if its file exists; otherwise the profile whose
- * file was written last (a tie keeps the first listed)
+ * file was written last
  */
 function resolveProfile({
   profile: requested,
-  location,
+  location = {},
   pathFor
-}: {
-  profile: string;
-  location: ProfileLocation;
+}: ProfileRequest & {
   pathFor: (options: { profile: string; userData: string }) => string;
 }) {
   const userData = location.userData ?? userDataDirectory();
@@ -124,17 +120,17 @@ function resolveProfile({
 }
 
 /** The profile a journeys read or watch is about, and its database file */
-export function resolveJourneysProfile(options: { profile: string; location: ProfileLocation }) {
+export function resolveJourneysProfile(request: ProfileRequest) {
   return resolveProfile({
-    ...options,
+    ...request,
     pathFor: journeysDatabasePath
   });
 }
 
 /** The profile a tips read or watch is about, and its cache file */
-export function resolveTipsProfile(options: { profile: string; location: ProfileLocation }) {
+export function resolveTipsProfile(request: ProfileRequest) {
   return resolveProfile({
-    ...options,
+    ...request,
     pathFor: copilotTipsPath
   });
 }

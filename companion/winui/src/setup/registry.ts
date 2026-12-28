@@ -29,10 +29,6 @@ function runRegistryTool(args: string[]) {
   });
 }
 
-function escapePattern(text: string) {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
-}
-
 /**
  * The registry through `reg.exe`, one short process per call, so no console
  * window appears and nothing native has to load; `run` is injectable so a test
@@ -66,7 +62,7 @@ export function createRegistry({ run = runRegistryTool }: { run?: (args: string[
     },
     readValue(key, name) {
       const pattern = new RegExp(
-        `^\\s+${escapePattern(name)}${COLUMN_GAP}${STRING_TYPES}(?:${COLUMN_GAP}${LINE_END})?$`,
+        `^\\s+${RegExp.escape(name)}${COLUMN_GAP}${STRING_TYPES}(?:${COLUMN_GAP}${LINE_END})?$`,
         "imu"
       );
       return pattern.exec(tryRun(["query", path(key), "/v", name]))?.[1]?.trim();

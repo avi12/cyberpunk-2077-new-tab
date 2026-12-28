@@ -4,7 +4,8 @@ import { Runtime } from "winui-svelte/chrome/runtime";
 import { Updater } from "winui-svelte/updater";
 
 import { isDirectory } from "#src/core/edge-paths.ts";
-import { isChoosable, profilesWithJourneys } from "#src/core/edge-profiles.ts";
+import { isChoosable } from "#src/core/edge-profile.ts";
+import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
 import { IDENTITY } from "#src/core/identity.ts";
 import { logFilePath, writeLog } from "#src/core/log.ts";
 import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";

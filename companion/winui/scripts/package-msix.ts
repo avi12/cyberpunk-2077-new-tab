@@ -24,7 +24,6 @@ import { VARIANT } from "#src/core/variants.ts";
 import { build, OUTPUT_DIRECTORY, run, stagePayload } from "./payload.ts";
 
 const SDK_BIN = String.raw`C:\Program Files (x86)\Windows Kits\10\bin`;
-const DEPENDENCY_NAME = "Microsoft.WindowsAppRuntime.2";
 
 const flags = new Set(process.argv.slice(2));
 
@@ -55,14 +54,7 @@ async function stage() {
     directory: STAGE_DIRECTORY,
     variant: VARIANT.STORE
   });
-  const manifest = buildManifest(values);
-  if (!manifest.includes(`<PackageDependency Name="${DEPENDENCY_NAME}"`)) {
-    throw new Error(
-      `AppxManifest.xml must declare the ${DEPENDENCY_NAME} PackageDependency: the runtime is not bundled`
-    );
-  }
-
-  writeFileSync(join(STAGE_DIRECTORY, "AppxManifest.xml"), manifest, "utf8");
+  writeFileSync(join(STAGE_DIRECTORY, "AppxManifest.xml"), buildManifest(values), "utf8");
   console.log(`staged ${STAGE_DIRECTORY}`);
 }
 

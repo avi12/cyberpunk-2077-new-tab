@@ -19,7 +19,7 @@ import { buildSetupExes, createRelease } from "winui-svelte/updater";
  */
 import { VARIANT } from "#src/core/variants.ts";
 
-import { build, companionVersion, OUTPUT_DIRECTORY, stagePayload } from "./payload.ts";
+import { build, COMPANION_VERSION, OUTPUT_DIRECTORY, stagePayload } from "./payload.ts";
 
 const RELEASE_NAME = "cyber-journeys";
 const FEED_FILE = "releases.json";
@@ -38,7 +38,6 @@ const BASE_URL =
     ?.slice(BASE_URL_FLAG.length) ?? GITHUB_FEED_URL;
 
 const FEED_URL = IS_STAGE_ONLY ? "" : `${BASE_URL.replace(/\/+$/u, "")}/${FEED_FILE}`;
-const version = companionVersion();
 if (!process.argv.includes("--skip-build")) {
   build();
 }
@@ -68,7 +67,7 @@ if (published.ok) {
 const release = await createRelease({
   appDirectory: STAGE_DIRECTORY,
   name: RELEASE_NAME,
-  version,
+  version: COMPANION_VERSION,
   outputDirectory: RELEASE_DIRECTORY
 });
 await buildSetupExes({
@@ -76,7 +75,7 @@ await buildSetupExes({
   binaryName: "cyber-journeys-setup",
   feedUrl: FEED_URL,
   name: RELEASE_NAME,
-  version,
+  version: COMPANION_VERSION,
   outputDirectory: RELEASE_DIRECTORY
 });
 console.log(`${release.file}: ${release.size} bytes, sha256 ${release.sha256}`);

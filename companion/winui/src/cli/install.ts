@@ -9,19 +9,6 @@ interface InstallCommandPort {
   remove(): void;
 }
 
-function extraExtensionIds(args: readonly string[]) {
-  const ids: string[] = [];
-  for (let i = 0; i < args.length - 1; i++) {
-    const next = args[i + 1];
-    const isFlagWithValue = args[i] === EXTENSION_ID_FLAG && next !== undefined;
-    if (isFlagWithValue) {
-      ids.push(next);
-    }
-  }
-
-  return ids;
-}
-
 export function runInstall({
   args,
   output,
@@ -33,7 +20,8 @@ export function runInstall({
   identity: CliIdentity;
   install: InstallCommandPort;
 }) {
-  const installed = install.perform(extraExtensionIds(args));
+  const extraExtensionIds = args.filter((_, iArgument) => args[iArgument - 1] === EXTENSION_ID_FLAG);
+  const installed = install.perform(extraExtensionIds);
   output.line(`${identity.appName} ${identity.version} is connected to Edge`);
   output.line(`  manifest  : ${installed.manifestPath}`);
   output.line(`  host      : ${installed.hostEntry}`);

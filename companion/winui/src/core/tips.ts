@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 
 import { resolveTipsProfile } from "./edge-paths.ts";
-import type { ProfileLocation } from "./edge-paths.ts";
+import type { ProfileRequest } from "./edge-paths.ts";
 import { describeError } from "./errors.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
@@ -11,11 +11,8 @@ import { CompanionRequest } from "./shared.ts";
 const BYTE_ORDER_MARK = /^﻿/;
 
 /** When Edge last wrote the tips cache, which is the whole of telling whether the tips moved; 0 where there is none */
-export function tipsCachedAt({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  const candidate = resolveTipsProfile({
-    profile,
-    location
-  });
+export function tipsCachedAt(request: ProfileRequest) {
+  const candidate = resolveTipsProfile(request);
   if (!candidate) {
     return 0;
   }
@@ -28,11 +25,8 @@ export function tipsCachedAt({ profile, location = {} }: { profile: string; loca
 }
 
 /** Always answers; a refusal is a result, not an exception */
-export function readTips({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  const candidate = resolveTipsProfile({
-    profile,
-    location
-  });
+export function readTips(request: ProfileRequest) {
+  const candidate = resolveTipsProfile(request);
   if (!candidate) {
     return Answer.nothingToRead("No Edge profile on this machine has cached any Copilot tips yet");
   }
@@ -63,7 +57,7 @@ export function readTips({ profile, location = {} }: { profile: string; location
     const message = describeError(error);
     writeLog({
       message: `tips: could not be read - ${message}`,
-      directory: location.appDataDirectory
+      directory: request.location?.appDataDirectory
     });
 
     return Answer.refusal(`Edge's Copilot tips cache could not be read - ${message}`);

@@ -13,8 +13,6 @@ import { writeLog } from "./log.ts";
 import { isTrueMember, objectMember, readRootObject, textMember } from "./raw-json.ts";
 import type { RawMembers } from "./raw-json.ts";
 
-export { isChoosable } from "./edge-profile.ts";
-
 function nameOf(profile: RawMembers) {
   const name = textMember({
     members: profile,

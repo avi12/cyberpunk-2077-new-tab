@@ -1,13 +1,9 @@
+import type { PresenceClient } from "#src/core/presence.ts";
+
 import { COMMAND } from "./command.ts";
 import type { CliIdentity, CliOutput } from "./environment.ts";
 
-interface LifecyclePresence {
-  isRunning(): Promise<boolean>;
-  requestStop(): Promise<boolean>;
-  waitUntilRunning(isRunning: boolean): Promise<boolean>;
-  hold(onStop: () => void): Promise<boolean>;
-  release(): void;
-}
+type LifecyclePresence = Pick<PresenceClient, "isRunning" | "requestStop" | "waitUntilRunning" | "hold" | "release">;
 
 interface LifecycleOptions {
   output: CliOutput;

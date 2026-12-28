@@ -42,9 +42,8 @@
 
   let profiles = $state.raw<readonly ProfileEntry[]>([]);
   let chosen = $state("");
-  let isChoosable = $state(true);
+  const isChoosable = $derived(profilePort.isChoosable(profiles));
   let windowHandle = $state<WindowHandle>();
-  let maximumHeight = $state(MAXIMUM_HEIGHT);
   let isPlaced = false;
   const AUDIT_DELAY_MILLISECONDS = 2000;
   const page = elementRef<NativeScrollViewer>();
@@ -64,10 +63,8 @@
   });
 
   function build() {
-    const list = profilePort.list();
-    chosen = profilePort.settle(list);
-    isChoosable = profilePort.isChoosable(list);
-    profiles = isChoosable ? list : [];
+    profiles = profilePort.list();
+    chosen = profilePort.settle(profiles);
   }
 
   function choose({ directory }: { directory: string }) {
@@ -93,14 +90,12 @@
     }).workArea;
   }
 
-  $effect(() => {
-    const handle = windowHandle;
-    if (!handle) {
-      return;
+  const maximumHeight = $derived.by(() => {
+    if (!windowHandle) {
+      return MAXIMUM_HEIGHT;
     }
 
-    const area = workAreaOf(handle);
-    maximumHeight = Math.min(MAXIMUM_HEIGHT, area.height) / handle.scale;
+    return Math.min(MAXIMUM_HEIGHT, workAreaOf(windowHandle).height) / windowHandle.scale;
   });
 
   function settlePlace(bounds: {
