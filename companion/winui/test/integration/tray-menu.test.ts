@@ -3,21 +3,21 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, afterEach, describe, test } from "node:test";
-
-import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { IDENTITY } from "#src/core/identity.ts";
 import { createPresence } from "#src/core/presence.ts";
 import type { Balloon } from "#src/tray/ports.ts";
 import { startTray } from "#src/tray/tray.ts";
 import type { TrayFactory } from "#src/tray/tray.ts";
+import { menuLines } from "#test/menu-lines.ts";
+import { until } from "#test/until.ts";
 
 import { createSandbox, EDGE_KEY, isSandboxKeyGone, queryRegistry, RUN_KEY } from "./sandbox.ts";
 
 const MARKER_SCRIPT = path.join(import.meta.dirname, "marker-script.ts");
 const CHILD_SCRIPT = path.join(import.meta.dirname, "tray-child.ts");
 const WAIT_MILLISECONDS = 15_000;
-const POLL_MILLISECONDS = 100;
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning"];
 const EXPLORER = "explorer.exe";
 const MANIFEST_NAME = `${IDENTITY.hostName}.json`;
@@ -28,19 +28,6 @@ type Sandbox = ReturnType<typeof createSandbox>;
 const sandboxes: Sandbox[] = [];
 const stops: (() => void)[] = [];
 const keyPrefixes: string[] = [];
-
-async function until(probe: () => boolean) {
-  const deadline = Date.now() + WAIT_MILLISECONDS;
-  while (Date.now() < deadline) {
-    if (probe()) {
-      return;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
-  }
-
-  throw new Error("timed out");
-}
 
 function newSandbox(options: Parameters<typeof createSandbox>[0] = {}) {
   const sandbox = createSandbox(options);
@@ -89,15 +76,8 @@ async function runTrayIn({
   });
   stops.push(() => tray.remove());
 
-  function lines() {
-    return resolveMenu({
-      items: menu,
-      profile: defaultProfile({ level: "full" })
-    });
-  }
-
   function line(id: string) {
-    return lines().find(candidate => candidate.id === id);
+    return menuLines(menu).find(candidate => candidate.id === id);
   }
 
   function pick(id: string) {
@@ -117,8 +97,7 @@ async function runTrayIn({
 
   function labelOf(id: string) {
     const found = line(id);
-    const hasLabel = found && "label" in found;
-    return hasLabel ? found.label : undefined;
+    return found && "label" in found ? found.label : undefined;
   }
 
   return {
@@ -253,7 +232,7 @@ describe("profiles", () => {
 
     assert.equal(app.labelOf("profiles"), "Open");
     app.pick("profiles");
-    await until(() => existsSync(markerFile));
+    await until({ probe: () => existsSync(markerFile) });
     const marker = JSON.parse(readFileSync(markerFile, "utf8"));
     assert.deepEqual(marker.argv.slice(1), [MARKER_SCRIPT, "profiles"]);
     assert.notEqual(marker.pid, process.pid);
@@ -268,7 +247,7 @@ describe("profiles", () => {
 
     rmSync(markerFile);
     app.click();
-    await until(() => existsSync(markerFile));
+    await until({ probe: () => existsSync(markerFile) });
     assert.equal(sandbox.spawns.length, 2);
   });
 
@@ -342,8 +321,7 @@ describe("Start with Windows", () => {
 
     function isChecked() {
       const found = app.line("startup");
-      const hasCheck = found && "isChecked" in found;
-      return hasCheck ? found.isChecked : undefined;
+      return found && "isChecked" in found ? found.isChecked : undefined;
     }
 
     assert.equal(app.labelOf("startup"), "Start with Windows");
@@ -405,8 +383,7 @@ describe("Author, Version and the status line", () => {
       const found = app.line(id);
       assert.ok(found && "isEnabled" in found && found.isEnabled === false, id);
 
-      const isSelectable = found && "select" in found;
-      if (isSelectable) {
+      if ("select" in found) {
         found.select();
       }
     }
@@ -438,9 +415,9 @@ describe("ending the tray in a real process", () => {
       stdio: ["pipe", "ignore", "inherit"],
       windowsHide: true
     });
-    const ended = new Promise<number | null>(resolve => child.once("exit", code => resolve(code)));
+    const ended = new Promise<number | null>(resolve => child.once("exit", resolve));
     const probe = createPresence({ pipeName: sandbox.pipeName });
-    await until(() => readFileSync(eventsFile, "utf8").includes("icon"));
+    await until({ probe: () => readFileSync(eventsFile, "utf8").includes("icon") });
     assert.equal(await probe.isRunning(), true);
     return {
       child,
@@ -451,14 +428,8 @@ describe("ending the tray in a real process", () => {
   }
 
   async function assertEnded({ sandbox, run }: { sandbox: Sandbox; run: Awaited<ReturnType<typeof startChild>> }) {
-    const code = await Promise.race([
-      run.ended,
-      new Promise<string>(resolve => setTimeout(() => resolve("still running"), WAIT_MILLISECONDS))
-    ]);
-    const isStuck = code === "still running";
-    if (isStuck) {
-      run.child.kill();
-    }
+    const code = await Promise.race([run.ended, sleep(WAIT_MILLISECONDS, "still running")]);
+    run.child.kill();
 
     assert.equal(code, 0);
     assert.equal(await run.probe.isRunning(), false);

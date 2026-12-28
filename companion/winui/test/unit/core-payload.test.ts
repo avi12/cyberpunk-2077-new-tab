@@ -17,27 +17,32 @@ const VERSION_OPTIONS = {
 };
 
 describe("and NM-8 envelope member order", () => {
-  test("success is version, ok", () => {
-    assert.equal(Answer.success().toJson(VERSION_OPTIONS), '{"version":"1.2.3","ok":true}');
-  });
-
-  test("a refusal is version, ok, error", () => {
-    assert.equal(Answer.refusal("boom").toJson(VERSION_OPTIONS), '{"version":"1.2.3","ok":false,"error":"boom"}');
-  });
-
-  test("nothing to read carries hasEdgeData between ok and error", () => {
-    assert.equal(
-      Answer.nothingToRead("none").toJson(VERSION_OPTIONS),
-      '{"version":"1.2.3","ok":false,"hasEdgeData":false,"error":"none"}'
-    );
-  });
-
-  test("not running carries isRunning between ok and error", () => {
-    assert.equal(
-      Answer.notRunning().toJson(VERSION_OPTIONS),
-      '{"version":"1.2.3","ok":false,"isRunning":false,"error":"the companion app is not running"}'
-    );
-  });
+  for (const { name, answer, json } of [
+    {
+      name: "success is version, ok",
+      answer: Answer.success(),
+      json: '{"version":"1.2.3","ok":true}'
+    },
+    {
+      name: "a refusal is version, ok, error",
+      answer: Answer.refusal("boom"),
+      json: '{"version":"1.2.3","ok":false,"error":"boom"}'
+    },
+    {
+      name: "nothing to read carries hasEdgeData between ok and error",
+      answer: Answer.nothingToRead("none"),
+      json: '{"version":"1.2.3","ok":false,"hasEdgeData":false,"error":"none"}'
+    },
+    {
+      name: "not running carries isRunning between ok and error",
+      answer: Answer.notRunning(),
+      json: '{"version":"1.2.3","ok":false,"isRunning":false,"error":"the companion app is not running"}'
+    }
+  ]) {
+    test(name, () => {
+      assert.equal(answer.toJson(VERSION_OPTIONS), json);
+    });
+  }
 
   test("isLicensed comes last, and only in a Store build", () => {
     const answer = Answer.success().addText({
@@ -90,64 +95,54 @@ describe("and NM-8 envelope member order", () => {
 });
 
 describe("JS raw member scanning", () => {
-  test("an array member is the exact source text", () => {
-    const members = readRootObject('{ "journeys" :  [ {"id":12345678901234567890} , 1e2 ]  , "x":1}');
-
-    assert.equal(
-      rawArrayMember({
-        members,
-        name: "journeys"
-      }),
-      '[ {"id":12345678901234567890} , 1e2 ]'
-    );
-  });
-
-  test("a non-array member and an absent member read as []", () => {
-    const members = readRootObject('{"journeys":{"a":1}}');
-
-    assert.equal(
-      rawArrayMember({
-        members,
-        name: "journeys"
-      }),
-      "[]"
-    );
-    assert.equal(
-      rawArrayMember({
-        members,
-        name: "tips"
-      }),
-      "[]"
-    );
-  });
+  for (const { name, json, member = "journeys", raw } of [
+    {
+      name: "an array member is the exact source text",
+      json: '{ "journeys" :  [ {"id":12345678901234567890} , 1e2 ]  , "x":1}',
+      raw: '[ {"id":12345678901234567890} , 1e2 ]'
+    },
+    {
+      name: "a non-array member reads as []",
+      json: '{"journeys":{"a":1}}',
+      raw: "[]"
+    },
+    {
+      name: "an absent member reads as []",
+      json: '{"journeys":{"a":1}}',
+      member: "tips",
+      raw: "[]"
+    },
+    {
+      name: "the last of a duplicated member wins",
+      json: '{"a":[1],"a":[2]}',
+      member: "a",
+      raw: "[2]"
+    }
+  ]) {
+    test(name, () => {
+      assert.equal(
+        rawArrayMember({
+          members: readRootObject(json),
+          name: member
+        }),
+        raw
+      );
+    });
+  }
 
   test("a non-string language reads as null and a string is raw", () => {
-    assert.equal(
-      rawTextMember({
-        members: readRootObject('{"language":3}'),
-        name: "language"
-      }),
-      "null"
-    );
-    assert.equal(
-      rawTextMember({
-        members: readRootObject('{"language":"en\\u002DUS"}'),
-        name: "language"
-      }),
-      '"en\\u002DUS"'
-    );
-  });
-
-  test("the last of a duplicated member wins", () => {
-    const members = readRootObject('{"a":[1],"a":[2]}');
-
-    assert.equal(
-      rawArrayMember({
-        members,
-        name: "a"
-      }),
-      "[2]"
-    );
+    for (const [language, raw] of [
+      ["3", "null"],
+      ['"en\\u002DUS"', '"en\\u002DUS"']
+    ]) {
+      assert.equal(
+        rawTextMember({
+          members: readRootObject(`{"language":${language}}`),
+          name: "language"
+        }),
+        raw
+      );
+    }
   });
 
   test("a non-object root has no members", () => {

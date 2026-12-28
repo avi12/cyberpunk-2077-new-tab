@@ -3,35 +3,26 @@ import { describe, mock, test } from "node:test";
 
 import { readInstallId, sendActivePing, startActivePings } from "#src/app/active-users.ts";
 
+import { createMemoryRegistry } from "./setup-fixtures.ts";
+
 const STORED_ID = "3f2b8c1e-9a4d-4e7b-8c6a-1d2e3f4a5b6c";
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const FIRST_PING_MILLISECONDS = 60_000;
 const INTERVAL_MILLISECONDS = 21_600_000;
 
-function createFakeRegistry(initial?: string) {
-  const values = new Map<string, string>();
-  const registry = {
-    values,
-    readValue: (key: string, name: string) => values.get(`${key}|${name}`),
-    setValue(key: string, name: string, value: string) {
-      values.set(`${key}|${name}`, value);
-    }
-  };
-  if (initial !== undefined) {
-    registry.setValue(String.raw`Software\avi12\Cyber Journeys`, "InstallId", initial);
-  }
-
+function registryWith(id: string) {
+  const { registry } = createMemoryRegistry();
+  registry.setValue(String.raw`Software\avi12\Cyber Journeys`, "InstallId", id);
   return registry;
 }
 
 describe("active users", () => {
   test("a stored ID is kept", () => {
-    const registry = createFakeRegistry(STORED_ID);
-    assert.equal(readInstallId(registry), STORED_ID);
+    assert.equal(readInstallId(registryWith(STORED_ID)), STORED_ID);
   });
 
   test("a missing or malformed ID is replaced by a new v4 UUID that is then kept", () => {
-    const registry = createFakeRegistry("not-a-uuid");
+    const registry = registryWith("not-a-uuid");
     const id = readInstallId(registry);
     assert.match(id, UUID_V4_PATTERN);
     assert.equal(readInstallId(registry), id);

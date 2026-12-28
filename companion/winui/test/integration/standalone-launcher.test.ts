@@ -11,7 +11,7 @@ import { IDENTITY } from "#src/core/identity.ts";
 import { frame } from "#src/core/native-message.ts";
 import { LAUNCHER_FILE_NAME, VARIANT, VARIANT_FILE_NAME } from "#src/core/variants.ts";
 
-import { EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
+import { deleteSandboxKey, EDGE_KEY, isSandboxKeyGone, queryRegistry } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");
 const STAGE = path.join(PROJECT_ROOT, "..", "..", ".output", "companion-winui", "stage-standalone");
@@ -28,16 +28,6 @@ let versionFolder = "";
 let launcher = "";
 let environment: NodeJS.ProcessEnv = {};
 
-function deleteSubtree() {
-  try {
-    execFileSync("reg.exe", ["delete", `HKCU\\${KEY_PREFIX.replace(/\\$/u, "")}`, "/f"], {
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-  } catch {
-    // never created
-  }
-}
-
 function launch(args: string[]) {
   return spawnSync(
     path.join(versionFolder, "runtime", "node.exe"),
@@ -45,7 +35,6 @@ function launch(args: string[]) {
     {
       env: {
         ...environment,
-
         WINUI_SVELTE_APP_DIR: versionFolder,
         WINUI_SVELTE_INSTALL_ROOT: installRoot,
         CYBER_JOURNEYS_LAUNCHER: path.join(versionFolder, LAUNCHER_FILE_NAME)
@@ -101,7 +90,7 @@ describe("the standalone variant installed per user, through the root launcher, 
   });
 
   after(() => {
-    deleteSubtree();
+    deleteSandboxKey(KEY_PREFIX);
     rmSync(root, {
       recursive: true,
       force: true
@@ -149,7 +138,6 @@ describe("the standalone variant installed per user, through the root launcher, 
     const length = answer.stdout.readUInt32LE(0);
     assert.equal(answer.stdout.length, FRAME_HEADER_BYTES + length, "stdout holds one frame and nothing else");
     const body = JSON.parse(answer.stdout.subarray(FRAME_HEADER_BYTES).toString("utf8"));
-    assert.equal(answer.stdout.length > 0, true, "the root launcher forwarded to the newest version folder");
     assert.equal(body.ok, true);
     assert.equal(body.version, IDENTITY.version);
 
@@ -165,7 +153,7 @@ describe("the standalone variant installed per user, through the root launcher, 
   });
 
   test("the sandbox subtree is gone afterwards", () => {
-    deleteSubtree();
+    deleteSandboxKey(KEY_PREFIX);
     assert.equal(isSandboxKeyGone(KEY_PREFIX), true);
   });
 });

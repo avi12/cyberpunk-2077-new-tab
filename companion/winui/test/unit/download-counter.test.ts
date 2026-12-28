@@ -3,8 +3,6 @@ import { test } from "node:test";
 
 import { createStorageCounter } from "#infra/gcp/server/download-counter.ts";
 
-const BUCKET = "counters";
-const OBJECT = "downloads.json";
 const DOWNLOADS_PER_INSTANCE = 15;
 const INSTANCE_COUNT = 2;
 const STATUS_NOT_FOUND = 404;
@@ -69,40 +67,28 @@ function createFakeStorage() {
   }
   return {
     state,
-    fetch: fakeFetch
+    createCounter: () =>
+      createStorageCounter({
+        bucket: "counters",
+        object: "downloads.json",
+        fetch: fakeFetch
+      })
   };
 }
 
 test("two instances counting at once lose no download", async () => {
   const storage = createFakeStorage();
-  const instances = Array.from({ length: INSTANCE_COUNT }, () =>
-    createStorageCounter({
-      bucket: BUCKET,
-      object: OBJECT,
-      fetch: storage.fetch
-    })
-  );
+  const instances = Array.from({ length: INSTANCE_COUNT }, storage.createCounter);
   const downloads = instances.flatMap(counter =>
     Array.from({ length: DOWNLOADS_PER_INSTANCE }, () => counter.increment())
   );
   await Promise.all(downloads);
   const total = DOWNLOADS_PER_INSTANCE * INSTANCE_COUNT;
   assert.deepEqual(JSON.parse(storage.state.body), { count: total });
-  const reader = createStorageCounter({
-    bucket: BUCKET,
-    object: OBJECT,
-    fetch: storage.fetch
-  });
-  assert.equal(await reader.read(), total);
+  assert.equal(await storage.createCounter().read(), total);
   assert.ok(storage.state.conflicts > 0, "the instances never raced, so the test proved nothing");
 });
 
 test("an absent object counts as zero", async () => {
-  const storage = createFakeStorage();
-  const counter = createStorageCounter({
-    bucket: BUCKET,
-    object: OBJECT,
-    fetch: storage.fetch
-  });
-  assert.equal(await counter.read(), 0);
+  assert.equal(await createFakeStorage().createCounter().read(), 0);
 });

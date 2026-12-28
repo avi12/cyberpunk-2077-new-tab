@@ -8,8 +8,7 @@ function runnerFor(output: string | Error) {
   function run(args: string[]) {
     calls.push(args);
 
-    const isFailure = output instanceof Error;
-    if (isFailure) {
+    if (output instanceof Error) {
       throw output;
     }
 

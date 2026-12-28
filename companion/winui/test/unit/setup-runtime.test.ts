@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { afterEach, test } from "node:test";
+import { test } from "node:test";
 
 import { frame } from "#src/core/native-message.ts";
 import { resolveContext } from "#src/setup/context.ts";
@@ -10,50 +10,31 @@ import { perform } from "#src/setup/install.ts";
 import { handOver, installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
 import type { RuntimePresence } from "#src/setup/runtime.ts";
 
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
-
-const sandboxes: ReturnType<typeof createSandbox>[] = [];
-
-afterEach(() => {
-  for (const sandbox of sandboxes.splice(0)) {
-    sandbox.cleanup();
-  }
-});
+import { createSandbox } from "./setup-fixtures.ts";
 
 function setup() {
   const sandbox = createSandbox();
-  sandboxes.push(sandbox);
-  const sourceDirectory = join(sandbox.root, "Package");
+  const { installRoot, root, setupOptions, writeFile } = sandbox;
+  const sourceDirectory = join(root, "Package");
   const executablePath = join(sourceDirectory, "cyber-journeys.exe");
-  sandbox.writeFile({
-    path: executablePath,
-    content: "exe"
-  });
-  sandbox.writeFile({
-    path: join(sourceDirectory, "lib", "runtime.dll"),
-    content: "dll"
-  });
+  writeFile(executablePath, "exe");
+  writeFile(join(sourceDirectory, "lib", "runtime.dll"), "dll");
   const started: {
     file: string;
     argument: string;
   }[] = [];
   const logs: string[] = [];
-  const appRoot = join(sandbox.localAppData, "Cyber Journeys", "app");
-  const options = {
-    env: sandbox.env,
-    identity: TEST_IDENTITY,
-    executablePath,
-    registry: createMemoryRegistry().registry,
-    startDetached: (command: { file: string; argument: string }) => started.push(command),
-    log: (message: string) => logs.push(message)
-  };
   return {
-    sandbox,
-    options,
+    ...sandbox,
+    options: {
+      ...setupOptions,
+      executablePath,
+      startDetached: (command: { file: string; argument: string }) => started.push(command),
+      log: (message: string) => logs.push(message)
+    },
     started,
     logs,
-    appRoot,
-    executablePath
+    appRoot: join(installRoot, "app")
   };
 }
 
@@ -113,22 +94,16 @@ test("ID-6 the same version already running does nothing", async () => {
 });
 
 test("ID-6 a half copy is deleted first and a finished copy is not rewritten", async () => {
-  const { sandbox, options, appRoot } = setup();
+  const { writeFile, options, appRoot } = setup();
   const half = join(appRoot, "1.2.3");
-  sandbox.writeFile({
-    path: join(half, "stale.bin"),
-    content: "x"
-  });
+  writeFile(join(half, "stale.bin"), "x");
   await handOver({
     ...options,
     presence: presenceFor({ version: "" }).presence
   });
   assert.equal(existsSync(join(half, "stale.bin")), false);
   assert.ok(existsSync(join(half, ".complete")));
-  sandbox.writeFile({
-    path: join(half, "marker-check"),
-    content: "kept"
-  });
+  writeFile(join(half, "marker-check"), "kept");
   await handOver({
     ...options,
     presence: presenceFor({ version: "" }).presence
@@ -166,11 +141,8 @@ test("ID-6 an older tray that will not stop throws and starts nothing", async ()
 });
 
 test("ID-6 other versions are removed after the start", async () => {
-  const { sandbox, options, appRoot } = setup();
-  sandbox.writeFile({
-    path: join(appRoot, "0.9.0", "old.exe"),
-    content: "old"
-  });
+  const { writeFile, options, appRoot } = setup();
+  writeFile(join(appRoot, "0.9.0", "old.exe"), "old");
   mkdirSync(join(appRoot, "0.8.0"), { recursive: true });
   await handOver({
     ...options,
@@ -182,14 +154,11 @@ test("ID-6 other versions are removed after the start", async () => {
 });
 
 test("ID-7 takeOverFromPackage starts the alias with tray only when it exists", () => {
-  const { sandbox, options, started, logs } = setup();
+  const { localAppData, writeFile, options, started, logs } = setup();
   takeOverFromPackage(options);
   assert.deepEqual(started, []);
-  const alias = join(sandbox.localAppData, "Microsoft", "WindowsApps", "cyber-journeys-host.exe");
-  sandbox.writeFile({
-    path: alias,
-    content: ""
-  });
+  const alias = join(localAppData, "Microsoft", "WindowsApps", "cyber-journeys-host.exe");
+  writeFile(alias);
   takeOverFromPackage(options);
   assert.deepEqual(started, [
     {

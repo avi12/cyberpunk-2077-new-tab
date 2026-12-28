@@ -1,9 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { IDENTITY } from "#src/core/identity.ts";
+import { VARIANT } from "#src/core/variants.ts";
 import type { Registry } from "#src/setup/registry.ts";
+
+import { createTemporaryDirectory } from "./cleanup.ts";
+
+export const EDGE_KEY = String.raw`Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`;
+export const RUN_KEY = String.raw`Software\Microsoft\Windows\CurrentVersion\Run`;
+export const FEED_URL = "https://updates.example/token/journeys/releases.json";
 
 export const TEST_IDENTITY: typeof IDENTITY = {
   appName: "cyber-journeys",
@@ -20,14 +26,16 @@ export const TEST_IDENTITY: typeof IDENTITY = {
   updateFeedUrl: ""
 };
 
+export const STANDALONE_IDENTITY = {
+  ...TEST_IDENTITY,
+  variant: VARIANT.STANDALONE,
+  updateFeedUrl: FEED_URL
+};
+
 export function createMemoryRegistry() {
   const defaults = new Map<string, string>();
   const values = new Map<string, string>();
   const calls: string[] = [];
-  function valueId({ key, name }: { key: string; name: string }) {
-    return `${key}\n${name}`;
-  }
-
   const registry: Registry = {
     readDefault: key => defaults.get(key),
     setDefault(key, value) {
@@ -38,31 +46,14 @@ export function createMemoryRegistry() {
       calls.push(`deleteKey ${key}`);
       defaults.delete(key);
     },
-    readValue: (key, name) =>
-      values.get(
-        valueId({
-          key,
-          name
-        })
-      ),
+    readValue: (key, name) => values.get(`${key}\n${name}`),
     setValue(key, name, value) {
       calls.push(`setValue ${key} ${name}`);
-      values.set(
-        valueId({
-          key,
-          name
-        }),
-        value
-      );
+      values.set(`${key}\n${name}`, value);
     },
     deleteValue(key, name) {
       calls.push(`deleteValue ${key} ${name}`);
-      values.delete(
-        valueId({
-          key,
-          name
-        })
-      );
+      values.delete(`${key}\n${name}`);
     }
   };
   return {
@@ -73,26 +64,26 @@ export function createMemoryRegistry() {
   };
 }
 
+/** A temp folder with a fake local app data and a registry in memory, and the setup options that stay inside both */
 export function createSandbox() {
-  const root = mkdtempSync(join(tmpdir(), "cyber-setup-"));
+  const root = createTemporaryDirectory("cyber-setup-");
   const localAppData = join(root, "Local");
-  function writeFile({ path, content }: { path: string; content: string }) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, content);
-  }
-
+  const env = { LOCALAPPDATA: localAppData };
+  const memory = createMemoryRegistry();
   return {
     root,
     localAppData,
-    env: {
-      LOCALAPPDATA: localAppData
+    installRoot: join(localAppData, "Cyber Journeys"),
+    env,
+    memory,
+    setupOptions: {
+      env,
+      registry: memory.registry,
+      identity: TEST_IDENTITY
     },
-    writeFile,
-    cleanup() {
-      rmSync(root, {
-        recursive: true,
-        force: true
-      });
+    writeFile(path: string, content = "") {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, content);
     }
   };
 }

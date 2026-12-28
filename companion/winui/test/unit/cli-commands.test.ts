@@ -12,6 +12,7 @@ import { runStatus } from "#src/cli/status.ts";
 import { isOrigin } from "#src/setup/host-manifest.ts";
 import type { InstallState } from "#src/setup/install.ts";
 import type { VersionAnswer } from "#src/setup/registered-host.ts";
+import type { ShellPort } from "#src/tray/ports.ts";
 
 const IDENTITY = {
   appName: "cyber-journeys",
@@ -45,95 +46,60 @@ function state(overrides: Partial<InstallState> = {}) {
   return value;
 }
 
-function fakePresence({ isRunning = false, canStop = true, canAnswer = true } = {}) {
-  const events: string[] = [];
-  let isHostRunning = isRunning;
-  let onStop: () => void = doNothing;
-  return {
-    events,
-    stopHeld: () => onStop(),
-    presence: {
-      isRunning: () => Promise.resolve(isHostRunning),
-      requestStop() {
-        events.push("stop");
-        return Promise.resolve(canStop);
-      },
-      waitUntilRunning(isWanted: boolean) {
-        events.push(`wait ${isWanted}`);
-        isHostRunning = isWanted;
-        return Promise.resolve(canAnswer);
-      },
-      hold(stop: () => void) {
-        onStop = stop;
-        events.push("hold");
-        return Promise.resolve(!isHostRunning);
-      },
-      release: () => events.push("release")
-    }
-  };
-}
-
 describe("mode decision (EP-1)", () => {
-  test("no arguments is the tray", () => {
-    assert.equal(
-      commandFrom({
-        args: [],
-        isOrigin
-      }),
-      COMMAND.TRAY
-    );
-  });
-
-  test("an extension origin is the host", () => {
-    assert.equal(
-      commandFrom({
-        args: ["chrome-extension://abc/"],
-        isOrigin
-      }),
-      COMMAND.HOST
-    );
-  });
-
-  test("otherwise the word is the command, exactly", () => {
-    assert.equal(
-      commandFrom({
-        args: ["Status"],
-        isOrigin
-      }),
-      "Status"
-    );
-    assert.equal(
-      commandFrom({
-        args: ["status"],
-        isOrigin
-      }),
-      COMMAND.STATUS
-    );
-  });
+  for (const { name, args, command } of [
+    {
+      name: "no arguments is the tray",
+      args: [],
+      command: COMMAND.TRAY
+    },
+    {
+      name: "an extension origin is the host",
+      args: ["chrome-extension://abc/"],
+      command: COMMAND.HOST
+    },
+    {
+      name: "otherwise the word is the command",
+      args: ["status"],
+      command: COMMAND.STATUS
+    },
+    {
+      name: "the word is kept exactly",
+      args: ["Status"],
+      command: "Status"
+    }
+  ]) {
+    test(name, () => {
+      assert.equal(
+        commandFrom({
+          args,
+          isOrigin
+        }),
+        command
+      );
+    });
+  }
 });
 
 describe("dispatch", () => {
   function setUp(handler: CommandHandler) {
     const events: string[] = [];
-    function recorded(command: string) {
-      return () => {
-        events.push(`ran ${command}`);
-        return 0;
-      };
+    function runAnother() {
+      return assert.fail("another command ran");
     }
 
     const handlers: Record<Command, CommandHandler> = {
-      [COMMAND.HOST]: recorded(COMMAND.HOST),
-      [COMMAND.INSTALL]: recorded(COMMAND.INSTALL),
-      [COMMAND.UNINSTALL]: recorded(COMMAND.UNINSTALL),
+      [COMMAND.HOST]: runAnother,
+      [COMMAND.INSTALL]: runAnother,
+      [COMMAND.UNINSTALL]: runAnother,
       [COMMAND.STATUS]: handler,
-      [COMMAND.START]: recorded(COMMAND.START),
-      [COMMAND.STOP]: recorded(COMMAND.STOP),
-      [COMMAND.TRAY]: recorded(COMMAND.TRAY),
-      [COMMAND.RUN]: recorded(COMMAND.RUN),
-      [COMMAND.READ]: recorded(COMMAND.READ),
-      [COMMAND.READ_TIPS]: recorded(COMMAND.READ_TIPS),
-      [COMMAND.PROFILES]: recorded(COMMAND.PROFILES)
+      [COMMAND.START]: runAnother,
+      [COMMAND.STOP]: runAnother,
+      [COMMAND.TRAY]: runAnother,
+      [COMMAND.RUN]: runAnother,
+      [COMMAND.READ]: runAnother,
+      [COMMAND.READ_TIPS]: runAnother,
+      [COMMAND.PROFILES]: runAnother
     };
     return {
       events,
@@ -314,133 +280,104 @@ describe("status (EP-6)", () => {
 });
 
 describe("start, stop and run (EP-7 to EP-9)", () => {
-  test("start when running", async () => {
+  function setUp({ isRunning = false, canStop = true, canAnswer = true } = {}) {
     const { lines, output } = collector();
-    const { presence } = fakePresence({ isRunning: true });
+    const events: string[] = [];
     const started: string[] = [];
-    const code = await runStart({
-      output,
-      identity: IDENTITY,
-      presence,
-      shell: {
-        start: ({ executable, argument }) => started.push(`${executable} ${argument}`)
-      },
-      executablePath: "C:\\app.exe"
-    });
-    assert.equal(code, 0);
+    let isHostRunning = isRunning;
+    let onStop: () => void = doNothing;
+    return {
+      lines,
+      events,
+      started,
+      stopHeld: () => onStop(),
+      options: {
+        output,
+        identity: IDENTITY,
+        presence: {
+          isRunning: () => Promise.resolve(isHostRunning),
+          requestStop() {
+            events.push("stop");
+            return Promise.resolve(canStop);
+          },
+          waitUntilRunning(isWanted: boolean) {
+            events.push(`wait ${isWanted}`);
+            isHostRunning = isWanted;
+            return Promise.resolve(canAnswer);
+          },
+          hold(stop: () => void) {
+            onStop = stop;
+            events.push("hold");
+            return Promise.resolve(!isHostRunning);
+          },
+          release: () => events.push("release")
+        },
+        shell: {
+          start: ({ executable, argument }: Parameters<ShellPort["start"]>[0]) =>
+            started.push(`${executable} ${argument}`)
+        },
+        executablePath: "C:\\app.exe"
+      }
+    };
+  }
+
+  test("start when running", async () => {
+    const { lines, started, options } = setUp({ isRunning: true });
+    assert.equal(await runStart(options), 0);
     assert.deepEqual(started, []);
     assert.deepEqual(lines, ["cyber-journeys is already running"]);
   });
 
   test("start hands the tray word to the shell and waits", async () => {
-    const { lines, output } = collector();
-    const { presence, events } = fakePresence();
-    const started: string[] = [];
-    await runStart({
-      output,
-      identity: IDENTITY,
-      presence,
-      shell: {
-        start: ({ executable, argument }) => started.push(`${executable} ${argument}`)
-      },
-      executablePath: "C:\\app.exe"
-    });
+    const { lines, events, started, options } = setUp();
+    await runStart(options);
     assert.deepEqual(started, ["C:\\app.exe tray"]);
     assert.deepEqual(events, ["wait true"]);
     assert.deepEqual(lines, ["cyber-journeys is running - Edge is answered again"]);
   });
 
   test("start that is never answered throws", async () => {
-    const { output } = collector();
-    const { presence } = fakePresence({ canAnswer: false });
     await assert.rejects(
-      runStart({
-        output,
-        identity: IDENTITY,
-        presence,
-        shell: {
-          start: () => undefined
-        },
-        executablePath: "C:\\app.exe"
-      }),
+      runStart(setUp({ canAnswer: false }).options),
       /cyber-journeys was started but never answered/
     );
   });
 
   test("stop when not running", async () => {
-    const { lines, output } = collector();
-    const { presence } = fakePresence();
-    assert.equal(
-      await runStop({
-        output,
-        identity: IDENTITY,
-        presence
-      }),
-      0
-    );
+    const { lines, options } = setUp();
+    assert.equal(await runStop(options), 0);
     assert.deepEqual(lines, ["cyber-journeys is not running"]);
   });
 
   test("stop asks, waits for the end and says so", async () => {
-    const { lines, output } = collector();
-    const { presence, events } = fakePresence({ isRunning: true });
-    await runStop({
-      output,
-      identity: IDENTITY,
-      presence
-    });
+    const { lines, events, options } = setUp({ isRunning: true });
+    await runStop(options);
     assert.deepEqual(events, ["stop", "wait false"]);
     assert.deepEqual(lines, ["cyber-journeys has stopped - Edge is told no until it is started again"]);
   });
 
   test("stop refused and stop that did not end both throw", async () => {
-    const { output } = collector();
-    await assert.rejects(
-      runStop({
-        output,
-        identity: IDENTITY,
-        presence: fakePresence({
-          isRunning: true,
-          canStop: false
-        }).presence
-      }),
-      /cyber-journeys is running but does not take a stop/
-    );
-    await assert.rejects(
-      runStop({
-        output,
-        identity: IDENTITY,
-        presence: fakePresence({
-          isRunning: true,
-          canAnswer: false
-        }).presence
-      }),
-      /cyber-journeys took the stop but is still running/
-    );
+    const refused = setUp({
+      isRunning: true,
+      canStop: false
+    });
+    await assert.rejects(runStop(refused.options), /cyber-journeys is running but does not take a stop/);
+    const unanswered = setUp({
+      isRunning: true,
+      canAnswer: false
+    });
+    await assert.rejects(runStop(unanswered.options), /cyber-journeys took the stop but is still running/);
   });
 
   test("run when another holds presence", async () => {
-    const { lines, output } = collector();
-    const { presence } = fakePresence({ isRunning: true });
-    assert.equal(
-      await runInConsole({
-        output,
-        identity: IDENTITY,
-        presence
-      }),
-      0
-    );
+    const { lines, options } = setUp({ isRunning: true });
+    assert.equal(await runInConsole(options), 0);
     assert.deepEqual(lines, ["cyber-journeys is already running"]);
   });
 
   test("run holds until a stop arrives, then releases", async () => {
-    const { lines, output } = collector();
-    const { presence, events, stopHeld } = fakePresence();
-    const finished = runInConsole({
-      output,
-      identity: IDENTITY,
-      presence
-    });
+    const { lines, events, stopHeld, options } = setUp();
+    const finished = runInConsole(options);
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(lines, ['cyber-journeys 1.2.3 is running - "cyber-journeys stop" ends it']);
     stopHeld();
@@ -456,27 +393,28 @@ describe("read and read-tips (EP-10, EP-11)", () => {
     tips: () => ({ toJson: () => '{"ok":true,"tips":[]}' })
   };
 
-  test("read prints the journeys indented", () => {
-    const { lines, output } = collector();
-    assert.equal(
-      printJourneys({
-        output,
-        read
-      }),
-      0
-    );
-    assert.deepEqual(lines, ['{\n  "ok": true,\n  "journeys": [\n    1\n  ]\n}']);
-  });
-
-  test("read-tips prints the tips indented", () => {
-    const { lines, output } = collector();
-    assert.equal(
-      printTips({
-        output,
-        read
-      }),
-      0
-    );
-    assert.deepEqual(lines, ['{\n  "ok": true,\n  "tips": []\n}']);
-  });
+  for (const { name, print, text } of [
+    {
+      name: "read prints the journeys indented",
+      print: printJourneys,
+      text: '{\n  "ok": true,\n  "journeys": [\n    1\n  ]\n}'
+    },
+    {
+      name: "read-tips prints the tips indented",
+      print: printTips,
+      text: '{\n  "ok": true,\n  "tips": []\n}'
+    }
+  ]) {
+    test(name, () => {
+      const { lines, output } = collector();
+      assert.equal(
+        print({
+          output,
+          read
+        }),
+        0
+      );
+      assert.deepEqual(lines, [text]);
+    });
+  }
 });

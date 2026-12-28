@@ -89,67 +89,41 @@ test("report does nothing visible by default with no console", () => {
   });
 });
 
-function reach({
-  isTerminal,
-  kind
-}: {
-  isTerminal: boolean;
-  kind:
-    | {
-        isFile: boolean;
-        isPipe: boolean;
-      }
-    | undefined;
-}) {
-  return isDescriptorReachable({
-    isTerminal,
-    kindOf: () => kind
-  });
-}
-
 test("an output is reachable when it is a terminal, a file or a pipe, and not when nothing was handed over", () => {
-  assert.equal(
-    reach({
+  for (const { isTerminal = false, isFile = false, isPipe = false, isReachable } of [
+    {
       isTerminal: true,
-      kind: undefined
-    }),
-    true
-  );
-  assert.equal(
-    reach({
-      isTerminal: false,
-      kind: {
-        isFile: true,
-        isPipe: false
-      }
-    }),
-    true
-  );
-  assert.equal(
-    reach({
-      isTerminal: false,
-      kind: {
-        isFile: false,
-        isPipe: true
-      }
-    }),
-    true
-  );
-  assert.equal(
-    reach({
-      isTerminal: false,
-      kind: {
-        isFile: false,
-        isPipe: false
-      }
-    }),
-    false
-  );
-  assert.equal(
-    reach({
-      isTerminal: false,
-      kind: undefined
-    }),
-    false
-  );
+      isReachable: true
+    },
+    {
+      isFile: true,
+      isReachable: true
+    },
+    {
+      isPipe: true,
+      isReachable: true
+    },
+    { isReachable: false }
+  ]) {
+    assert.equal(
+      isDescriptorReachable({
+        isTerminal,
+        kindOf: () => ({
+          isFile,
+          isPipe
+        })
+      }),
+      isReachable
+    );
+  }
+
+  for (const isTerminal of [true, false]) {
+    assert.equal(
+      isDescriptorReachable({
+        isTerminal,
+        kindOf: () => undefined
+      }),
+      isTerminal
+    );
+  }
 });

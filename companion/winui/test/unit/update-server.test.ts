@@ -1,27 +1,29 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import type { Server } from "node:http";
+import { once } from "node:events";
+import { writeFileSync } from "node:fs";
 import { request } from "node:http";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, before, describe, test } from "node:test";
+import { text } from "node:stream/consumers";
+import { describe, test } from "node:test";
 
-import { createUpdateServer } from "#infra/gcp/server/static-server.ts";
+import { CONTENT, createFeed, FEED, TOKEN } from "./feed-fixtures.ts";
 
-const TOKEN = "0123456789abcdef0123456789abcdef";
-const FEED_PATH = `/${TOKEN}/journeys`;
-const ZIP_BYTES = Buffer.from("0123456789");
+const ZIP_PATH = `${FEED}/cyber-journeys-1.0.0.zip`;
 const STATUS_OK = 200;
 const STATUS_PARTIAL = 206;
 const STATUS_NOT_FOUND = 404;
 const STATUS_NOT_ALLOWED = 405;
 const STATUS_NOT_SATISFIABLE = 416;
 
-let directory = "";
-let server: Server;
-let port = 0;
+const feed = createFeed({
+  "cyber-journeys-1.0.0.zip": CONTENT,
+  "releases.json": '{"releases":[]}'
+});
+writeFileSync(join(feed.rootDirectory, "secret.txt"), "secret");
+const origin = await feed.serve();
 
-function fetchRaw({
+/** The path goes out as it is written, where `fetch` would resolve a traversal before sending it */
+async function fetchRaw({
   path,
   method = "GET",
   headers = {}
@@ -30,63 +32,28 @@ function fetchRaw({
   method?: string;
   headers?: Record<string, string>;
 }) {
-  return new Promise<{
-    status: number;
-    headers: Record<string, string | string[] | undefined>;
-    body: Buffer;
-  }>((resolve, reject) => {
-    const outgoing = request(
-      {
-        host: "127.0.0.1",
-        port,
-        path,
-        method,
-        headers
-      },
-      incoming => {
-        const chunks: Buffer[] = [];
-        incoming.on("data", chunk => chunks.push(chunk));
-        incoming.on("end", () =>
-          resolve({
-            status: incoming.statusCode ?? 0,
-            headers: incoming.headers,
-            body: Buffer.concat(chunks)
-          })
-        );
-      }
-    );
-    outgoing.on("error", reject);
-    outgoing.end();
+  const outgoing = request(origin, {
+    path,
+    method,
+    headers
   });
+  outgoing.end();
+  const [incoming] = await once(outgoing, "response");
+  return {
+    status: incoming.statusCode,
+    headers: incoming.headers,
+    body: await text(incoming)
+  };
 }
 
-before(async () => {
-  directory = mkdtempSync(join(tmpdir(), "update-server-"));
-  mkdirSync(join(directory, TOKEN, "journeys"), { recursive: true });
-  writeFileSync(join(directory, TOKEN, "journeys", "cyber-journeys-1.0.0.zip"), ZIP_BYTES);
-  writeFileSync(join(directory, TOKEN, "journeys", "releases.json"), '{"releases":[]}');
-  writeFileSync(join(directory, "secret.txt"), "secret");
-  server = createUpdateServer({
-    rootDirectory: directory,
-    token: TOKEN,
-    app: "journeys",
-    releaseName: "cyber-journeys"
+function fetchRange(range: string) {
+  return fetchRaw({
+    path: ZIP_PATH,
+    headers: {
+      range
+    }
   });
-  await new Promise<void>(resolve => {
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const address = server.address();
-  assert.ok(address !== null && typeof address === "object");
-  port = address.port;
-});
-
-after(() => {
-  server.close();
-  rmSync(directory, {
-    recursive: true,
-    force: true
-  });
-});
+}
 
 describe("update feed server", () => {
   test("answers /health", async () => {
@@ -95,74 +62,55 @@ describe("update feed server", () => {
   });
 
   test("serves a zip with its type, length and a year of caching", async () => {
-    const response = await fetchRaw({ path: `${FEED_PATH}/cyber-journeys-1.0.0.zip` });
+    const response = await fetchRaw({ path: ZIP_PATH });
     assert.equal(response.status, STATUS_OK);
     assert.equal(response.headers["content-type"], "application/zip");
-    assert.equal(response.headers["content-length"], String(ZIP_BYTES.length));
+    assert.equal(response.headers["content-length"], String(CONTENT.length));
     assert.equal(response.headers["cache-control"], "public, max-age=31536000, immutable");
-    assert.deepEqual(response.body, ZIP_BYTES);
+    assert.equal(response.body, CONTENT);
   });
 
   test("never caches releases.json", async () => {
-    const response = await fetchRaw({ path: `${FEED_PATH}/releases.json` });
+    const response = await fetchRaw({ path: `${FEED}/releases.json` });
     assert.equal(response.status, STATUS_OK);
     assert.equal(response.headers["cache-control"], "no-cache");
     assert.match(String(response.headers["content-type"]), /^application\/json/u);
   });
 
   test("serves a byte range with 206", async () => {
-    const response = await fetchRaw({
-      path: `${FEED_PATH}/cyber-journeys-1.0.0.zip`,
-      headers: {
-        range: "bytes=2-5"
-      }
-    });
+    const response = await fetchRange("bytes=2-5");
     assert.equal(response.status, STATUS_PARTIAL);
-    assert.equal(response.headers["content-range"], `bytes 2-5/${ZIP_BYTES.length}`);
-    assert.equal(response.body.toString(), "2345");
+    assert.equal(response.headers["content-range"], `bytes 2-5/${CONTENT.length}`);
+    assert.equal(response.body, "2345");
   });
 
   test("serves an open-ended range", async () => {
-    const response = await fetchRaw({
-      path: `${FEED_PATH}/cyber-journeys-1.0.0.zip`,
-      headers: {
-        range: "bytes=7-"
-      }
-    });
+    const response = await fetchRange("bytes=7-");
     assert.equal(response.status, STATUS_PARTIAL);
-    assert.equal(response.body.toString(), "789");
+    assert.equal(response.body, "789");
   });
 
   test("refuses a bad range with 416", async () => {
     for (const range of ["bytes=50-60", "bytes=5-2", "bytes=abc", "bytes=-"]) {
-      const response = await fetchRaw({
-        path: `${FEED_PATH}/cyber-journeys-1.0.0.zip`,
-        headers: {
-          range
-        }
-      });
+      const response = await fetchRange(range);
       assert.equal(response.status, STATUS_NOT_SATISFIABLE, range);
-      assert.equal(response.headers["content-range"], `bytes */${ZIP_BYTES.length}`);
+      assert.equal(response.headers["content-range"], `bytes */${CONTENT.length}`);
     }
   });
 
-  test("answers 404 outside the token path, for a directory and for a wrong token", async () => {
+  test("answers 404 outside the token path, for a directory, for a wrong token and for an encoded traversal", async () => {
     for (const path of [
       "/",
       "/secret.txt",
       `/${TOKEN}/`,
-      `${FEED_PATH}/`,
-      FEED_PATH,
-      `/${"f".repeat(32)}/journeys/releases.json`
+      `${FEED}/`,
+      FEED,
+      `/${"f".repeat(32)}/journeys/releases.json`,
+      `${FEED}/%2e%2e/%2e%2e/secret.txt`
     ]) {
       const response = await fetchRaw({ path });
       assert.equal(response.status, STATUS_NOT_FOUND, path);
     }
-  });
-
-  test("answers 404 to an encoded traversal", async () => {
-    const response = await fetchRaw({ path: `${FEED_PATH}/%2e%2e/%2e%2e/secret.txt` });
-    assert.equal(response.status, STATUS_NOT_FOUND);
   });
 
   test("survives a malformed escape", async () => {
@@ -174,7 +122,7 @@ describe("update feed server", () => {
 
   test("answers 405 to anything but GET and HEAD", async () => {
     const response = await fetchRaw({
-      path: `${FEED_PATH}/releases.json`,
+      path: `${FEED}/releases.json`,
       method: "POST"
     });
     assert.equal(response.status, STATUS_NOT_ALLOWED);

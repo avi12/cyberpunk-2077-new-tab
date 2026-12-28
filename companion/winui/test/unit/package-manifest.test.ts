@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildManifest, packageVersion } from "#package/manifest.ts";
-import { readManifestValues } from "#package/manifest.ts";
+import { buildManifest, packageVersion, readManifestValues } from "#package/manifest.ts";
 import type { ManifestValues } from "#package/manifest.ts";
 
 const VALUES: ManifestValues = {
@@ -20,79 +19,54 @@ const ESCAPED_DESCRIPTION = "Reads &lt;journeys&gt; &amp; tips";
 const TOKEN = /<(?<closing>\/?)(?<tag>[\w:]+)(?<attributes>[^>]*?)(?<selfClosing>\/?)>|(?<text>[^<]+)/g;
 const ATTRIBUTE = /(?<key>[\w:]+)="(?<value>[^"]*)"/g;
 
-interface XmlNode {
+interface XmlElement {
   tag: string;
   attributes: Map<string, string>;
-  children: XmlNode[];
   text: string;
 }
 
-function createNode({ tag, attributes }: { tag: string; attributes: string }) {
-  const pairs = [...attributes.matchAll(ATTRIBUTE)].map(
-    pair => [pair.groups?.["key"] ?? "", pair.groups?.["value"] ?? ""] as const
-  );
-  const node: XmlNode = {
-    tag,
-    attributes: new Map(pairs),
-    children: [],
-    text: ""
-  };
-  return node;
-}
-
+/** Every element of a well formed document */
 function parse(xml: string) {
-  const root = createNode({
-    tag: "#document",
-    attributes: ""
-  });
-  const stack = [root];
+  const elements: XmlElement[] = [];
+  const open: XmlElement[] = [];
   const body = xml.replaceAll(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->/g, "");
-  for (const match of body.matchAll(TOKEN)) {
-    const { closing, tag, attributes, selfClosing, text } = match.groups ?? {};
-    const parent = stack.at(-1);
-    assert.ok(parent, "the manifest is balanced");
-
-    const isText = text !== undefined;
-    if (isText) {
+  for (const { groups = {} } of body.matchAll(TOKEN)) {
+    const { closing, tag = "", attributes = "", selfClosing, text } = groups;
+    if (text?.trim()) {
+      const parent = open.at(-1);
+      assert.ok(parent, "the manifest is balanced");
       parent.text += text.trim();
-      continue;
     }
 
-    const isClosing = closing === "/";
-    if (isClosing) {
-      stack.pop();
-      continue;
+    if (closing) {
+      assert.equal(open.pop()?.tag, tag, "the manifest is well formed");
     }
 
-    const node = createNode({
-      tag: tag ?? "",
-      attributes: attributes ?? ""
-    });
-    parent.children.push(node);
+    const isElement = tag !== "" && !closing;
+    if (isElement) {
+      const element = {
+        tag,
+        attributes: new Map(
+          [...attributes.matchAll(ATTRIBUTE)].map(pair => [pair.groups?.["key"] ?? "", pair.groups?.["value"] ?? ""])
+        ),
+        text: ""
+      };
+      elements.push(element);
 
-    const isOpen = selfClosing !== "/";
-    if (isOpen) {
-      stack.push(node);
+      if (!selfClosing) {
+        open.push(element);
+      }
     }
   }
 
-  assert.equal(stack.length, 1, "the manifest is well formed");
-  return root;
+  assert.equal(open.length, 0, "the manifest is well formed");
+  return elements;
 }
 
-function descendants(root: XmlNode) {
-  const found: XmlNode[] = [];
-  const pending = [...root.children];
-  for (const node of pending) {
-    found.push(node);
-    pending.push(...node.children);
-  }
-
-  return found;
-}
+const elements = parse(buildManifest(VALUES));
 
 function find(tag: string) {
-  return descendants(manifest).filter(node => node.tag === tag);
+  return elements.filter(element => element.tag === tag);
 }
 
 function only(tag: string) {
@@ -101,8 +75,6 @@ function only(tag: string) {
   assert.equal(others.length, 0, `${tag} is unique`);
   return first;
 }
-
-const manifest = parse(buildManifest(VALUES));
 
 test("the version is the package's plus a reserved zero", () => {
   assert.equal(packageVersion("1.2.3"), "1.2.3.0");
@@ -126,18 +98,18 @@ test("the description is escaped in Properties and on the tile", () => {
 
 test("the one folder and the one key are not virtualized", () => {
   assert.deepEqual(
-    find("virtualization:ExcludedDirectory").map(node => node.text),
+    find("virtualization:ExcludedDirectory").map(element => element.text),
     [String.raw`$(KnownFolder:LocalAppData)\Cyber Journeys\host`]
   );
   assert.deepEqual(
-    find("virtualization:ExcludedKey").map(node => node.text),
+    find("virtualization:ExcludedKey").map(element => element.text),
     [String.raw`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`]
   );
 });
 
 test("the capabilities are runFullTrust and unvirtualizedResources", () => {
   assert.deepEqual(
-    find("rescap:Capability").map(node => node.attributes.get("Name")),
+    find("rescap:Capability").map(element => element.attributes.get("Name")),
     ["runFullTrust", "unvirtualizedResources"]
   );
 });
@@ -154,7 +126,7 @@ test("one application runs the launcher as a full trust app", () => {
 
 test("both aliases and the startup task belong to the launcher", () => {
   assert.deepEqual(
-    find("uap5:ExecutionAlias").map(node => node.attributes.get("Alias")),
+    find("uap5:ExecutionAlias").map(element => element.attributes.get("Alias")),
     ["cyber-journeys-tray.exe", "cyber-journeys-host.exe"]
   );
   const task = only("desktop:StartupTask");

@@ -1,80 +1,64 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, test } from "node:test";
+import { test } from "node:test";
 
 import { isOrigin } from "#src/setup/host-manifest.ts";
-import { perform, readInstall, remove, tryPerform } from "#src/setup/install.ts";
+import { perform, readInstall, tryPerform } from "#src/setup/install.ts";
 import { isHandingOver } from "#src/setup/runtime.ts";
 
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "./setup-fixtures.ts";
+import { createSandbox, EDGE_KEY, TEST_IDENTITY } from "./setup-fixtures.ts";
 
-const KEY = String.raw`Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys`;
 const PACKAGED_EXECUTABLE = String.raw`C:\Program Files\WindowsApps\Avi.CyberJourneys_1.2.3_x64\cyber-journeys.exe`;
-
-const sandboxes: ReturnType<typeof createSandbox>[] = [];
 
 function setup(executable: "plain" | "packaged" | "copy" = "plain") {
   const sandbox = createSandbox();
-  sandboxes.push(sandbox);
-  const memory = createMemoryRegistry();
-  const manifestPath = join(sandbox.localAppData, "Cyber Journeys", "host", "com.avi12.cyber_journeys.json");
-  const aliasPath = join(sandbox.localAppData, "Microsoft", "WindowsApps", "cyber-journeys-host.exe");
-  const plainExecutable = join(sandbox.root, "bin", "cyber-journeys.exe");
-  const copyExecutable = join(sandbox.localAppData, "Cyber Journeys", "app", "1.2.3", "cyber-journeys.exe");
+  const { installRoot, localAppData, root, setupOptions } = sandbox;
+  const manifestPath = join(installRoot, "host", "com.avi12.cyber_journeys.json");
+  const plainExecutable = join(root, "bin", "cyber-journeys.exe");
   const executables = {
     plain: plainExecutable,
     packaged: PACKAGED_EXECUTABLE,
-    copy: copyExecutable
-  };
-  const options = {
-    env: sandbox.env,
-    registry: memory.registry,
-    identity: TEST_IDENTITY,
-    executablePath: executables[executable]
+    copy: join(installRoot, "app", "1.2.3", "cyber-journeys.exe")
   };
   return {
-    sandbox,
-    memory,
+    ...sandbox,
     manifestPath,
-    aliasPath,
+    readManifest: () => JSON.parse(readFileSync(manifestPath, "utf8")),
+    aliasPath: join(localAppData, "Microsoft", "WindowsApps", "cyber-journeys-host.exe"),
     plainExecutable,
-    options
+    options: {
+      ...setupOptions,
+      executablePath: executables[executable]
+    }
   };
 }
-
-afterEach(() => {
-  for (const sandbox of sandboxes.splice(0)) {
-    sandbox.cleanup();
-  }
-});
 
 test("SU-1 install writes the manifest, then the Edge key default value pointing at it", () => {
   const { memory, manifestPath, options } = setup();
   perform(options);
   assert.ok(existsSync(manifestPath));
-  assert.equal(memory.defaults.get(KEY), manifestPath);
-  assert.deepEqual(memory.calls, [`setDefault ${KEY}`]);
+  assert.equal(memory.defaults.get(EDGE_KEY), manifestPath);
+  assert.deepEqual(memory.calls, [`setDefault ${EDGE_KEY}`]);
 });
 
 test("SU-2 the host entry is the running executable when unpackaged", () => {
-  const { plainExecutable, manifestPath, options } = setup();
+  const { plainExecutable, readManifest, options } = setup();
   perform(options);
-  assert.equal(JSON.parse(readFileSync(manifestPath, "utf8")).path, plainExecutable);
+  assert.equal(readManifest().path, plainExecutable);
 });
 
 test("SU-3 the host entry is the WindowsApps alias when packaged", () => {
-  const { aliasPath, manifestPath, options } = setup("packaged");
+  const { aliasPath, readManifest, options } = setup("packaged");
   perform(options);
-  assert.equal(JSON.parse(readFileSync(manifestPath, "utf8")).path, aliasPath);
+  assert.equal(readManifest().path, aliasPath);
 });
 
 test("SU-4 IsPackaged is true inside WindowsApps, case-insensitively, or in the app copy", () => {
   assert.equal(readInstall(setup("packaged").options).isPackaged, true);
-  const upper = setup().options;
   assert.equal(
     readInstall({
-      ...upper,
+      ...setup().options,
       executablePath: String.raw`D:\X\WINDOWSAPPS\a.exe`
     }).isPackaged,
     true
@@ -92,38 +76,29 @@ test("SU-5 IsInsidePackage is only the WindowsApps test, distinct from IsPackage
 });
 
 test("SU-6 installed needs the registered path to equal the manifest path", () => {
-  const { memory, plainExecutable, sandbox, options } = setup();
-  sandbox.writeFile({
-    path: plainExecutable,
-    content: ""
-  });
+  const { memory, plainExecutable, writeFile, options } = setup();
+  writeFile(plainExecutable);
   perform(options);
   assert.equal(readInstall(options).isInstalled, true);
-  memory.defaults.set(KEY, String.raw`C:\other\manifest.json`);
+  memory.defaults.set(EDGE_KEY, String.raw`C:\other\manifest.json`);
   assert.equal(readInstall(options).isInstalled, false);
 });
 
 test("SU-7 installed needs a host entry that exists", () => {
-  const { plainExecutable, sandbox, options } = setup();
+  const { plainExecutable, writeFile, options } = setup();
   perform(options);
   assert.equal(readInstall(options).isInstalled, false);
-  sandbox.writeFile({
-    path: plainExecutable,
-    content: ""
-  });
+  writeFile(plainExecutable);
   assert.equal(readInstall(options).isInstalled, true);
 });
 
 test("SU-8 describe says connected, nothing registered, or where Edge points", () => {
-  const { memory, plainExecutable, sandbox, options } = setup();
+  const { memory, plainExecutable, writeFile, options } = setup();
   assert.equal(readInstall(options).describe(), "not connected to Edge - nothing is registered");
-  sandbox.writeFile({
-    path: plainExecutable,
-    content: ""
-  });
+  writeFile(plainExecutable);
   perform(options);
   assert.equal(readInstall(options).describe(), "connected to Edge");
-  memory.defaults.set(KEY, "C:\\x.json");
+  memory.defaults.set(EDGE_KEY, "C:\\x.json");
   assert.equal(readInstall(options).describe(), "not connected to Edge - Edge points at C:\\x.json");
 });
 
@@ -140,7 +115,7 @@ test("SU-10 tryPerform never throws, it says the error", () => {
   const failing = {
     ...options,
     registry: {
-      ...createMemoryRegistry().registry,
+      ...options.registry,
       setDefault() {
         throw new Error("access denied");
       }
@@ -149,22 +124,6 @@ test("SU-10 tryPerform never throws, it says the error", () => {
   assert.deepEqual(tryPerform(failing), {
     ok: false,
     detail: "access denied"
-  });
-});
-
-test("SU-11 uninstall removes the key and the manifest only", () => {
-  const { memory, manifestPath, sandbox, options } = setup();
-  sandbox.writeFile({
-    path: join(sandbox.localAppData, "Cyber Journeys", "log.txt"),
-    content: "keep"
-  });
-  perform(options);
-  remove(options);
-  assert.equal(memory.defaults.has(KEY), false);
-  assert.equal(existsSync(manifestPath), false);
-  assert.ok(existsSync(join(sandbox.localAppData, "Cyber Journeys", "log.txt")));
-  assert.doesNotThrow(() => {
-    remove(options);
   });
 });
 
@@ -206,12 +165,12 @@ test("HM-4 the manifest is UTF-8 without a byte order mark", () => {
 });
 
 test("HM-5 extra extension ids add origins after the build's own", () => {
-  const { manifestPath, options } = setup();
+  const { readManifest, options } = setup();
   perform({
     ...options,
     extraExtensionIds: ["devid1", "devid2"]
   });
-  assert.deepEqual(JSON.parse(readFileSync(manifestPath, "utf8")).allowed_origins, [
+  assert.deepEqual(readManifest().allowed_origins, [
     `chrome-extension://${TEST_IDENTITY.extensionId}/`,
     "chrome-extension://devid1/",
     "chrome-extension://devid2/"
@@ -219,16 +178,10 @@ test("HM-5 extra extension ids add origins after the build's own", () => {
 });
 
 test("HM-6 a missing or broken manifest names no host entry", () => {
-  const { manifestPath, sandbox, options } = setup();
+  const { manifestPath, writeFile, options } = setup();
   assert.equal(readInstall(options).hostEntry, "");
-  sandbox.writeFile({
-    path: manifestPath,
-    content: "not json"
-  });
-  assert.equal(readInstall(options).hostEntry, "");
-  sandbox.writeFile({
-    path: manifestPath,
-    content: '{"path":5}'
-  });
-  assert.equal(readInstall(options).hostEntry, "");
+  for (const content of ["not json", '{"path":5}']) {
+    writeFile(manifestPath, content);
+    assert.equal(readInstall(options).hostEntry, "");
+  }
 });

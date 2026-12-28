@@ -6,23 +6,22 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { PICKER_PIPE_NAME } from "#src/app/picker-guard.ts";
 import { IDENTITY } from "#src/core/identity.ts";
 import { PROFILE_CHOICE_FILE_NAME } from "#src/core/profile-choice.ts";
+import { STEP_MILLISECONDS, until } from "#test/until.ts";
+import { runWindowScript, uia } from "#test/windows/support/uia.ts";
 
 import { localState } from "./sandbox.ts";
 
 const PROJECT_ROOT = path.join(import.meta.dirname, "..", "..");
 const BUNDLE = path.join(PROJECT_ROOT, "dist-app", "main.js");
-const UIA_SCRIPT = path.join(PROJECT_ROOT, "test", "windows", "support", "uia.ps1");
 const WINDOW_SCRIPT = path.join(import.meta.dirname, "window-state.ps1");
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning"];
 const WAIT_MILLISECONDS = 120_000;
-const STEP_MILLISECONDS = 20_000;
-const POLL_MILLISECONDS = 200;
 const PIPE_PROBE_MILLISECONDS = 1000;
-const BYTE_ORDER_MARK = /^﻿/u;
 
 const sandboxes: string[] = [];
 const started: ReturnType<typeof spawn>[] = [];
@@ -46,24 +45,19 @@ function isPipeHeld() {
   });
 }
 
-function sandboxWith(
-  profiles: readonly {
-    directory: string;
-    name: string;
-  }[]
-) {
+function sandboxWith(profiles: readonly string[]) {
   const root = mkdtempSync(path.join(tmpdir(), "cyber-picker-it-"));
   sandboxes.push(root);
   const localAppData = path.join(root, "local");
   const userData = path.join(localAppData, "Microsoft", "Edge", "User Data");
   const infoCache: Record<string, { name: string }> = {};
-  for (const { directory, name } of profiles) {
+  for (const directory of profiles) {
     const folder = path.join(userData, directory, "EdgeJourneys");
     mkdirSync(folder, { recursive: true });
     const database = new DatabaseSync(path.join(folder, "EdgeJourneys.db"));
     database.exec("CREATE TABLE journeys (id INTEGER PRIMARY KEY, title TEXT)");
     database.close();
-    infoCache[directory] = { name };
+    infoCache[directory] = { name: directory };
   }
 
   writeFileSync(path.join(userData, "Local State"), localState(infoCache));
@@ -84,72 +78,28 @@ function startPicker(localAppData: string) {
     windowsHide: true
   });
   started.push(child);
-  const exited = new Promise<number | null>(resolve => child.once("exit", code => resolve(code)));
+  const exited = new Promise<number | null>(resolve => child.once("exit", resolve));
   return {
     child,
     exited
   };
 }
 
-function powershell({ script, args }: { script: string; args: string[] }) {
-  return execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, ...args], {
-    encoding: "utf8",
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"]
-  }).trim();
-}
-
-function uia({ pid, action, id = "" }: { pid: number | undefined; action: string; id?: string }) {
-  const output = powershell({
-    script: UIA_SCRIPT,
-    args: ["-ProcessId", String(pid), "-Action", action, "-Id", id]
-  });
-  return output.length === 0 ? null : JSON.parse(output.replace(BYTE_ORDER_MARK, ""));
-}
-
 function windowAction({ pid, action }: { pid: number | undefined; action: string }) {
-  return powershell({
+  return runWindowScript({
     script: WINDOW_SCRIPT,
-    args: ["-ProcessId", String(pid), "-Action", action]
+    pid,
+    action
   });
-}
-
-async function until({
-  describe: what,
-  probe,
-  timeoutMilliseconds = STEP_MILLISECONDS
-}: {
-  describe: string;
-  probe(): boolean;
-  timeoutMilliseconds?: number;
-}) {
-  const deadline = Date.now() + timeoutMilliseconds;
-  while (Date.now() < deadline) {
-    try {
-      if (probe()) {
-        return;
-      }
-    } catch {
-      // the window is not there yet
-    }
-
-    await new Promise(resolve => setTimeout(resolve, POLL_MILLISECONDS));
-  }
-
-  throw new Error(`timed out waiting for ${what}`);
 }
 
 async function endsWithin({ exited, milliseconds }: { exited: Promise<number | null>; milliseconds: number }) {
-  return await Promise.race([
-    exited,
-    new Promise<string>(resolve => setTimeout(() => resolve("still running"), milliseconds))
-  ]);
+  return await Promise.race([exited, sleep(milliseconds, "still running")]);
 }
 
 describe("the picker as the built bundle", () => {
   before(async () => {
-    const isHeld = await isPipeHeld();
-    assert.equal(isHeld, false, "a picker is already open on this machine; close it and run again");
+    assert.equal(await isPipeHeld(), false, "a picker is already open on this machine; close it and run again");
     execFileSync(process.execPath, [...NODE_FLAGS, path.join(PROJECT_ROOT, "scripts", "build-app.ts")], {
       cwd: PROJECT_ROOT,
       stdio: "ignore"
@@ -158,10 +108,7 @@ describe("the picker as the built bundle", () => {
 
   after(() => {
     for (const child of started) {
-      const isRunning = child.exitCode === null;
-      if (isRunning) {
-        child.kill();
-      }
+      child.kill();
     }
 
     for (const root of sandboxes) {
@@ -173,16 +120,7 @@ describe("the picker as the built bundle", () => {
   });
 
   test("choosing writes the profile file, the first row removes it, a second launch focuses the first", async () => {
-    const { localAppData, choiceFile } = sandboxWith([
-      {
-        directory: "Default",
-        name: "Person 1"
-      },
-      {
-        directory: "Profile 1",
-        name: "Work"
-      }
-    ]);
+    const { localAppData, choiceFile } = sandboxWith(["Default", "Profile 1"]);
     const first = startPicker(localAppData);
     const pid = first.child.pid;
     await until({
@@ -274,13 +212,7 @@ describe("the picker as the built bundle", () => {
   });
 
   test("with one profile the process exits without a window", async () => {
-    const { localAppData } = sandboxWith([
-      {
-        directory: "Default",
-        name: "Person 1"
-      }
-    ]);
-    const only = startPicker(localAppData);
+    const only = startPicker(sandboxWith(["Default"]).localAppData);
     assert.equal(
       await endsWithin({
         exited: only.exited,

@@ -10,13 +10,9 @@ import { createSandbox } from "#test/unit/setup-fixtures.ts";
 
 describe("steam build", () => {
   it("is read back from the variant file", () => {
-    const sandbox = createSandbox();
-    sandbox.writeFile({
-      path: join(sandbox.root, VARIANT_FILE_NAME),
-      content: JSON.stringify({ variant: VARIANT.STEAM })
-    });
-    assert.equal(readVariant({ [APP_DIRECTORY_ENV]: sandbox.root }), VARIANT.STEAM);
-    sandbox.cleanup();
+    const { root, writeFile } = createSandbox();
+    writeFile(join(root, VARIANT_FILE_NAME), JSON.stringify({ variant: VARIANT.STEAM }));
+    assert.equal(readVariant({ [APP_DIRECTORY_ENV]: root }), VARIANT.STEAM);
   });
 
   it("never updates itself", () => {

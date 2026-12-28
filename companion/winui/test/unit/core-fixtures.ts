@@ -1,11 +1,20 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { logFilePath } from "#src/core/log.ts";
+import { createPresence } from "#src/core/presence.ts";
+
+import { cleanUpLater, createTemporaryDirectory } from "./cleanup.ts";
 
 const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
 
 const MICROSECONDS_PER_MILLISECOND = 1000n;
+
+const WAIT_MILLISECONDS = 5000;
+
+const POLL_MILLISECONDS = 20;
 
 /** A time_stamp for a Unix time in milliseconds; above 2^53 for any date this century */
 export function timeStampFor(unixMilliseconds: bigint) {
@@ -20,13 +29,33 @@ export function uniquePipeName() {
   return `\\\\.\\pipe\\cyber-journeys-test-${process.pid}-${Date.now()}-${counter}`;
 }
 
-/** A temp folder holding a fake Edge `User Data` and a fake app data directory, removed by `dispose` */
+/** A presence that lets go of its pipe, one of its own by default, once the current test is over */
+export function createTestPresence(options: Parameters<typeof createPresence>[0] = {}) {
+  const presence = createPresence({
+    pipeName: uniquePipeName(),
+    ...options
+  });
+  cleanUpLater(() => presence.release());
+
+  return presence;
+}
+
+type JourneyRow = [timeStamp: bigint, journeysData: string];
+
+/** A temp folder holding a fake Edge `User Data` and a fake app data directory */
 export function createSandbox() {
-  const root = mkdtempSync(path.join(tmpdir(), "cyber-core-"));
+  const root = createTemporaryDirectory("cyber-core-");
   const userData = path.join(root, "User Data");
   const appData = path.join(root, "Cyber Journeys");
-  mkdirSync(userData, { recursive: true });
-  mkdirSync(appData, { recursive: true });
+  mkdirSync(userData);
+  mkdirSync(appData);
+
+  function profileFile(...segments: [profile: string, folder: string, file: string]) {
+    const file = path.join(userData, ...segments);
+    mkdirSync(path.dirname(file), { recursive: true });
+
+    return file;
+  }
 
   return {
     root,
@@ -36,86 +65,72 @@ export function createSandbox() {
       userData,
       appDataDirectory: appData
     },
-    dispose() {
-      rmSync(root, {
-        recursive: true,
-        force: true
-      });
+    log() {
+      const file = logFilePath(appData);
+
+      return existsSync(file) ? readFileSync(file, "utf8") : "";
+    },
+    /** Builds the tiny database Edge would have written, one row per entry */
+    writeJourneys({
+      profile = "Default",
+      rows = [],
+      hasOtherTable = false,
+      modifiedSeconds
+    }: {
+      profile?: string;
+      rows?: readonly JourneyRow[];
+      hasOtherTable?: boolean;
+      modifiedSeconds?: number;
+    } = {}) {
+      const file = profileFile(profile, "EdgeJourneys", "EdgeJourneys.db");
+      const database = new DatabaseSync(file);
+      database.exec("CREATE TABLE IF NOT EXISTS journeys_data (time_stamp INTEGER, journeys_data TEXT)");
+      database.exec("CREATE TABLE IF NOT EXISTS other (value TEXT)");
+      const insert = database.prepare("INSERT INTO journeys_data VALUES (?, ?)");
+      for (const row of rows) {
+        insert.run(...row);
+      }
+
+      if (hasOtherTable) {
+        database.exec("INSERT INTO other VALUES ('x')");
+      }
+
+      database.close();
+
+      if (modifiedSeconds) {
+        utimesSync(file, modifiedSeconds, modifiedSeconds);
+      }
+    },
+    writeTips({
+      profile = "Default",
+      text = "{}",
+      modifiedSeconds
+    }: {
+      profile?: string;
+      text?: string;
+      modifiedSeconds?: number;
+    } = {}) {
+      const file = profileFile(profile, "Copilot Tips", "CopilotTipsCache.json");
+      writeFileSync(file, text);
+
+      if (modifiedSeconds) {
+        utimesSync(file, modifiedSeconds, modifiedSeconds);
+      }
+
+      return file;
     }
   };
 }
 
-export interface JourneyRow {
-  timeStamp: bigint;
-  journeysData: string;
-}
-
-/** Builds the tiny database Edge would have written, one row per entry */
-export function writeJourneysDatabase({
-  userData,
-  profile,
-  rows,
-  hasOtherTable = false
-}: {
-  userData: string;
-  profile: string;
-  rows: readonly JourneyRow[];
-  hasOtherTable?: boolean;
-}) {
-  const directory = path.join(userData, profile, "EdgeJourneys");
-  mkdirSync(directory, { recursive: true });
-  const file = path.join(directory, "EdgeJourneys.db");
-  const database = new DatabaseSync(file);
-  database.exec("CREATE TABLE IF NOT EXISTS journeys_data (time_stamp INTEGER, journeys_data TEXT)");
-  database.exec("CREATE TABLE IF NOT EXISTS other (value TEXT)");
-  const insert = database.prepare("INSERT INTO journeys_data VALUES (?, ?)");
-  for (const row of rows) {
-    insert.run(row.timeStamp, row.journeysData);
-  }
-
-  if (hasOtherTable) {
-    database.exec("INSERT INTO other VALUES ('x')");
-  }
-
-  database.close();
-
-  return file;
-}
-
-export function writeTipsCache({ userData, profile, text }: { userData: string; profile: string; text: string }) {
-  const directory = path.join(userData, profile, "Copilot Tips");
-  mkdirSync(directory, { recursive: true });
-  const file = path.join(directory, "CopilotTipsCache.json");
-  writeFileSync(file, text);
-
-  return file;
-}
-
-export function setModifiedTime({ file, seconds }: { file: string; seconds: number }) {
-  utimesSync(file, seconds, seconds);
-}
-
-export function sleep(milliseconds: number) {
-  return new Promise<void>(resolve => {
-    setTimeout(resolve, milliseconds);
-  });
-}
-
-/** Polls until `isDone` holds, or fails the test's wait after `timeoutMilliseconds` */
-export async function waitFor({
-  isDone,
-  timeoutMilliseconds = 5000
-}: {
-  isDone: () => boolean;
-  timeoutMilliseconds?: number;
-}) {
-  const deadline = Date.now() + timeoutMilliseconds;
+/** Polls until `isDone` holds; false when it never did */
+export async function waitFor(isDone: () => boolean) {
+  const deadline = Date.now() + WAIT_MILLISECONDS;
   while (Date.now() < deadline) {
     if (isDone()) {
       return true;
     }
 
-    await sleep(20);
+    await sleep(POLL_MILLISECONDS);
   }
 
   return isDone();
@@ -126,15 +141,14 @@ export function decodeFrames(bytes: Buffer) {
   const messages: string[] = [];
   let offset = 0;
   while (offset < bytes.length) {
-    const length = bytes.readUInt32LE(offset);
-    const end = offset + 4 + length;
-    const isEndAboveBytesLength = end > bytes.length;
-    if (isEndAboveBytesLength) {
+    const start = offset + Uint32Array.BYTES_PER_ELEMENT;
+    offset = start + bytes.readUInt32LE(offset);
+    const isCutShort = offset > bytes.length;
+    if (isCutShort) {
       throw new Error("a frame was cut short");
     }
 
-    messages.push(bytes.subarray(offset + 4, end).toString("utf8"));
-    offset = end;
+    messages.push(bytes.toString("utf8", start, offset));
   }
 
   return messages;

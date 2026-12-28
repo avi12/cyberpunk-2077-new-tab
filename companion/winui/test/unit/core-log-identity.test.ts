@@ -17,23 +17,15 @@ function readJson(relative: string) {
 describe("log format and rotation", () => {
   test("a line is local time, two spaces, the message, a newline", () => {
     const sandbox = createSandbox();
-    const now = new Date(2026, 0, 5, 7, 8, 9);
-    writeLog({
-      message: "hello",
-      directory: sandbox.appData,
-      now: () => now
-    });
-    writeLog({
-      message: "again",
-      directory: sandbox.appData,
-      now: () => now
-    });
+    for (const message of ["hello", "again"]) {
+      writeLog({
+        message,
+        directory: sandbox.appData,
+        now: () => new Date(2026, 0, 5, 7, 8, 9)
+      });
+    }
 
-    assert.equal(
-      readFileSync(logFilePath(sandbox.appData), "utf8"),
-      "2026-01-05 07:08:09  hello\n2026-01-05 07:08:09  again\n"
-    );
-    sandbox.dispose();
+    assert.equal(sandbox.log(), "2026-01-05 07:08:09  hello\n2026-01-05 07:08:09  again\n");
   });
 
   test("the directory is created when missing", () => {
@@ -45,7 +37,6 @@ describe("log format and rotation", () => {
     });
 
     assert.equal(existsSync(logFilePath(nested)), true);
-    sandbox.dispose();
   });
 
   test("a log at 256 KiB rotates to .log.1, replacing the old one", () => {
@@ -59,8 +50,7 @@ describe("log format and rotation", () => {
     });
 
     assert.equal(statSync(`${file}.1`).size, 256 * 1024);
-    assert.match(readFileSync(file, "utf8"), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d {2}fresh\n$/);
-    sandbox.dispose();
+    assert.match(sandbox.log(), /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d {2}fresh\n$/);
   });
 
   test("a log just under 256 KiB does not rotate", () => {
@@ -73,7 +63,6 @@ describe("log format and rotation", () => {
     });
 
     assert.equal(existsSync(`${file}.1`), false);
-    sandbox.dispose();
   });
 
   test("never throws, even when the directory is a file", () => {
@@ -87,7 +76,6 @@ describe("log format and rotation", () => {
         directory: blocker
       })
     );
-    sandbox.dispose();
   });
 });
 

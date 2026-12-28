@@ -1,20 +1,11 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { startPicker } from "./support/harness.ts";
+import { until } from "#test/until.ts";
+
+import { ONE_PROFILE, START_MILLISECONDS, startPicker, TWO_PROFILES } from "./support/harness.ts";
 
 type Picker = Awaited<ReturnType<typeof startPicker>>;
-
-const TWO_PROFILES = [
-  {
-    directory: "Default",
-    name: "Person 1"
-  },
-  {
-    directory: "Profile 1",
-    name: "Work"
-  }
-];
 
 describe("the picker against fake profile ports", () => {
   let picker: Picker;
@@ -26,25 +17,22 @@ describe("the picker against fake profile ports", () => {
   }
 
   function untilNamed(text: string) {
-    return picker.until({
+    return until({
       describe: `a control named "${text}"`,
       probe: () => names().some(name => name.includes(text))
     });
   }
 
   before(async () => {
-    picker = await startPicker({
-      profiles: TWO_PROFILES,
-      chosen: "Default"
-    });
-    await picker.until({
+    picker = await startPicker();
+    await until({
       describe: "the list",
       probe: () =>
-        picker.tryUia({
+        picker.uia({
           action: "exists",
           id: "profile-automatic"
         }) === true,
-      timeoutMilliseconds: picker.startMilliseconds
+      timeoutMilliseconds: START_MILLISECONDS
     });
   });
 
@@ -60,14 +48,13 @@ describe("the picker against fake profile ports", () => {
   });
 
   test("choosing another profile writes it, and choosing it again writes nothing", () => {
-    picker.uia({
-      action: "select",
-      id: "profile-Profile 1"
-    });
-    picker.uia({
-      action: "select",
-      id: "profile-Profile 1"
-    });
+    for (let i = 0; i < 2; i++) {
+      picker.uia({
+        action: "select",
+        id: "profile-Profile 1"
+      });
+    }
+
     assert.deepEqual(picker.writes(), ["write Profile 1"]);
   });
 
@@ -89,16 +76,11 @@ describe("the picker against fake profile ports", () => {
 
   test("a machine that drops to one profile empties the list and opens the notice", async () => {
     picker.setState({
-      profiles: [
-        TWO_PROFILES[0] ?? {
-          directory: "Default",
-          name: "Person 1"
-        }
-      ],
+      profiles: ONE_PROFILE,
       chosen: ""
     });
     await untilNamed("Nothing to choose");
-    await picker.until({
+    await until({
       describe: "the list to empty",
       probe: () => !names().includes("Work")
     });

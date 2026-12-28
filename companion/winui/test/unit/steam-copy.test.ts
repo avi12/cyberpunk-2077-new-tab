@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, test } from "node:test";
+import { test } from "node:test";
 
 import { IDENTITY_FILE_NAME, REDIST_FOLDER, VARIANT } from "#src/core/variants.ts";
 import { resolveContext } from "#src/setup/context.ts";
@@ -14,57 +14,36 @@ import {
   takeOverFromPackage
 } from "#src/setup/runtime.ts";
 import { setStartWithWindows } from "#src/setup/startup.ts";
-import { createMemoryRegistry, createSandbox, TEST_IDENTITY } from "#test/unit/setup-fixtures.ts";
-
-const sandboxes: ReturnType<typeof createSandbox>[] = [];
-
-afterEach(() => {
-  for (const sandbox of sandboxes.splice(0)) {
-    sandbox.cleanup();
-  }
-});
+import { createSandbox, TEST_IDENTITY } from "#test/unit/setup-fixtures.ts";
 
 function setup() {
-  const sandbox = createSandbox();
-  sandboxes.push(sandbox);
-  const library = join(sandbox.root, "steamapps", "common", "Cyber Journeys");
+  const { installRoot, memory, root, setupOptions, writeFile } = createSandbox();
+  const library = join(root, "steamapps", "common", "Cyber Journeys");
   const executablePath = join(library, "cyber-journeys.exe");
-  const files = {
-    [executablePath]: "exe",
-    [join(library, REDIST_FOLDER, "installer.exe")]: "redist",
-    [join(library, IDENTITY_FILE_NAME)]: JSON.stringify({ version: "2.0.0" })
-  };
-  for (const [path, content] of Object.entries(files)) {
-    sandbox.writeFile({
-      path,
-      content
-    });
-  }
-
-  const registry = createMemoryRegistry();
+  writeFile(executablePath, "exe");
+  writeFile(join(library, REDIST_FOLDER, "installer.exe"), "redist");
+  writeFile(join(library, IDENTITY_FILE_NAME), JSON.stringify({ version: "2.0.0" }));
   const started: string[] = [];
   const options = {
-    env: sandbox.env,
+    ...setupOptions,
     identity: {
       ...TEST_IDENTITY,
       variant: VARIANT.STEAM
     },
     executablePath,
-    registry: registry.registry,
     startDetached: ({ file }: { file: string }) => started.push(file),
     log: () => undefined
   };
-  const copyDirectory = join(sandbox.localAppData, "Cyber Journeys", "app", "1.2.3");
-  const copyOptions = {
-    ...options,
-    executablePath: join(copyDirectory, "cyber-journeys.exe")
-  };
+  const copyDirectory = join(installRoot, "app", "1.2.3");
   return {
     options,
-    copyOptions,
+    copyOptions: {
+      ...options,
+      executablePath: join(copyDirectory, "cyber-journeys.exe")
+    },
     copyDirectory,
     executablePath,
-    registry,
+    memory,
     started
   };
 }
@@ -80,13 +59,13 @@ test("the install hook copies out without the redistributables and points Edge a
 });
 
 test("a copy starts at login through the library, and hands back to it after an update", async () => {
-  const { options, copyOptions, executablePath, registry, started } = setup();
+  const { options, copyOptions, executablePath, memory, started } = setup();
   registerSteamCopy(options);
   setStartWithWindows({
     isEnabled: true,
     options: copyOptions
   });
-  assert.deepEqual([...registry.values.values()], [`"${executablePath}" tray`]);
+  assert.deepEqual([...memory.values.values()], [`"${executablePath}" tray`]);
   assert.equal(await installedVersion(copyOptions), "2.0.0");
   takeOverFromPackage(copyOptions);
   assert.deepEqual(started, [executablePath]);

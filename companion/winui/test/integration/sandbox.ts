@@ -6,8 +6,7 @@ import path from "node:path";
 
 import { createShell } from "#src/app/shell.ts";
 import type { SpawnProcess } from "#src/app/shell.ts";
-import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
-import { isChoosable } from "#src/core/edge-profiles.ts";
+import { isChoosable, profilesWithJourneys } from "#src/core/edge-profiles.ts";
 import { IDENTITY } from "#src/core/identity.ts";
 import { logFilePath, writeLog } from "#src/core/log.ts";
 import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
@@ -89,8 +88,23 @@ export function queryRegistry({ keyPrefix, key }: { keyPrefix: string; key: stri
   return regQuery(`HKCU\\${keyPrefix}${key}`);
 }
 
+function sandboxRoot(keyPrefix: string) {
+  return `HKCU\\${keyPrefix}`.replace(/\\$/u, "");
+}
+
 export function isSandboxKeyGone(keyPrefix: string) {
-  return regQuery(`HKCU\\${keyPrefix}`.replace(/\\$/u, "")) === undefined;
+  return regQuery(sandboxRoot(keyPrefix)) === undefined;
+}
+
+export function deleteSandboxKey(keyPrefix: string) {
+  try {
+    execFileSync("reg.exe", ["delete", sandboxRoot(keyPrefix), "/f"], {
+      stdio: "ignore",
+      windowsHide: true
+    });
+  } catch {
+    // never created
+  }
 }
 
 export const EDGE_KEY = "Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.avi12.cyber_journeys";
@@ -107,7 +121,7 @@ interface RecordedSpawn {
   stdio: unknown;
 }
 
-export interface ExistingSandbox {
+interface ExistingSandbox {
   root: string;
   keyPrefix: string;
   pipeName: string;
@@ -131,11 +145,11 @@ export function createSandbox({
   const executablePath = path.join(binDirectory, "cyber-journeys.exe");
   writeFileSync(executablePath, "");
   const pipeName = existing?.pipeName ?? `\\\\.\\pipe\\cyber-it-${randomBytes(RANDOM_BYTES).toString("hex")}`;
-  const env = { LOCALAPPDATA: localAppData };
-  const registry = createSandboxRegistry(keyPrefix);
   const setupOptions = {
-    env,
-    registry,
+    env: {
+      LOCALAPPDATA: localAppData
+    },
+    registry: createSandboxRegistry(keyPrefix),
     executablePath
   };
   const spawns: RecordedSpawn[] = [];
@@ -169,8 +183,7 @@ export function createSandbox({
     }
 
     const child = spawn(file, args, spawnOptions);
-    const hasPid = child.pid !== undefined;
-    if (hasPid) {
+    if (child.pid) {
       children.push(child.pid);
     }
 
@@ -233,10 +246,6 @@ export function createSandbox({
       })
   };
 
-  function directoryExists(directory: string) {
-    return statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true;
-  }
-
   const runtimePort: RuntimePort = {
     canUpdateItself: false,
     requestUpdateCheck: () => Promise.resolve(),
@@ -245,8 +254,8 @@ export function createSandbox({
     prune: () => Promise.resolve(),
     installedVersion: () => installedVersion(setupOptions),
     takeOverFromPackage: () => takeOverFromPackage(setupOptions),
-    fileExists: file => existsSync(file),
-    directoryExists
+    fileExists: existsSync,
+    directoryExists: directory => statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true
   };
 
   function trayOptions({
@@ -286,15 +295,7 @@ export function createSandbox({
       }
     }
 
-    const keyRoot = keyPrefix.replace(/\\$/u, "");
-    try {
-      execFileSync("reg.exe", ["delete", `HKCU\\${keyRoot}`, "/f"], {
-        stdio: "ignore",
-        windowsHide: true
-      });
-    } catch {
-      // never created
-    }
+    deleteSandboxKey(keyPrefix);
 
     rmSync(root, {
       recursive: true,
@@ -305,13 +306,9 @@ export function createSandbox({
   return {
     root,
     keyPrefix,
-    localAppData,
     appData,
-    userData,
     executablePath,
     pipeName,
-    env,
-    registry,
     spawns,
     addProfile,
     trayOptions,

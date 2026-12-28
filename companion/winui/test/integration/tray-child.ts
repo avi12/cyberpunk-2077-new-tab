@@ -1,11 +1,10 @@
 import { appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
-import { defaultProfile, resolveMenu } from "winui-svelte/tray/menu";
-
 import { runTray } from "#src/app/tray-session.ts";
 import { createPresence } from "#src/core/presence.ts";
 import type { TrayFactory } from "#src/tray/tray.ts";
+import { menuLines } from "#test/menu-lines.ts";
 
 import { createSandbox } from "./sandbox.ts";
 
@@ -25,12 +24,8 @@ function record(line: string) {
 
 const commands = createInterface({ input: process.stdin });
 commands.on("line", line => {
-  const found = resolveMenu({
-    items: menu,
-    profile: defaultProfile({ level: "full" })
-  }).find(candidate => candidate.id === line);
-  const isSelectable = found && "select" in found;
-  if (isSelectable) {
+  const found = menuLines(menu).find(candidate => candidate.id === line);
+  if (found && "select" in found) {
     found.select();
   }
 });

@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import net from "node:net";
 import { describe, test } from "node:test";
 
 import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "#src/app/picker-guard.ts";
 import { isPickerOffered, runPicker } from "#src/app/picker-session.ts";
 import { createShell, entryArguments } from "#src/app/shell.ts";
+import type { SpawnProcess } from "#src/app/shell.ts";
 import type { ProfilesPort } from "#src/tray/ports.ts";
+
+import { cleanUpLater } from "./cleanup.ts";
+import { uniquePipeName, waitFor } from "./core-fixtures.ts";
 
 function doNothing() {}
 
-function uniquePipe() {
-  return `\\\\.\\pipe\\cyber-journeys-test-${randomUUID()}`;
+function createGuard(pipeName: string) {
+  const guard = createPickerGuard({ pipeName });
+  cleanUpLater(() => guard.release());
+  return guard;
 }
 
 function profilesWith(count: number) {
@@ -37,50 +43,38 @@ describe("picker guard (EP-13, EP-14)", () => {
   });
 
   test("the first claims, the second does not and asks the first to focus", async () => {
-    const pipeName = uniquePipe();
-    const first = createPickerGuard({ pipeName });
-    const second = createPickerGuard({ pipeName });
+    const pipeName = uniquePipeName();
+    const first = createGuard(pipeName);
+    const second = createGuard(pipeName);
     let focusCount = 0;
-    const { promise: focused, resolve } = Promise.withResolvers<void>();
-    assert.equal(
-      await first.claim(() => {
-        focusCount++;
-        resolve();
-      }),
-      true
-    );
+    assert.equal(await first.claim(() => focusCount++), true);
     assert.equal(await second.claim(() => undefined), false);
     assert.equal(await second.askFocus(), true);
-    await focused;
+    assert.equal(await waitFor(() => focusCount > 0), true);
     assert.equal(focusCount, 1);
-    first.release();
   });
 
   test("any other word is not a focus request", async () => {
-    const pipeName = uniquePipe();
-    const guard = createPickerGuard({ pipeName });
+    const pipeName = uniquePipeName();
+    const guard = createGuard(pipeName);
     let focusCount = 0;
     await guard.claim(() => focusCount++);
-    await new Promise<void>(resolve => {
-      const socket = net.connect(pipeName, () => socket.end("hello"));
-      socket.on("close", () => resolve());
-    });
+    const socket = net.connect(pipeName, () => socket.end("hello"));
+    await once(socket, "close");
     assert.equal(focusCount, 0);
-    guard.release();
   });
 
   test("asking where nothing is held answers false", async () => {
-    assert.equal(await createPickerGuard({ pipeName: uniquePipe() }).askFocus(), false);
+    assert.equal(await createGuard(uniquePipeName()).askFocus(), false);
   });
 
   test("the pipe is free again after release", async () => {
-    const pipeName = uniquePipe();
-    const first = createPickerGuard({ pipeName });
+    const pipeName = uniquePipeName();
+    const first = createGuard(pipeName);
     await first.claim(() => undefined);
     first.release();
-    const second = createPickerGuard({ pipeName });
+    const second = createGuard(pipeName);
     assert.equal(await second.claim(() => undefined), true);
-    second.release();
   });
 });
 
@@ -149,14 +143,9 @@ describe("runPicker", () => {
 
 describe("shell", () => {
   function recorder() {
-    const calls: {
-      file: string;
-      args: string[];
-      spawnOptions: object;
-    }[] = [];
-    const logged: string[] = [];
+    const calls: Parameters<SpawnProcess>[0][] = [];
     const shell = createShell({
-      log: message => logged.push(message),
+      log: message => assert.fail(message),
       entry: ["--flag", "main.js"],
       spawnProcess(call) {
         calls.push(call);
@@ -168,7 +157,6 @@ describe("shell", () => {
     });
     return {
       calls,
-      logged,
       shell
     };
   }
@@ -179,13 +167,17 @@ describe("shell", () => {
       executable: "C:\\node.exe",
       argument: "profiles"
     });
-    assert.equal(calls[0]?.file, "C:\\node.exe");
-    assert.deepEqual(calls[0]?.args, ["--flag", "main.js", "profiles"]);
-    assert.deepEqual(calls[0]?.spawnOptions, {
-      detached: true,
-      stdio: "ignore",
-      windowsHide: true
-    });
+    assert.deepEqual(calls, [
+      {
+        file: "C:\\node.exe",
+        args: ["--flag", "main.js", "profiles"],
+        spawnOptions: {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true
+        }
+      }
+    ]);
   });
 
   test("a start of the launcher carries only the word, not Node's flags and script", () => {
