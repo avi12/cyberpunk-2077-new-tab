@@ -11,12 +11,11 @@ import process from "node:process";
 import { CDP_PORT, launchBrowser, PROJECT_ROOT } from "./browser.mjs";
 
 /** Opera is not a target (it blocks `chrome_url_overrides`), only a spare Chromium to check against. */
-const BUILD_DIRECTORIES = {
-  chrome: join(PROJECT_ROOT, ".output", "chrome-mv3"),
-  edge: join(PROJECT_ROOT, ".output", "chrome-mv3"),
-  opera: join(PROJECT_ROOT, ".output", "chrome-mv3"),
-  firefox: join(PROJECT_ROOT, ".output", "firefox-mv3")
-};
+const SINGLE_BROWSER_FLAGS = ["edge", "firefox", "opera"];
+
+function buildDirectory(browser) {
+  return join(PROJECT_ROOT, ".output", browser === "firefox" ? "firefox-mv3" : "chrome-mv3");
+}
 
 const args = process.argv.slice(2);
 const KEEP_ALIVE_BITS = 1 << 30;
@@ -28,19 +27,7 @@ function browsersRequested() {
     return ["chrome", "edge", "opera", "firefox"];
   }
 
-  if (args.includes("--edge")) {
-    return ["edge"];
-  }
-
-  if (args.includes("--firefox")) {
-    return ["firefox"];
-  }
-
-  if (args.includes("--opera")) {
-    return ["opera"];
-  }
-
-  return ["chrome"];
+  return [SINGLE_BROWSER_FLAGS.find(browser => args.includes(`--${browser}`)) ?? "chrome"];
 }
 
 /** Every Chromium needs a port of its own, or the second one quietly starts without a debugger. */
@@ -65,19 +52,17 @@ function launchPlan() {
 async function launch({ browser, port }) {
   const runner = await launchBrowser({
     browser,
-    sourceDir: BUILD_DIRECTORIES[browser],
+    sourceDir: buildDirectory(browser),
     port
   }).catch(error => {
     console.error(`${browser}: ${error.message}`);
 
     return null;
   });
-  if (!runner) {
-    return null;
+  if (runner) {
+    const debuggerNote = browser === "firefox" ? "" : `, devtools protocol on http://127.0.0.1:${port}`;
+    console.log(`${browser}: sideloaded ${buildDirectory(browser)}${debuggerNote}`);
   }
-
-  const debuggerNote = browser === "firefox" ? "" : `, devtools protocol on http://127.0.0.1:${port}`;
-  console.log(`${browser}: sideloaded ${BUILD_DIRECTORIES[browser]}${debuggerNote}`);
 
   return runner;
 }

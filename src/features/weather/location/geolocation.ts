@@ -36,11 +36,7 @@ export async function locationAccess() {
   }
 }
 
-async function hasLocationAccess() {
-  return (await locationAccess()) === "granted";
-}
-
-export function roundCoordinate(value: number) {
+function roundCoordinate(value: number) {
   return Number(value.toFixed(COORDINATE_DECIMALS));
 }
 
@@ -78,7 +74,6 @@ function currentPosition(timeoutMs: number) {
       position => resolve(position.coords),
       error => resolve(refusalFor(error)),
       {
-        enableHighAccuracy: false,
         timeout: timeoutMs,
         maximumAge: POSITION_MAX_AGE_MS
       }
@@ -96,9 +91,13 @@ const connectionPlaceSchema = coordinatesSchema.extend({
   country: nonEmptyTextSchema.optional()
 });
 
-function placeNamed({ latitude, longitude, name }: { latitude: number; longitude: number; name?: string }) {
+/** A place with no name of its own is called by its coordinates. */
+export function placeNamed(place: z.infer<typeof coordinatesSchema> & { name?: string }) {
+  const latitude = roundCoordinate(place.latitude);
+  const longitude = roundCoordinate(place.longitude);
+
   return {
-    name: name ?? `${latitude}, ${longitude}`,
+    name: place.name || `${latitude}, ${longitude}`,
     latitude,
     longitude
   };
@@ -114,8 +113,7 @@ async function connectionLocation() {
   }
 
   return placeNamed({
-    latitude: roundCoordinate(place.latitude),
-    longitude: roundCoordinate(place.longitude),
+    ...place,
     name: place.city ?? place.region ?? place.country
   });
 }
@@ -129,13 +127,12 @@ const placeSchema = z.object({
 });
 
 async function reverseGeocode({ latitude, longitude }: z.infer<typeof coordinatesSchema>) {
-  const url = new URL(REVERSE_GEOCODE_URL);
-  url.searchParams.set("latitude", String(latitude));
-  url.searchParams.set("longitude", String(longitude));
-  url.searchParams.set("localityLanguage", REVERSE_GEOCODE_LANGUAGE);
-
   const place = await fetchJson({
-    url,
+    url: `${REVERSE_GEOCODE_URL}?${new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      localityLanguage: REVERSE_GEOCODE_LANGUAGE
+    })}`,
     schema: placeSchema
   });
 
@@ -144,7 +141,7 @@ async function reverseGeocode({ latitude, longitude }: z.infer<typeof coordinate
 
 /** Never prompts: without an outright grant, or on a refusal, the connection is asked instead. */
 async function detectLocation() {
-  if (!(await hasLocationAccess())) {
+  if ((await locationAccess()) !== "granted") {
     return connectionLocation();
   }
 
@@ -166,11 +163,9 @@ async function locationFrom(coords: GeolocationCoordinates) {
     return null;
   }
 
-  const name = await reverseGeocode(parsed.data);
-
   return placeNamed({
     ...parsed.data,
-    name
+    name: await reverseGeocode(parsed.data)
   });
 }
 
@@ -180,34 +175,6 @@ let sharedLocationRead: Promise<GeoLocation | null> | null = null;
 export enum LocationSource {
   DEVICE = "device",
   CONNECTION = "connection"
-}
-
-export type AskedLocation =
-  | {
-      isFound: true;
-      source: LocationSource;
-      location: GeoLocation;
-    }
-  | {
-      isFound: false;
-      refusal: LocationRefusal;
-    };
-
-function devicePlace(answer: GeolocationCoordinates | LocationRefusal) {
-  if (isRefusal(answer)) {
-    return Promise.resolve(null);
-  }
-
-  return locationFrom(answer);
-}
-
-/** Coordinates that could not be made into a place count as `unavailable`. */
-function refusalOf(answer: GeolocationCoordinates | LocationRefusal) {
-  if (isRefusal(answer)) {
-    return answer;
-  }
-
-  return LocationRefusal.UNAVAILABLE;
 }
 
 /**
@@ -226,10 +193,9 @@ export function forgetDeviceLocation() {
 export async function askDeviceLocation() {
   sharedLocationRead = null;
   const answer = await currentPosition(ASKED_TIMEOUT_MS);
-  const asked = devicePlace(answer);
-  const fromDevice = await asked;
+  const fromDevice = isRefusal(answer) ? null : await locationFrom(answer);
   if (fromDevice) {
-    sharedLocationRead = asked;
+    sharedLocationRead = Promise.resolve(fromDevice);
 
     return {
       isFound: true as const,
@@ -242,7 +208,8 @@ export async function askDeviceLocation() {
   if (!fromConnection) {
     return {
       isFound: false as const,
-      refusal: refusalOf(answer)
+      /* Coordinates that could not be made into a place count as `unavailable`. */
+      refusal: isRefusal(answer) ? answer : LocationRefusal.UNAVAILABLE
     };
   }
 
@@ -254,6 +221,8 @@ export async function askDeviceLocation() {
     location: fromConnection
   };
 }
+
+export type AskedLocation = Awaited<ReturnType<typeof askDeviceLocation>>;
 
 export function deviceLocation() {
   sharedLocationRead ??= detectLocation().then(fix => {

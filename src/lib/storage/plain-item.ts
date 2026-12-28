@@ -1,4 +1,4 @@
-import type { StorageItemKey, WxtStorageItemOptions } from "wxt/utils/storage";
+import type { StorageItemKey } from "wxt/utils/storage";
 
 import { storage } from "#imports";
 import { plainCopy } from "@/lib/plain";
@@ -13,16 +13,8 @@ import { plainCopy } from "@/lib/plain";
  * The one exception is `sliced-backup.ts`, which writes its slices through `storage.setItems` - but
  * those are always strings, so there is no proxy to strip.
  */
-export function definePlainItem<TValue>({
-  key,
-  options
-}: {
-  key: StorageItemKey;
-  options: WxtStorageItemOptions<TValue> & {
-    fallback: TValue;
-  };
-}) {
-  const item = storage.defineItem<TValue>(key, options);
+export function definePlainItem<TValue>({ key, fallback }: { key: StorageItemKey; fallback: TValue }) {
+  const item = storage.defineItem<TValue>(key, { fallback });
 
   return {
     ...item,

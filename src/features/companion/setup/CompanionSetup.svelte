@@ -4,13 +4,12 @@
     COMPANION_NAME,
     COMPANION_STORE_URL,
     CompanionState,
-    requestCompanionPermission,
-    startCompanionSetup
+    NATIVE_MESSAGING
   } from "@/features/companion/bridge";
   import { RECONNECT_ITEM } from "@/shared/companion-protocol";
   import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import { companion } from "./connection.svelte";
-  import { companionAnsweredItem } from "@/lib/storage/items";
+  import { companionAnsweredItem, companionSetupStartedItem } from "@/lib/storage/items";
   import CompanionNotice from "./CompanionNotice.svelte";
   import {
     COPILOT_MODE_SETTING,
@@ -70,8 +69,6 @@
   $effect(() => {
     void companionAnsweredItem.getValue().then(hasAnswered => (hasCompanionAnswered = hasAnswered));
   });
-
-  const isListening = $derived(RETRY_SCHEDULE[companion.state] !== undefined);
 
   const isWaitingOnApp = $derived(SILENT_WAITS.includes(companion.state));
 
@@ -173,15 +170,29 @@
   });
 </script>
 
-{#snippet storeLink()}
+{#snippet storeLink(analytics = AnalyticsAction.COMPANION_STORE_OPENED, onclick?: () => void)}
   <a
     class="cyber-button cyber-button--primary cyber-button--link"
-    data-analytics={AnalyticsAction.COMPANION_STORE_OPENED}
+    data-analytics={analytics}
     href={COMPANION_STORE_URL}
+    {onclick}
     rel="noopener noreferrer"
     target="_blank">
     {@html iconExternalLink}
     Get the app
+  </a>
+{/snippet}
+
+{#snippet settingsLink(variant: "ghost" | "primary")}
+  <a
+    class="cyber-button cyber-button--{variant} cyber-button--link"
+    data-analytics={AnalyticsAction.COPILOT_SETTINGS_OPENED}
+    href={COPILOT_SETTINGS_URL}
+    onclick={e => {
+      e.preventDefault();
+      void openCopilotSettings();
+    }}>
+    Open Copilot settings
   </a>
 {/snippet}
 
@@ -194,16 +205,10 @@
         are on under {COPILOT_SETTINGS_SECTION} - the {COMPANION_NAME} that reads it is on the Microsoft Store
         {#snippet action()}
           <!-- Also starts the setup, moving the panel on to the permission while the Store opens -->
-          <a
-            class="cyber-button cyber-button--primary cyber-button--link"
-            data-analytics={AnalyticsAction.COMPANION_SETUP_STARTED}
-            href={COMPANION_STORE_URL}
-            onclick={() => void startCompanionSetup().then(() => companion.refresh())}
-            rel="noopener noreferrer"
-            target="_blank">
-            {@html iconExternalLink}
-            Get the app
-          </a>
+          {@render storeLink(
+            AnalyticsAction.COMPANION_SETUP_STARTED,
+            () => void companionSetupStartedItem.setValue(true).then(() => companion.refresh())
+          )}
         {/snippet}
       </CompanionNotice>
     {:else if companion.state === CompanionState.PERMISSION_NEEDED}
@@ -213,20 +218,11 @@
         writes once {COPILOT_MODE_SETTING} and {JOURNEYS_SETTING} are on under {COPILOT_SETTINGS_SECTION}
         {#snippet action()}
           <div class="row">
-            <a
-              class="cyber-button cyber-button--ghost cyber-button--link"
-              data-analytics={AnalyticsAction.COPILOT_SETTINGS_OPENED}
-              href={COPILOT_SETTINGS_URL}
-              onclick={e => {
-                e.preventDefault();
-                void openCopilotSettings();
-              }}>
-              Open Copilot settings
-            </a>
+            {@render settingsLink("ghost")}
             <button
               class="cyber-button cyber-button--primary"
               data-analytics={AnalyticsAction.COMPANION_PERMISSION_ASKED}
-              onclick={() => void requestCompanionPermission()}
+              onclick={() => void browser.permissions.request({ permissions: [NATIVE_MESSAGING] })}
               type="button">
               Link companion
             </button>
@@ -247,16 +243,7 @@
         Nothing from Microsoft Edge yet - it needs {COPILOT_MODE_SETTING}, then {JOURNEYS_SETTING} under
         {COPILOT_SETTINGS_SECTION}, and a little browsing after that
         {#snippet action()}
-          <a
-            class="cyber-button cyber-button--primary cyber-button--link"
-            data-analytics={AnalyticsAction.COPILOT_SETTINGS_OPENED}
-            href={COPILOT_SETTINGS_URL}
-            onclick={e => {
-              e.preventDefault();
-              void openCopilotSettings();
-            }}>
-            Open Copilot settings
-          </a>
+          {@render settingsLink("primary")}
         {/snippet}
       </CompanionNotice>
     {:else if companion.state === CompanionState.LINKING}

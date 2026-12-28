@@ -48,26 +48,21 @@ import {
 class Setting<TValue> {
   readonly #item: StorageItem<TValue>;
   readonly schema: z.ZodType<TValue>;
-  readonly #entrySchema: z.ZodType | null;
   readonly #normalize: (stored: TValue) => TValue;
   #value: TValue;
 
   constructor({
     item,
     schema,
-    entrySchema,
-    normalize
+    normalize = stored => stored
   }: {
     item: StorageItem<TValue>;
     schema: z.ZodType<TValue>;
-    /** For a list, so one entry that no longer reads does not cost the rest. */
-    entrySchema?: z.ZodType;
     normalize?: (stored: TValue) => TValue;
   }) {
     this.#item = item;
     this.schema = schema;
-    this.#entrySchema = entrySchema ?? null;
-    this.#normalize = normalize ?? (stored => stored);
+    this.#normalize = normalize;
     this.#value = $state(item.fallback);
   }
 
@@ -102,35 +97,15 @@ class Setting<TValue> {
    * pinned would otherwise take every other bookmark down with it.
    */
   #repaired(stored: unknown) {
-    const entrySchema = this.#entrySchema;
     const parsedList = z.array(z.unknown()).safeParse(stored);
-    if (!entrySchema || !parsedList.success) {
+    if (!parsedList.success) {
       return this.#item.fallback;
     }
 
-    const kept = parsedList.data.filter(createGuard(entrySchema));
-    const parsedKept = this.schema.safeParse(kept);
+    const isReadable = createGuard(this.schema);
+    const parsedKept = this.schema.safeParse(parsedList.data.filter(entry => isReadable([entry])));
 
     return parsedKept.success ? parsedKept.data : this.#item.fallback;
-  }
-}
-
-class ListSetting<TItem> extends Setting<TItem[]> {
-  constructor({
-    item,
-    entrySchema,
-    normalize
-  }: {
-    item: StorageItem<TItem[]>;
-    entrySchema: z.ZodType<TItem>;
-    normalize?: (stored: TItem[]) => TItem[];
-  }) {
-    super({
-      item,
-      schema: z.array(entrySchema),
-      entrySchema,
-      normalize
-    });
   }
 }
 
@@ -148,21 +123,21 @@ function withShippedWidgetIds(stored: string[]) {
 }
 
 export const settings = {
-  bookmarks: new ListSetting({
+  bookmarks: new Setting({
     item: bookmarksItem,
-    entrySchema: bookmarkSchema
+    schema: z.array(bookmarkSchema)
   }),
-  categoryOrder: new ListSetting({
+  categoryOrder: new Setting({
     item: categoryOrderItem,
-    entrySchema: z.string()
+    schema: z.array(z.string())
   }),
   collapsedCategories: new Setting({
     item: collapsedCategoriesItem,
     schema: z.record(z.string(), z.boolean())
   }),
-  customCategories: new ListSetting({
+  customCategories: new Setting({
     item: customCategoriesItem,
-    entrySchema: z.string()
+    schema: z.array(z.string())
   }),
   promptTarget: new Setting({
     item: promptTargetItem,
@@ -209,14 +184,14 @@ export const settings = {
     item: userNameItem,
     schema: z.string()
   }),
-  widgets: new ListSetting({
+  widgets: new Setting({
     item: widgetsItem,
-    entrySchema: widgetSchema,
+    schema: z.array(widgetSchema),
     normalize: withShippedWidgets
   }),
-  widgetOrder: new ListSetting({
+  widgetOrder: new Setting({
     item: widgetOrderItem,
-    entrySchema: z.string(),
+    schema: z.array(z.string()),
     normalize: withShippedWidgetIds
   }),
   scanLinesMode: new Setting({

@@ -134,7 +134,6 @@ export default defineConfig({
               data_collection_permissions: DATA_COLLECTION
             }
           },
-          permissions: SHARED_PERMISSIONS,
           optional_host_permissions: [BING_WEATHER_ORIGIN]
         }
       : {

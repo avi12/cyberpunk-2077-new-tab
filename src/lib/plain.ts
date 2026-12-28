@@ -36,8 +36,7 @@ function withoutCycles() {
 export function plainCopy<TValue>(value: TValue) {
   const json = JSON.stringify(value, withoutCycles());
   /* Undefined, a function, a symbol: nothing JSON can carry, and nothing a stored value ever is. */
-  const isEncodable = json !== undefined;
-  if (!isEncodable) {
+  if (json === undefined) {
     return value;
   }
 

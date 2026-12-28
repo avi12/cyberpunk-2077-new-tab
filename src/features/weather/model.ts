@@ -20,8 +20,8 @@ export enum WeatherCondition {
  * Records are -89.2 and 56.7, with room either side. Readings come from third parties, so an unbounded
  * number like 1e308 would otherwise reach the card.
  */
-export const TEMPERATURE_CELSIUS_MIN = -100;
-export const TEMPERATURE_CELSIUS_MAX = 70;
+const TEMPERATURE_CELSIUS_MIN = -100;
+const TEMPERATURE_CELSIUS_MAX = 70;
 
 export const weatherReadingSchema = z.object({
   temperature: z.number().min(TEMPERATURE_CELSIUS_MIN).max(TEMPERATURE_CELSIUS_MAX),
@@ -67,13 +67,9 @@ const UNKNOWN_CONDITION = WeatherCondition.CLOUDY;
 
 export function conditionFor(description: string) {
   const phrase = description.toLowerCase();
-  for (const { condition, words } of CONDITION_WORDS) {
-    if (words.some(word => phrase.includes(word))) {
-      return condition;
-    }
-  }
+  const match = CONDITION_WORDS.find(({ words }) => words.some(word => phrase.includes(word)));
 
-  return UNKNOWN_CONDITION;
+  return match?.condition ?? UNKNOWN_CONDITION;
 }
 
 export type WeatherReading = z.infer<typeof weatherReadingSchema>;
@@ -84,7 +80,6 @@ export type WeatherSky = Pick<WeatherReading, "condition" | "description">;
 export enum WeatherRefusal {
   NO_PLACE = "no-place",
   UNREACHABLE = "unreachable",
-  NO_READING = "no-reading",
   NO_ACCESS = "no-access"
 }
 
@@ -92,7 +87,6 @@ export enum WeatherRefusal {
 export const WEATHER_REFUSAL_WORDING: Record<WeatherRefusal, string> = {
   [WeatherRefusal.NO_PLACE]: "Nowhere to read the sky over yet",
   [WeatherRefusal.UNREACHABLE]: "Couldn't reach the sky",
-  [WeatherRefusal.NO_READING]: "Nothing came back",
   [WeatherRefusal.NO_ACCESS]: "Allow Bing in the terminal panel"
 };
 
@@ -143,25 +137,12 @@ export function toFahrenheit(celsius: number) {
   return Math.round((celsius * FAHRENHEIT_RATIO_NUMERATOR) / FAHRENHEIT_RATIO_DENOMINATOR + FAHRENHEIT_OFFSET);
 }
 
-const TEMPERATURE_FORMATS = {
-  celsius: new Intl.NumberFormat(undefined, {
-    style: "unit",
-    unit: "celsius",
-    maximumFractionDigits: 0
-  }),
-  fahrenheit: new Intl.NumberFormat(undefined, {
-    style: "unit",
-    unit: "fahrenheit",
-    maximumFractionDigits: 0
-  })
-};
-
 function temperatureFormat(isCelsius: boolean) {
-  if (isCelsius) {
-    return TEMPERATURE_FORMATS.celsius;
-  }
-
-  return TEMPERATURE_FORMATS.fahrenheit;
+  return new Intl.NumberFormat(undefined, {
+    style: "unit",
+    unit: isCelsius ? "celsius" : "fahrenheit",
+    maximumFractionDigits: 0
+  });
 }
 
 export function formatTemperature({ celsius, isCelsius }: { celsius: number; isCelsius: boolean }) {

@@ -203,14 +203,6 @@
   }
 }
 
-.option-button--cyan[aria-pressed="true"] {
-  &,
-  &:hover {
-    background: var(--cp-primary);
-    color: var(--cp-on-accent);
-  }
-}
-
 /* ---------- Drop zones ---------- */
 
 /* The visible label of a hidden file input; `dropZone` sets `data-dropping` while a file is over it */
@@ -331,8 +323,7 @@
 .page-section {
   width: 100%;
   max-width: var(--cp-column);
-  margin: 0 auto;
-  margin-bottom: 2rem;
+  margin: 0 auto 2rem;
 }
 
 .stack {

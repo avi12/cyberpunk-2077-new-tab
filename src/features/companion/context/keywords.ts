@@ -30,7 +30,6 @@ const EMPTY_WORDS = new Set([
   "most",
   "much",
   "must",
-  "my",
   "need",
   "only",
   "open",
@@ -67,13 +66,14 @@ const EMPTY_WORDS = new Set([
   "your"
 ]);
 
-const MIN_WORD_LENGTH = 4;
+/** Shorter words say nothing about the subject. */
+const WORD_PATTERN = /[a-z]{4,}/g;
 
 /** Mirrors Edge's `LiveTabResolverRequest`, which ranks the context against a `query` rather than sending it whole. */
 export function keywordsOf(prompt: string) {
-  const words = prompt.toLowerCase().match(/[a-z]{2,}/g) ?? [];
+  const words = prompt.toLowerCase().match(WORD_PATTERN) ?? [];
 
-  return new Set(words.filter(word => word.length >= MIN_WORD_LENGTH && !EMPTY_WORDS.has(word)));
+  return new Set(words.filter(word => !EMPTY_WORDS.has(word)));
 }
 
 export function relevanceOf({ text, keywords }: { text: string; keywords: Set<string> }) {

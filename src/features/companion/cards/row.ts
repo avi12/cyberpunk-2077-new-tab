@@ -6,6 +6,8 @@ import { z } from "@/lib/validation/zod";
  * trusted at the width it was taken at, since narrower columns wrap.
  */
 
+const ROW_KEY = "copilotRow";
+
 const rowSchema = z.object({
   width: z.number().positive(),
   height: z.number().positive()
@@ -13,33 +15,16 @@ const rowSchema = z.object({
 
 type Row = z.infer<typeof rowSchema>;
 
-function storedRow(key: string) {
-  const stored = localStorage.getItem(key);
-  if (!stored) {
-    return null;
-  }
-
+export function rememberedRow() {
   try {
-    const row: unknown = JSON.parse(stored);
+    const parsed = rowSchema.safeParse(JSON.parse(localStorage.getItem(ROW_KEY) ?? "null"));
 
-    return row;
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }
 }
 
-export function rememberedRow(key: string) {
-  const parsed = rowSchema.safeParse(storedRow(key));
-
-  return parsed.success ? parsed.data : null;
-}
-
-export function rememberRow({ key, width, height }: Row & { key: string }) {
-  localStorage.setItem(
-    key,
-    JSON.stringify({
-      width,
-      height
-    })
-  );
+export function rememberRow(row: Row) {
+  localStorage.setItem(ROW_KEY, JSON.stringify(row));
 }

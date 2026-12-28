@@ -1,4 +1,5 @@
 import { hostLabel, hostOf } from "@/features/netlinks/link";
+import type { Bookmark } from "@/lib/storage/schema";
 import { BookmarkCategory } from "@/lib/storage/schema";
 
 import type { IconName } from "./choices";
@@ -114,17 +115,11 @@ const SITE_ICONS: Record<string, IconName> = {
 
 // Most specific first, since the first match wins. Matched on word starts, so `developer` answers
 // to `dev` while `rapid` never answers to `api`
-const KEYWORD_ICONS: {
-  icon: IconName;
-  keywords: string[];
-}[] = [
-  {
-    icon: "Bot",
-    keywords: ["ai", "gpt", "llm", "chatbot", "copilot", "assistant", "neural", "prompt", "gemini"]
-  },
-  {
-    icon: "Code",
-    keywords: [
+const KEYWORD_ICONS: [IconName, string[]][] = [
+  ["Bot", ["ai", "gpt", "llm", "chatbot", "copilot", "assistant", "neural", "prompt", "gemini"]],
+  [
+    "Code",
+    [
       "code",
       "coding",
       "dev",
@@ -141,58 +136,22 @@ const KEYWORD_ICONS: {
       "program",
       "engineer"
     ]
-  },
-  {
-    icon: "Terminal",
-    keywords: ["terminal", "shell", "cli", "bash", "linux", "ssh", "server", "console", "kernel"]
-  },
-  {
-    icon: "Security",
-    keywords: ["password", "passkey", "vault", "auth", "login", "2fa", "otp", "credential"]
-  },
-  {
-    icon: "Shield",
-    keywords: ["vpn", "privacy", "firewall", "antivirus", "malwarebytes", "proxy"]
-  },
-  {
-    icon: "Skull",
-    keywords: ["hack", "exploit", "malware", "ctf", "pentest", "vuln", "breach"]
-  },
-  {
-    icon: "Mail",
-    keywords: ["mail", "inbox", "smtp", "imap", "newsletter"]
-  },
-  {
-    icon: "Chat",
-    keywords: ["chat", "social", "forum", "community", "message", "discuss", "thread"]
-  },
-  {
-    icon: "Popcorn",
-    keywords: ["movie", "film", "cinema", "series", "episode", "netflix", "streaming"]
-  },
-  {
-    icon: "Video",
-    keywords: ["video", "watch", "tube", "stream", "webinar", "meet", "conference"]
-  },
-  {
-    icon: "Podcast",
-    keywords: ["podcast", "radio"]
-  },
-  {
-    icon: "Music",
-    keywords: ["music", "audio", "song", "album", "playlist", "sound", "vinyl"]
-  },
-  {
-    icon: "Gaming",
-    keywords: ["game", "gaming", "arcade", "esport", "speedrun", "console"]
-  },
-  {
-    icon: "News",
-    keywords: ["news", "times", "press", "journal", "magazine", "gazette", "herald", "tribune", "blog"]
-  },
-  {
-    icon: "Brain",
-    keywords: [
+  ],
+  ["Terminal", ["terminal", "shell", "cli", "bash", "linux", "ssh", "server", "console", "kernel"]],
+  ["Security", ["password", "passkey", "vault", "auth", "login", "2fa", "otp", "credential"]],
+  ["Shield", ["vpn", "privacy", "firewall", "antivirus", "malwarebytes", "proxy"]],
+  ["Skull", ["hack", "exploit", "malware", "ctf", "pentest", "vuln", "breach"]],
+  ["Mail", ["mail", "inbox", "smtp", "imap", "newsletter"]],
+  ["Chat", ["chat", "social", "forum", "community", "message", "discuss", "thread"]],
+  ["Popcorn", ["movie", "film", "cinema", "series", "episode", "netflix", "streaming"]],
+  ["Video", ["video", "watch", "tube", "stream", "webinar", "meet", "conference"]],
+  ["Podcast", ["podcast", "radio"]],
+  ["Music", ["music", "audio", "song", "album", "playlist", "sound", "vinyl"]],
+  ["Gaming", ["game", "gaming", "arcade", "esport", "speedrun", "console"]],
+  ["News", ["news", "times", "press", "journal", "magazine", "gazette", "herald", "tribune", "blog"]],
+  [
+    "Brain",
+    [
       "learn",
       "course",
       "study",
@@ -206,100 +165,30 @@ const KEYWORD_ICONS: {
       "tutorial",
       "lecture"
     ]
-  },
-  {
-    icon: "Chart",
-    keywords: ["analytic", "dashboard", "metric", "stat", "chart", "report", "insight", "telemetry"]
-  },
-  {
-    icon: "Money",
-    keywords: ["bank", "pay", "finance", "invoice", "tax", "invest", "stock", "crypto", "billing"]
-  },
-  {
-    icon: "Wallet",
-    keywords: ["wallet", "budget", "expense", "ledger"]
-  },
-  {
-    icon: "Shopping",
-    keywords: ["shop", "store", "cart", "checkout", "market", "deal", "coupon", "price"]
-  },
-  {
-    icon: "Basket",
-    keywords: ["grocer", "supermarket", "produce"]
-  },
-  {
-    icon: "Coffee",
-    keywords: ["coffee", "cafe", "espresso", "roaster"]
-  },
-  {
-    icon: "Food",
-    keywords: ["food", "recipe", "restaurant", "eat", "cook", "menu", "pizza", "kitchen", "delivery"]
-  },
-  {
-    icon: "Work",
-    keywords: [
-      "work",
-      "office",
-      "task",
-      "project",
-      "team",
-      "calendar",
-      "meeting",
-      "ticket",
-      "crm",
-      "payroll",
-      "recruit",
-      "drive"
-    ]
-  },
-  {
-    icon: "Design",
-    keywords: ["design", "font", "typeface", "colour", "color", "palette", "icon", "illustrat", "portfolio", "brand"]
-  },
-  {
-    icon: "Camera",
-    keywords: ["photo", "camera", "gallery", "lens", "shutter", "raw"]
-  },
-  {
-    icon: "CCTV",
-    keywords: ["surveil", "cctv", "webcam", "doorbell"]
-  },
-  {
-    icon: "Map",
-    keywords: ["map", "travel", "hotel", "flight", "trip", "route", "transit", "railway", "airline", "tour"]
-  },
-  {
-    icon: "Pin",
-    keywords: ["location", "address", "postcode", "directory"]
-  },
-  {
-    icon: "Heart",
-    keywords: ["health", "fitness", "gym", "workout", "medical", "doctor", "clinic", "yoga", "nutrition"]
-  },
-  {
-    icon: "Paw",
-    keywords: ["pet", "dog", "cat", "animal", "vet", "wildlife"]
-  },
-  {
-    icon: "Home",
-    keywords: ["home", "house", "estate", "rent", "apartment", "mortgage", "furniture", "garden"]
-  },
-  {
-    icon: "Launch",
-    keywords: ["launch", "startup", "space", "rocket", "nasa", "orbit", "satellite"]
-  },
-  {
-    icon: "Zap",
-    keywords: ["energy", "power", "electric", "battery", "solar", "grid"]
-  },
-  {
-    icon: "Phone",
-    keywords: ["phone", "mobile", "carrier", "roaming", "sim"]
-  },
-  {
-    icon: "Web",
-    keywords: ["web", "site", "internet", "browser", "portal", "hosting", "domain"]
-  }
+  ],
+  ["Chart", ["analytic", "dashboard", "metric", "stat", "chart", "report", "insight", "telemetry"]],
+  ["Money", ["bank", "pay", "finance", "invoice", "tax", "invest", "stock", "crypto", "billing"]],
+  ["Wallet", ["wallet", "budget", "expense", "ledger"]],
+  ["Shopping", ["shop", "store", "cart", "checkout", "market", "deal", "coupon", "price"]],
+  ["Basket", ["grocer", "supermarket", "produce"]],
+  ["Coffee", ["coffee", "cafe", "espresso", "roaster"]],
+  ["Food", ["food", "recipe", "restaurant", "eat", "cook", "menu", "pizza", "kitchen", "delivery"]],
+  [
+    "Work",
+    ["work", "office", "task", "project", "team", "calendar", "meeting", "ticket", "crm", "payroll", "recruit", "drive"]
+  ],
+  ["Design", ["design", "font", "typeface", "colour", "color", "palette", "icon", "illustrat", "portfolio", "brand"]],
+  ["Camera", ["photo", "camera", "gallery", "lens", "shutter", "raw"]],
+  ["CCTV", ["surveil", "cctv", "webcam", "doorbell"]],
+  ["Map", ["map", "travel", "hotel", "flight", "trip", "route", "transit", "railway", "airline", "tour"]],
+  ["Pin", ["location", "address", "postcode", "directory"]],
+  ["Heart", ["health", "fitness", "gym", "workout", "medical", "doctor", "clinic", "yoga", "nutrition"]],
+  ["Paw", ["pet", "dog", "cat", "animal", "vet", "wildlife"]],
+  ["Home", ["home", "house", "estate", "rent", "apartment", "mortgage", "furniture", "garden"]],
+  ["Launch", ["launch", "startup", "space", "rocket", "nasa", "orbit", "satellite"]],
+  ["Zap", ["energy", "power", "electric", "battery", "solar", "grid"]],
+  ["Phone", ["phone", "mobile", "carrier", "roaming", "sim"]],
+  ["Web", ["web", "site", "internet", "browser", "portal", "hosting", "domain"]]
 ];
 
 // A glyph left out has no opinion, so a link wearing it stays where its owner put it
@@ -338,51 +227,28 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   [BookmarkCategory.WORK]: "Work"
 };
 
-function tokensOf(text: string) {
-  return text
-    .toLowerCase()
-    .split(/[^a-z\d]+/)
-    .filter(Boolean);
-}
+type Link = Pick<Bookmark, "title" | "url">;
 
-function hasKeywordPrefix({ tokens, keywords }: { tokens: string[]; keywords: string[] }) {
-  return tokens.some(token => keywords.some(keyword => token.startsWith(keyword)));
-}
-
-function iconFromLink({ url, title }: { url: string; title: string }) {
+function iconFromLink({ url, title }: Link) {
   const site = SITE_ICONS[hostLabel(url)];
   if (site) {
     return site;
   }
 
-  const tokens = tokensOf(`${hostOf(url)} ${title}`);
-
-  return (
-    KEYWORD_ICONS.find(entry =>
-      hasKeywordPrefix({
-        tokens,
-        keywords: entry.keywords
-      })
-    )?.icon ?? null
+  const words = `${hostOf(url)} ${title}`.toLowerCase().split(/[^a-z\d]+/);
+  const match = KEYWORD_ICONS.find(([, keywords]) =>
+    words.some(word => keywords.some(keyword => word.startsWith(keyword)))
   );
+
+  return match?.[0];
 }
 
-export function pickIcon({ url, title, category }: { url: string; title: string; category: string }) {
-  return (
-    iconFromLink({
-      url,
-      title
-    }) ??
-    CATEGORY_ICONS[category.toLowerCase()] ??
-    DEFAULT_ICON
-  );
+export function pickIcon({ category, ...link }: Link & Pick<Bookmark, "category">) {
+  return iconFromLink(link) ?? CATEGORY_ICONS[category.toLowerCase()] ?? DEFAULT_ICON;
 }
 
-export function pickCategory({ url, title }: { url: string; title: string }) {
-  const icon = iconFromLink({
-    url,
-    title
-  });
+export function pickCategory(link: Link) {
+  const icon = iconFromLink(link);
 
-  return icon ? (ICON_CATEGORIES[icon] ?? null) : null;
+  return icon && ICON_CATEGORIES[icon];
 }

@@ -141,7 +141,5 @@ export enum AnalyticsUserProperty {
 }
 
 /** GA4 drops the whole event past these, so they are enforced before the request rather than after. */
-export const MAX_EVENT_PARAMS = 25;
-export const MAX_PARAM_NAME_LENGTH = 40;
 export const MAX_PARAM_VALUE_LENGTH = 100;
 export const MAX_USER_PROPERTY_VALUE_LENGTH = 36;

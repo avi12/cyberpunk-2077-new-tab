@@ -4,7 +4,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { deflateSync, inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 const CHANNELS = 4;
 const ALPHA = 3;
@@ -20,9 +20,6 @@ const PNG_BODY_START = 8;
 const IHDR_COLOR_TYPE_OFFSET = 9;
 const IHDR_INTERLACE_OFFSET = 12;
 const PAETH_PREDICTOR = 4;
-const CRC_MASK = 0xffffffff;
-const CRC_POLYNOMIAL = 0xedb88320;
-const BITS_PER_BYTE = 8;
 const CHUNK_FIELD_SIZE = 4;
 const ZLIB_MAX_LEVEL = 9;
 const IHDR_SIZE = 13;
@@ -264,18 +261,6 @@ export function renderLogo({ source, width, height, artworkRatio }) {
     height,
     pixels
   };
-}
-
-function crc32(buffer) {
-  let crc = CRC_MASK;
-  for (const byte of buffer) {
-    crc ^= byte;
-    for (let bit = 0; bit < BITS_PER_BYTE; bit++) {
-      crc = crc & 1 ? (crc >>> 1) ^ CRC_POLYNOMIAL : crc >>> 1;
-    }
-  }
-
-  return (crc ^ CRC_MASK) >>> 0;
 }
 
 function chunk({ type, data }) {

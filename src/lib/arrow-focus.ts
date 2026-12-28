@@ -39,10 +39,6 @@ function adjacentRow({ links, origin, isDown }: { links: HTMLElement[]; origin: 
 
     return isDown ? box.top > origin.bottom - ROW_TOLERANCE_PX : box.bottom < origin.top + ROW_TOLERANCE_PX;
   });
-  if (beyond.length === 0) {
-    return [];
-  }
-
   const edges = beyond.map(link => {
     const box = link.getBoundingClientRect();
 
@@ -54,45 +50,32 @@ function adjacentRow({ links, origin, isDown }: { links: HTMLElement[]; origin: 
 }
 
 function closestInColumn({ row, origin }: { row: HTMLElement[]; origin: DOMRect }) {
-  const column = centerOf(origin);
-  let closest: HTMLElement | null = null;
-  let shortest = Number.POSITIVE_INFINITY;
-  for (const link of row) {
-    const distance = Math.abs(centerOf(link.getBoundingClientRect()) - column);
-    if (distance < shortest) {
-      shortest = distance;
-      closest = link;
-    }
+  function distance(link: HTMLElement) {
+    return Math.abs(centerOf(link.getBoundingClientRect()) - centerOf(origin));
   }
 
-  return closest;
+  return row.toSorted((first, second) => distance(first) - distance(second))[0];
+}
+
+function nextLink({ key, links, current }: { key: ArrowKey; links: HTMLElement[]; current: HTMLElement }) {
+  const step = STEP_BY_KEY[key];
+  if (step) {
+    return links[links.indexOf(current) + step];
+  }
+
+  const origin = current.getBoundingClientRect();
+
+  return closestInColumn({
+    row: adjacentRow({
+      links,
+      origin,
+      isDown: key === ArrowKey.ARROW_DOWN
+    }),
+    origin
+  });
 }
 
 export function arrowFocus(node: HTMLElement) {
-  function nextLink({ key, links, current }: { key: ArrowKey; links: HTMLElement[]; current: HTMLElement }) {
-    const step = STEP_BY_KEY[key];
-    if (step) {
-      return links[links.indexOf(current) + step] ?? null;
-    }
-
-    const isDown = key === ArrowKey.ARROW_DOWN;
-    const isNotVertical = !isDown && key !== ArrowKey.ARROW_UP;
-    if (isNotVertical) {
-      return null;
-    }
-
-    const origin = current.getBoundingClientRect();
-
-    return closestInColumn({
-      row: adjacentRow({
-        links,
-        origin,
-        isDown
-      }),
-      origin
-    });
-  }
-
   function onKeyDown(event: KeyboardEvent) {
     const isModifierHeld = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
     const isNotArrowNavigation = isModifierHeld || !isArrowKey(event.key);
@@ -121,8 +104,7 @@ export function arrowFocus(node: HTMLElement) {
     next.focus();
   }
 
-  const listeners = new AbortController();
-  node.addEventListener("keydown", onKeyDown, { signal: listeners.signal });
+  node.addEventListener("keydown", onKeyDown);
 
-  return () => listeners.abort();
+  return () => node.removeEventListener("keydown", onKeyDown);
 }

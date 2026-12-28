@@ -8,13 +8,13 @@
   const {
     showTime,
     showDate,
-    glitchingTime = false,
-    glitchingDate = false
+    glitchingTime,
+    glitchingDate
   }: {
     showTime: boolean;
     showDate: boolean;
-    glitchingTime?: boolean;
-    glitchingDate?: boolean;
+    glitchingTime: boolean;
+    glitchingDate: boolean;
   } = $props();
 
   const TICK_MS = 1000;

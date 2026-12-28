@@ -37,9 +37,7 @@ export function slicedBackup({
 }) {
   const recordItem = definePlainItem<BackupRecord | null>({
     key: `sync:${name}Backup`,
-    options: {
-      fallback: null
-    }
+    fallback: null
   });
 
   function sliceKey(index: number) {

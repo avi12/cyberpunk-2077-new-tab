@@ -101,8 +101,7 @@ async function contextBlock({
     heading: CONTEXT_HEADINGS[context],
     lines: pages.slice(0, MAX_ENTRIES).map(page =>
       describeEntry({
-        title: page.title,
-        url: page.url,
+        ...page,
         note: isCounted ? ` - visited ${page.visits} times` : ""
       })
     ),

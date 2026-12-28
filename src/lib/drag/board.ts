@@ -15,10 +15,7 @@ export interface Slot {
 export interface Board {
   node: HTMLElement;
   key: string;
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
+  bounds: DOMRect;
   slots: Slot[];
   /** The trailing cell holding no item - where one appended to this container would land. */
   spare: Slot | null;
@@ -33,23 +30,8 @@ export interface Member {
 
 export const ID_ATTRIBUTE = "data-sortable-id";
 
-const GROUPS = new Map<string, Set<Member>>();
-
-export function joinGroup({ name, member }: { name: string | undefined; member: Member }) {
-  if (!name) {
-    return;
-  }
-
-  const members = GROUPS.get(name) ?? new Set<Member>();
-  members.add(member);
-  GROUPS.set(name, members);
-}
-
-export function leaveGroup({ name, member }: { name: string | undefined; member: Member }) {
-  if (name) {
-    GROUPS.get(name)?.delete(member);
-  }
-}
+/** Every list on the page, in or out of a group. */
+export const MEMBERS = new Set<Member>();
 
 function centerOf(slot: Slot) {
   return {
@@ -102,15 +84,10 @@ function measureBoard(member: Member) {
     spare = slot;
   }
 
-  const rect = member.node.getBoundingClientRect();
-
   return {
     node: member.node,
     key: member.read().groupKey ?? "",
-    left: rect.left,
-    top: rect.top,
-    right: rect.right,
-    bottom: rect.bottom,
+    bounds: member.node.getBoundingClientRect(),
     slots,
     spare,
     ids: slots.map(slot => slot.id),
@@ -120,8 +97,10 @@ function measureBoard(member: Member) {
 
 /** The member's own board comes first, followed by every enabled peer in its group. */
 export function measureGroup(member: Member) {
-  const group = GROUPS.get(member.read().group ?? "") ?? new Set<Member>();
-  const peers = [...group].filter(peer => peer.node !== member.node && !peer.read().disabled);
+  const { group } = member.read();
+  const peers = [...MEMBERS].filter(
+    peer => group && peer !== member && peer.read().group === group && !peer.read().disabled
+  );
   const own = measureBoard(member);
 
   return {
@@ -131,12 +110,5 @@ export function measureGroup(member: Member) {
 }
 
 export function boardAt({ boards, x, y }: { boards: Board[]; x: number; y: number }) {
-  for (const board of boards) {
-    const isInside = x >= board.left && x <= board.right && y >= board.top && y <= board.bottom;
-    if (isInside) {
-      return board;
-    }
-  }
-
-  return null;
+  return boards.find(({ bounds }) => x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom);
 }

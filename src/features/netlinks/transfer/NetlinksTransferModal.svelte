@@ -1,20 +1,9 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
-  import { dropNetlinksBackup, keepNetlinksBackup, netlinksBackupTakenAtMs, restoreNetlinksBackup } from "./netlinks-sync";
-  import {
-    countNetlinks,
-    exportNetlinks,
-    ImportMode,
-    importNetlinks,
-    INVALID_NETLINKS_FILE,
-    NETLINKS_FILE_STEM,
-    readNetlinksFile
-  } from "./netlinks-file";
-  import AccountBackup, { backupState } from "@/ui/AccountBackup.svelte";
+  import { ImportMode, importNetlinks, INVALID_NETLINKS_FILE, netlinksSnapshot, readNetlinksFile } from "./netlinks-file";
+  import TransferBackup, { JSON_ACCEPT, Transfer } from "@/features/settings/TransferBackup.svelte";
+  import { backupState } from "@/ui/AccountBackup.svelte";
   import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
-  import { isInputElement } from "@/lib/validation/dom-guards";
-  import { isError } from "@/lib/validation/error-guards";
-  import { downloadFile, jsonFileName } from "@/lib/download";
   import iconDownload from "@/assets/icons/edit/download.svg?raw";
   import { dropZone } from "@/lib/drag/drop-zone";
   import Modal from "@/ui/Modal.svelte";
@@ -29,107 +18,62 @@
     onClose: () => void;
   } = $props();
 
-  const NETLINKS_ACCEPT = ".json,application/json";
+  // Kept apart from the settings backup so restoring links never restores an old wallpaper too. The
+  // sync area is shared: this is what is left after the settings backup's 80,000 characters and the
+  // keys - still around a hundred cards at about 150 characters each
+  const MAX_SNAPSHOT_LENGTH = 16_000;
 
-  let isConfirmingRestore = $state(false);
-  let isWorking = $state(false);
+  const transfer = new Transfer({
+    backup: {
+      name: "netlinks",
+      maxLength: MAX_SNAPSHOT_LENGTH,
+      tooBigMessage: "Too many netlinks to fit in your browser account"
+    },
+    fileStem: "Cyberpunk-netlinks",
+    invalidMessage: INVALID_NETLINKS_FILE,
+    takeSnapshot: netlinksSnapshot,
+    // Replaces rather than merges, or links deleted since the backup would come back
+    restoreSnapshot: json => importNetlinks({
+      json,
+      mode: ImportMode.REPLACE
+    })
+  });
+
   let pendingImportFile = $state<File | null>(null);
   let arrivingNetlinkCount = $state(0);
-  let backupAtMs = $state<number | null>(null);
-  let error = $state("");
 
   $effect(() => {
     if (!isOpen) {
-      isConfirmingRestore = false;
+      transfer.reset();
       pendingImportFile = null;
-      error = "";
 
       return;
     }
 
-    void netlinksBackupTakenAtMs().then(takenAt => (backupAtMs = takenAt));
+    void transfer.loadBackupTime();
   });
-
-  function showError(thrown: unknown) {
-    error = isError(thrown) ? thrown.message : INVALID_NETLINKS_FILE;
-  }
 
   async function validateArrivingFile(file: File) {
     try {
-      arrivingNetlinkCount = countNetlinks(readNetlinksFile(await file.text()));
-      error = "";
+      arrivingNetlinkCount = readNetlinksFile(await file.text()).bookmarks?.length ?? 0;
+      transfer.error = "";
       pendingImportFile = file;
     } catch (thrown) {
-      showError(thrown);
+      transfer.showError(thrown);
       pendingImportFile = null;
     }
   }
 
-  async function filePicked(event: Event) {
-    const file = isInputElement(event.currentTarget) ? event.currentTarget.files?.[0] : null;
+  async function importAs(mode: ImportMode) {
+    const file = pendingImportFile;
     if (!file) {
       return;
     }
 
-    await validateArrivingFile(file);
-  }
-
-  async function importAs(mode: ImportMode) {
-    if (!pendingImportFile) {
-      return;
-    }
-
-    isWorking = true;
-    try {
-      await importNetlinks({
-        json: await pendingImportFile.text(),
-        mode
-      });
-      location.reload();
-    } catch (thrown) {
-      showError(thrown);
-      isWorking = false;
-    }
-  }
-
-  function saveToFile() {
-    try {
-      downloadFile({
-        name: jsonFileName(NETLINKS_FILE_STEM),
-        contents: exportNetlinks(),
-        mimeType: "application/json"
-      });
-    } catch (thrown) {
-      showError(thrown);
-    }
-  }
-
-  async function backUp() {
-    isWorking = true;
-    try {
-      backupAtMs = await keepNetlinksBackup();
-      error = "";
-    } catch (thrown) {
-      showError(thrown);
-    } finally {
-      isWorking = false;
-    }
-  }
-
-  async function restoreFromBackup() {
-    isWorking = true;
-    try {
-      await restoreNetlinksBackup();
-      location.reload();
-    } catch (thrown) {
-      showError(thrown);
-      isWorking = false;
-    }
-  }
-
-  async function forgetBackup() {
-    await dropNetlinksBackup();
-    backupAtMs = null;
+    await transfer.applyAndReload(async () => importNetlinks({
+      json: await file.text(),
+      mode
+    }));
   }
 </script>
 
@@ -150,7 +94,7 @@
       <button
         class="cyber-button cyber-button--cyan cyber-button--action"
         data-analytics={AnalyticsAction.NETLINKS_IMPORTED_MERGE}
-        disabled={isWorking}
+        disabled={transfer.isWorking}
         onclick={() => void importAs(ImportMode.MERGE)}
         type="button">
         {@html iconUpload}
@@ -159,7 +103,7 @@
       <button
         class="cyber-button cyber-button--danger cyber-button--action"
         data-analytics={AnalyticsAction.NETLINKS_IMPORTED_REPLACE}
-        disabled={isWorking}
+        disabled={transfer.isWorking}
         onclick={() => void importAs(ImportMode.REPLACE)}
         type="button">
         {@html iconTriangleAlert}
@@ -167,28 +111,28 @@
       </button>
       {@render cancel(() => (pendingImportFile = null))}
     </div>
-  {:else if isConfirmingRestore}
+  {:else if transfer.isConfirmingRestore}
     <div class="stack">
       <p class="transfer__warning">
         {@html iconTriangleAlert}
         This replaces the netlinks you have now
       </p>
-      <p class="cyber-note transfer__centred">{backupState(backupAtMs)}</p>
+      <p class="cyber-note transfer__centred">{backupState(transfer.backupAtMs)}</p>
       <button
         class="cyber-button cyber-button--primary cyber-button--action"
         data-analytics={AnalyticsAction.NETLINKS_BACKUP_RESTORED}
-        disabled={isWorking}
-        onclick={() => void restoreFromBackup()}
+        disabled={transfer.isWorking}
+        onclick={() => void transfer.restore()}
         type="button">
         {@html iconCloud}
         Restore them
       </button>
-      {@render cancel(() => (isConfirmingRestore = false))}
+      {@render cancel(() => (transfer.isConfirmingRestore = false))}
     </div>
   {:else}
     <div class="stack">
       <p class="cyber-note transfer__centred">Your netlinks alone - not your name, your wallpaper or anything else</p>
-      <button class="cyber-button cyber-button--cyan cyber-button--action" data-analytics={AnalyticsAction.NETLINKS_EXPORTED} onclick={saveToFile} type="button">
+      <button class="cyber-button cyber-button--cyan cyber-button--action" data-analytics={AnalyticsAction.NETLINKS_EXPORTED} onclick={() => transfer.saveToFile()} type="button">
         {@html iconDownload}
         Export netlinks
       </button>
@@ -196,13 +140,18 @@
       <input
         id="netlinks-import"
         class="visually-hidden"
-        accept={NETLINKS_ACCEPT}
-        onchange={event => void filePicked(event)}
+        accept={JSON_ACCEPT}
+        onchange={event => {
+          const [file] = event.currentTarget.files ?? [];
+          if (file) {
+            void validateArrivingFile(file);
+          }
+        }}
         type="file" />
       <label
         class="drop-zone"
         {@attach dropZone({
-          accept: NETLINKS_ACCEPT,
+          accept: JSON_ACCEPT,
           onFile: file => void validateArrivingFile(file)
         })}
         for="netlinks-import">
@@ -211,17 +160,12 @@
         <span class="drop-zone__hint">or click to pick one</span>
       </label>
 
-      <AccountBackup
-        {isWorking}
-        onBackUp={() => void backUp()}
-        onForget={() => void forgetBackup()}
-        onRestore={() => (isConfirmingRestore = true)}
-        takenAtMs={backupAtMs} />
+      <TransferBackup {transfer} />
     </div>
   {/if}
 
-  {#if error}
-    <p class="cyber-error" role="alert">{error}</p>
+  {#if transfer.error}
+    <p class="cyber-error" role="alert">{transfer.error}</p>
   {/if}
 </Modal>
 

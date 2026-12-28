@@ -34,20 +34,20 @@
     class="picker__panel"
     popover="auto">
     <ul class="picker__grid scrollbar-cyberpunk">
-      {#each ICON_CHOICES as choice (choice.name)}
+      {#each ICON_CHOICES as [name, svg] (name)}
         <li>
           <button
             class="picker__option"
-            class:is-selected={choice.name === selected}
-            aria-label={choice.name}
-            aria-pressed={choice.name === selected}
+            class:is-selected={name === selected}
+            aria-label={name}
+            aria-pressed={name === selected}
             data-analytics={AnalyticsAction.ICON_PICKED}
-            data-tooltip={choice.name}
-            onclick={() => onSelect(choice.name)}
+            data-tooltip={name}
+            onclick={() => onSelect(name)}
             popovertarget={panelId}
             popovertargetaction="hide"
             type="button">
-            <span class="picker__icon">{@html choice.svg}</span>
+            <span class="picker__icon">{@html svg}</span>
           </button>
         </li>
       {/each}

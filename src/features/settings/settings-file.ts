@@ -7,8 +7,6 @@ import { z } from "@/lib/validation/zod";
 // Export and import both walk `allSettings` rather than listing keys, so a new setting needs no
 // second edit here.
 
-export const SETTINGS_FILE_STEM = "Cyberpunk-settings";
-
 export const INVALID_SETTINGS_FILE = "Invalid settings file";
 
 /** Every key is optional, so older files still import and newer ones lose only unknown keys. */
@@ -22,34 +20,40 @@ export function settingsSnapshot() {
     snapshot[key] = setting.current;
   }
 
-  const background = settings.background.current;
-  const isCachedBackground = background.startsWith(CACHED_MEDIA_PREFIX);
-  snapshot.background = isCachedBackground ? DEFAULT_BACKGROUND : background;
-  snapshot.backgroundMediaType = isCachedBackground ? BackgroundMediaType.IMAGE : settings.backgroundMediaType.current;
+  const isCachedBackground = settings.background.current.startsWith(CACHED_MEDIA_PREFIX);
+  if (isCachedBackground) {
+    snapshot.background = DEFAULT_BACKGROUND;
+    snapshot.backgroundMediaType = BackgroundMediaType.IMAGE;
+  }
 
   // The same check the import runs, so what this page writes is what it will take back.
   return snapshotSchema.parse(snapshot);
 }
 
-/** Indented, since a person may open the file. */
-export function exportSettings() {
-  return JSON.stringify(settingsSnapshot(), null, 2);
-}
-
-function readJson(json: string) {
+/** Throws a message for the panel, naming the first field that does not fit. */
+export function parseSnapshot<TSchema extends z.ZodType>({
+  json,
+  schema,
+  invalidMessage
+}: {
+  json: string;
+  schema: TSchema;
+  invalidMessage: string;
+}) {
+  let snapshot: unknown;
   try {
-    const snapshot: unknown = JSON.parse(json);
-
-    return snapshot;
+    snapshot = JSON.parse(json);
   } catch {
-    throw new Error(INVALID_SETTINGS_FILE);
+    throw new Error(invalidMessage);
   }
-}
 
-function firstIssueError(error: z.ZodError) {
-  const path = error.issues[0]?.path.join(".");
+  const parsed = schema.safeParse(snapshot);
+  if (!parsed.success) {
+    const path = parsed.error.issues[0]?.path.join(".");
+    throw new Error(path ? `${invalidMessage} - ${path} does not look right` : invalidMessage);
+  }
 
-  return new Error(path ? `${INVALID_SETTINGS_FILE} - ${path} does not look right` : INVALID_SETTINGS_FILE);
+  return parsed.data;
 }
 
 /**
@@ -57,14 +61,14 @@ function firstIssueError(error: z.ZodError) {
  * value is stored, because the caller reloads the page and an in-flight write would not survive it.
  */
 export async function importSettings(json: string) {
-  const parsed = snapshotSchema.safeParse(readJson(json));
-  if (!parsed.success) {
-    throw firstIssueError(parsed.error);
-  }
-
+  const snapshot = parseSnapshot({
+    json,
+    schema: snapshotSchema,
+    invalidMessage: INVALID_SETTINGS_FILE
+  });
   const pendingWrites = Object.entries(allSettings)
-    .filter(([key]) => parsed.data[key] !== undefined)
-    .map(([key, setting]) => setting.set(parsed.data[key]));
+    .filter(([key]) => snapshot[key] !== undefined)
+    .map(([key, setting]) => setting.set(snapshot[key]));
 
   await Promise.all(pendingWrites);
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
+  import { applyBookmarkOrder, bookmarksIn, moveBookmark } from "@/features/netlinks/bookmarks/bookmarks.svelte";
   import BookmarkCard from "@/features/netlinks/bookmarks/BookmarkCard.svelte";
   import iconChevronDown from "@/assets/icons/controls/chevron-down.svg?raw";
   import iconChevronRight from "@/assets/icons/controls/chevron-right.svg?raw";
@@ -8,44 +9,31 @@
   import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import type { Snippet } from "svelte";
   import { sortable } from "@/lib/drag/sortable.svelte";
-  import type { SortableMove } from "@/lib/drag/sortable.svelte";
+  import { settings } from "@/lib/storage/settings.svelte";
+  import { toggleCollapsed } from "./categories";
+  import { withViewTransition } from "@/lib/effects/view-transition";
   import iconSquarePen from "@/assets/icons/edit/square-pen.svg?raw";
   import iconTrash2 from "@/assets/icons/edit/trash2.svg?raw";
 
   const {
     category,
-    bookmarks,
     isEditing,
-    isCollapsed,
     isAddingLink,
     editingBookmarkId,
     linkForm,
-    onBookmarkOrderChange,
-    onBookmarkMove,
-    onToggleCollapse,
     onEditCategory,
     onDeleteCategory,
     onAddBookmark,
-    onDeleteBookmark,
     onEditBookmark,
   }: {
     category: string;
-    bookmarks: Bookmark[];
     isEditing: boolean;
-    isCollapsed: boolean;
     isAddingLink: boolean;
     editingBookmarkId: string | null;
     linkForm: Snippet<[string]>;
-    onBookmarkOrderChange: (change: {
-      category: string;
-      ids: string[];
-    }) => void;
-    onBookmarkMove: (move: SortableMove) => void;
-    onToggleCollapse: (category: string) => void;
-    onEditCategory: (category: string) => void;
-    onDeleteCategory: (category: string) => void;
-    onAddBookmark: (category: string) => void;
-    onDeleteBookmark: (id: string) => void;
+    onEditCategory: () => void;
+    onDeleteCategory: () => void;
+    onAddBookmark: () => void;
     onEditBookmark: (bookmark: Bookmark) => void;
   } = $props();
 
@@ -54,8 +42,10 @@
 
   const BOOKMARK_GROUP = "bookmarks";
 
+  const bookmarks = $derived(bookmarksIn(category));
+  const isCollapsed = $derived(settings.collapsedCategories.current[category]);
   const ids = $derived(bookmarks.map(bookmark => bookmark.id));
-  const isLinkFormOpen =$derived(isAddingLink || ids.includes(editingBookmarkId ?? ""));
+  const isLinkFormOpen = $derived(isAddingLink || ids.includes(editingBookmarkId ?? ""));
 </script>
 
 <section class="category view-item">
@@ -68,7 +58,7 @@
         class="category__toggle"
         aria-expanded={!isCollapsed}
         data-analytics={AnalyticsAction.CATEGORY_COLLAPSED}
-        onclick={() => onToggleCollapse(category)}
+        onclick={() => withViewTransition(() => toggleCollapsed(category))}
         type="button">
         {category}
         {#if isCollapsed}
@@ -85,7 +75,7 @@
           aria-label={EDIT_CATEGORY_LABEL}
           data-analytics={AnalyticsAction.CATEGORY_EDIT_OPENED}
           data-tooltip={EDIT_CATEGORY_LABEL}
-          onclick={() => onEditCategory(category)}
+          onclick={onEditCategory}
           type="button">
           {@html iconSquarePen}
         </button>
@@ -94,7 +84,7 @@
           aria-label={DELETE_CATEGORY_LABEL}
           data-analytics={AnalyticsAction.CATEGORY_DELETED}
           data-tooltip={DELETE_CATEGORY_LABEL}
-          onclick={() => onDeleteCategory(category)}
+          onclick={onDeleteCategory}
           type="button">
           {@html iconTrash2}
         </button>
@@ -110,8 +100,8 @@
         disabled: !isEditing || isLinkFormOpen,
         group: BOOKMARK_GROUP,
         groupKey: category,
-        onMove: onBookmarkMove,
-        onReorder: ids => onBookmarkOrderChange({
+        onMove: moveBookmark,
+        onReorder: ids => applyBookmarkOrder({
           category,
           ids
         })
@@ -120,11 +110,7 @@
         {#if bookmark.id === editingBookmarkId}
           <li data-sortable-id={bookmark.id}>{@render linkForm(category)}</li>
         {:else}
-          <BookmarkCard
-            {bookmark}
-            {isEditing}
-            onDelete={onDeleteBookmark}
-            onEdit={onEditBookmark} />
+          <BookmarkCard {bookmark} {isEditing} onEdit={onEditBookmark} />
         {/if}
       {/each}
       {#if isEditing}
@@ -135,7 +121,7 @@
             <button
               class="category__add cyber-glass"
               data-analytics={AnalyticsAction.NETLINK_ADD_OPENED}
-              onclick={() => onAddBookmark(category)}
+              onclick={onAddBookmark}
               type="button">
               {@html iconPlus}
               ADD LINK

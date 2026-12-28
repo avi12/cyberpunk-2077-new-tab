@@ -1,4 +1,5 @@
 import { categoryOf } from "@/features/netlinks/categories/categories";
+import { parseSnapshot } from "@/features/settings/settings-file";
 import type { Bookmark } from "@/lib/storage/schema";
 import { allSettings, settings } from "@/lib/storage/settings.svelte";
 import { z } from "@/lib/validation/zod";
@@ -6,8 +7,6 @@ import { z } from "@/lib/validation/zod";
 // The grid apart from the full settings file, which also carries a reader's name, location, theme
 // and wallpaper - nothing to hand over, or to accept, along with someone's links
 const NETLINK_KEYS = ["bookmarks", "categoryOrder", "customCategories", "collapsedCategories"] as const;
-
-export const NETLINKS_FILE_STEM = "Cyberpunk-netlinks";
 
 export const INVALID_NETLINKS_FILE = "Invalid netlinks file";
 
@@ -27,46 +26,16 @@ const netlinksSchema: z.ZodType<Netlinks> = z.object(
 );
 
 export function netlinksSnapshot() {
-  const snapshot: Record<string, unknown> = {};
-  for (const key of NETLINK_KEYS) {
-    snapshot[key] = allSettings[key].current;
-  }
-
   // The same check the import runs, so what this page writes is what it will take back.
-  return netlinksSchema.parse(snapshot);
-}
-
-export function exportNetlinks() {
-  return JSON.stringify(netlinksSnapshot(), null, 2);
-}
-
-export function countNetlinks(snapshot: Netlinks) {
-  return snapshot.bookmarks?.length ?? 0;
-}
-
-function errorNamingFirstIssue(error: z.ZodError) {
-  const path = error.issues[0]?.path.join(".");
-
-  return new Error(path ? `${INVALID_NETLINKS_FILE} - ${path} does not look right` : INVALID_NETLINKS_FILE);
+  return netlinksSchema.parse(Object.fromEntries(NETLINK_KEYS.map(key => [key, allSettings[key].current])));
 }
 
 export function readNetlinksFile(json: string) {
-  const parsed = netlinksSchema.safeParse(parseJson(json));
-  if (!parsed.success) {
-    throw errorNamingFirstIssue(parsed.error);
-  }
-
-  return parsed.data;
-}
-
-function parseJson(json: string) {
-  try {
-    const snapshot: unknown = JSON.parse(json);
-
-    return snapshot;
-  } catch {
-    throw new Error(INVALID_NETLINKS_FILE);
-  }
+  return parseSnapshot({
+    json,
+    schema: netlinksSchema,
+    invalidMessage: INVALID_NETLINKS_FILE
+  });
 }
 
 // Duplicates are decided by address, never by title - a title is a label each reader chose

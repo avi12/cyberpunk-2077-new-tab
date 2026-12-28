@@ -61,12 +61,7 @@
     settings.background.current = normalized;
   }
 
-  function applySliders(next: {
-    hue: number;
-    darkness: number;
-  }) {
-    hue = next.hue;
-    darkness = next.darkness;
+  function applySliders() {
     applyHex(
       hsvToHex({
         hue,
@@ -101,10 +96,10 @@
               class="cyber-color-slider"
               max={HUE_MAX}
               min="0"
-              oninput={e => applySliders({
-                hue: Number(e.currentTarget.value),
-                darkness
-              })}
+              oninput={e => {
+                hue = Number(e.currentTarget.value);
+                applySliders();
+              }}
               type="range"
               value={hue} />
           </label>
@@ -115,10 +110,10 @@
               class="cyber-darkness-slider"
               max={DARKNESS_MAX}
               min="0"
-              oninput={e => applySliders({
-                hue,
-                darkness: Number(e.currentTarget.value)
-              })}
+              oninput={e => {
+                darkness = Number(e.currentTarget.value);
+                applySliders();
+              }}
               type="range"
               value={darkness} />
           </label>

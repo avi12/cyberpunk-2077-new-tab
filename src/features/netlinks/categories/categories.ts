@@ -16,9 +16,7 @@ export function addCategory(name: string) {
     settings.customCategories.current = [...settings.customCategories.current, name];
   }
 
-  if (!settings.categoryOrder.current.includes(name)) {
-    settings.categoryOrder.current = [...settings.categoryOrder.current, name];
-  }
+  settings.categoryOrder.current = [...settings.categoryOrder.current, name];
 }
 
 export function renameCategory({ from, to }: { from: string; to: string }) {

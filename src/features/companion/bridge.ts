@@ -3,11 +3,11 @@ import {
   companionAnsweredItem,
   companionSetupStartedItem,
   type CompanionSnapshot,
-  type StorageItem
+  journeysSnapshotItem,
+  type StorageItem,
+  tipsSnapshotItem
 } from "@/lib/storage/items";
-import { z } from "@/lib/validation/zod";
-import type { CompanionRequest } from "@/shared/companion-protocol";
-import { createGuard } from "@/shared/guard";
+import { CompanionRequest } from "@/shared/companion-protocol";
 
 /**
  * The companion app reads Edge's journeys and Copilot tips, since an extension cannot open a browser
@@ -59,75 +59,46 @@ export class CompanionUnreachable extends Error {
   }
 }
 
-export async function requestCompanionPermission() {
-  return browser.permissions.request({ permissions: [NATIVE_MESSAGING] });
-}
-
-export async function startCompanionSetup() {
-  await companionSetupStartedItem.setValue(true);
-}
-
-const hasRecords = createGuard(z.array(z.unknown()).nonempty());
+const SNAPSHOTS: Record<CompanionRequest, StorageItem<CompanionSnapshot | null>> = {
+  [CompanionRequest.JOURNEYS]: journeysSnapshotItem,
+  [CompanionRequest.TIPS]: tipsSnapshotItem
+};
 
 /**
  * Shared by the page and the worker's timer. An empty answer is never kept: the row opens on the
  * snapshot, so a stored emptiness would blank every new tab until the unreachable app replaced it.
  */
-export async function rememberCompanion({
-  snapshot,
-  raw
-}: {
-  snapshot: StorageItem<CompanionSnapshot | null>;
-  raw: unknown[];
-}) {
-  if (!hasRecords(raw)) {
+export async function rememberCompanion({ request, raw }: { request: CompanionRequest; raw: unknown[] }) {
+  if (raw.length === 0) {
     return;
   }
 
-  await snapshot.setValue({
+  await SNAPSHOTS[request].setValue({
     fetchedAtMs: Temporal.Now.instant().epochMilliseconds,
     raw
   });
 }
 
-type ParseCards<TCard> = (input: { raw: unknown; nowMs: number }) => TCard[];
+interface CompanionFamily<TCard> {
+  request: CompanionRequest;
+  parse: (raw: unknown) => TCard[];
+}
 
 /**
  * The row opens on this because a fresh journeys read copies a database of tens of megabytes. Raw
  * records are stored rather than cards, so expiry and the day's tips are re-evaluated on every read.
  */
-export async function rememberedCompanion<TCard>({
-  snapshot,
-  parse
-}: {
-  snapshot: StorageItem<CompanionSnapshot | null>;
-  parse: ParseCards<TCard>;
-}) {
-  const cached = await snapshot.getValue();
-  const isCacheEmpty = !cached || !hasRecords(cached.raw);
-  if (isCacheEmpty) {
-    return [];
-  }
+export async function rememberedCompanion<TCard>({ request, parse }: CompanionFamily<TCard>) {
+  const cached = await SNAPSHOTS[request].getValue();
 
-  return parse({
-    raw: cached.raw,
-    nowMs: Temporal.Now.instant().epochMilliseconds
-  });
+  return parse(cached?.raw);
 }
 
 /**
  * Always asks the app, never the snapshot: a snapshot once answered in its place for an hour, so a
  * stopped app went on being reported as connected.
  */
-export async function readCompanion<TCard>({
-  request,
-  snapshot,
-  parse
-}: {
-  request: CompanionRequest;
-  snapshot: StorageItem<CompanionSnapshot | null>;
-  parse: ParseCards<TCard>;
-}) {
+export async function readCompanion<TCard>({ request, parse }: CompanionFamily<TCard>) {
   // Holding the permission proves the setup happened, whatever the stored flag says (e.g. a profile
   // whose local storage was lost). The flag only covers the window between asking and granting.
   const isCompanionAllowed = await browser.permissions.contains({ permissions: [NATIVE_MESSAGING] });
@@ -140,17 +111,17 @@ export async function readCompanion<TCard>({
     throw new CompanionUnreachable(CompanionState.PERMISSION_NEEDED);
   }
 
-  const nowMs = Temporal.Now.instant().epochMilliseconds;
   const result = await sendMessage(MessageType.READ_COMPANION, request).catch(() => null);
   if (!result || result.answer === CompanionAnswer.SILENT) {
     throw new CompanionUnreachable(CompanionState.COMPANION_OFFLINE);
   }
 
   // `unbound` is the worker saying it holds no binding to send with, so the app was never reached.
-  const isAppSpeaking = result.answer !== CompanionAnswer.UNBOUND;
-  if (isAppSpeaking) {
-    await companionAnsweredItem.setValue(true);
+  if (result.answer === CompanionAnswer.UNBOUND) {
+    throw new CompanionUnreachable(CompanionState.LINKING);
   }
+
+  await companionAnsweredItem.setValue(true);
 
   if (result.answer === CompanionAnswer.NOT_RUNNING) {
     throw new CompanionUnreachable(CompanionState.COMPANION_NOT_RUNNING);
@@ -163,20 +134,13 @@ export async function readCompanion<TCard>({
     };
   }
 
-  if (result.answer === CompanionAnswer.UNBOUND) {
-    throw new CompanionUnreachable(CompanionState.LINKING);
-  }
-
   await rememberCompanion({
-    snapshot,
+    request,
     raw: result.records
   });
 
   return {
     state: CompanionState.CONNECTED,
-    cards: parse({
-      raw: result.records,
-      nowMs
-    })
+    cards: parse(result.records)
   };
 }

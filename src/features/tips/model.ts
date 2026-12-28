@@ -22,13 +22,12 @@ export const TIPS_ROTATE_MS = 45_000;
  * new tab. The catalogue has no trigger, score or context field, so nothing about the reader decides
  * it. `turn` is kept in `local:` where Edge keeps it in memory.
  */
-function dealTips({ catalog, turn }: { catalog: Tip[]; turn: number }) {
-  const byCategory = new Map<string, Tip[]>();
-  for (const tip of catalog) {
-    byCategory.set(tip.category, [...(byCategory.get(tip.category) ?? []), tip]);
-  }
-
-  const categories = [...byCategory.values()];
+export function parseTips({ raw, turn }: { raw: unknown; turn: number }) {
+  const catalog = validRecords({
+    raw,
+    schema: tipSchema
+  });
+  const categories = [...Map.groupBy(catalog, tip => tip.category).values()];
   if (categories.length === 0) {
     return [];
   }
@@ -40,14 +39,4 @@ function dealTips({ catalog, turn }: { catalog: Tip[]; turn: number }) {
     .slice(0, MAX_CARDS)
     .map(category => category[completedRounds % category.length])
     .filter(tip => tip !== undefined);
-}
-
-export function parseTips({ raw, turn }: { raw: unknown; turn: number }) {
-  return dealTips({
-    catalog: validRecords({
-      raw,
-      schema: tipSchema
-    }),
-    turn
-  });
 }

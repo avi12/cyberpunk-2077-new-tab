@@ -27,55 +27,27 @@ async function fetchOk({ url, init, timeoutMs = DEFAULT_TIMEOUT_MS }: Request) {
   return response;
 }
 
-export async function fetchText({ url, init, timeoutMs }: Request) {
-  const response = await fetchOk({
-    url,
-    init,
-    timeoutMs
-  });
-  if (!response) {
-    return null;
-  }
+export async function fetchText(request: Request) {
+  const response = await fetchOk(request);
 
-  return response.text().catch(() => null);
+  return response?.text().catch(() => null) ?? null;
 }
 
-export async function fetchJson<TSchema extends z.ZodType>({
-  url,
-  init,
-  timeoutMs,
-  schema
-}: Request & {
-  schema: TSchema;
-}) {
-  const response = await fetchOk({
-    url,
-    init,
-    timeoutMs
-  });
+export async function fetchJson<TSchema extends z.ZodType>({ schema, ...request }: Request & { schema: TSchema }) {
+  const response = await fetchOk(request);
   if (!response) {
     return null;
   }
 
   const parsed = schema.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) {
-    return null;
-  }
 
-  return parsed.data;
+  return parsed.success ? parsed.data : null;
 }
 
-export async function fetchBytes({ url, init, timeoutMs }: Request) {
-  const response = await fetchOk({
-    url,
-    init,
-    timeoutMs
-  });
-  if (!response) {
-    return null;
-  }
+export async function fetchBytes(request: Request) {
+  const response = await fetchOk(request);
 
-  return response.blob().catch(() => null);
+  return response?.blob().catch(() => null) ?? null;
 }
 
 const HTML_CONTENT_TYPE = "text/html";
@@ -84,12 +56,8 @@ const HTML_CONTENT_TYPE = "text/html";
  * `DOMParser` builds an inert tree, so nothing in a stranger's page runs. The content type is checked
  * here because `DOMParser` labels whatever it parses as HTML, so a PDF is indistinguishable afterwards.
  */
-export async function fetchDocument({ url, init, timeoutMs }: Request) {
-  const response = await fetchOk({
-    url,
-    init,
-    timeoutMs
-  });
+export async function fetchDocument(request: Request) {
+  const response = await fetchOk(request);
   if (!response?.headers.get("content-type")?.includes(HTML_CONTENT_TYPE)) {
     return null;
   }

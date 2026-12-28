@@ -38,12 +38,19 @@
 
   position: relative;
   overflow: hidden;
-  background-color: var(--cp-bg);
-  background-position: 50%;
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   transition: all 500ms ease-in-out;
+}
+
+/* The two alternate themes share one set of neutrals */
+.cyberninja,
+.edgerunners {
+  --cp-surface: #1a1a1a;
+  --cp-surface-2: #2a2a2a;
+  --cp-surface-3: #3a3a3a;
+  --cp-outline: #4a4a4a;
+  --cp-text-dim: #e5e7eb;
+  --cp-text-dimmer: #d1d5db;
+  --cp-text-faint: #9ca3af;
 }
 
 .cyberninja {
@@ -52,13 +59,6 @@
   --cp-accent-lo: #dc2626;
   --cp-secondary: #ef4444;
   --cp-secondary-hi: #f87171;
-  --cp-surface: #1a1a1a;
-  --cp-surface-2: #2a2a2a;
-  --cp-surface-3: #3a3a3a;
-  --cp-outline: #4a4a4a;
-  --cp-text-dim: #e5e7eb;
-  --cp-text-dimmer: #d1d5db;
-  --cp-text-faint: #9ca3af;
   --cp-glitch-a: #ef4444;
   --cp-accent-vivid: #ef4444;
   --cp-pulse: #ef4444;
@@ -74,13 +74,6 @@
   --cp-accent-lo: #059669;
   --cp-secondary: #8b5cf6;
   --cp-secondary-hi: #a78bfa;
-  --cp-surface: #1a1a1a;
-  --cp-surface-2: #2a2a2a;
-  --cp-surface-3: #3a3a3a;
-  --cp-outline: #4a4a4a;
-  --cp-text-dim: #e5e7eb;
-  --cp-text-dimmer: #d1d5db;
-  --cp-text-faint: #9ca3af;
   --cp-glitch-a: #8b5cf6;
   --cp-accent-vivid: #10b981;
   --cp-pulse: #10b981;

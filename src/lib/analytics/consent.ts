@@ -22,11 +22,8 @@ function isDevelopmentInstall() {
 /** Chromium has no data collection permission and `getAll` omits the key, which reads as consent. */
 async function isDataCollectionGranted() {
   const granted: AccessRequest & { data_collection?: string[] } = await browser.permissions.getAll();
-  if (!granted.data_collection) {
-    return true;
-  }
 
-  return granted.data_collection.includes(FIREFOX_TECHNICAL_DATA_COLLECTION);
+  return granted.data_collection?.includes(FIREFOX_TECHNICAL_DATA_COLLECTION) ?? true;
 }
 
 export async function isAnalyticsEnabled() {

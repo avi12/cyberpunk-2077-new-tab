@@ -14,18 +14,12 @@ const FOLLOWED_MINIMUM_VISITS = 2;
 /** Search results leak the query in the address and hold nothing worth reading, and sign-in pages neither. */
 const NOT_READING_URL_PATTERN = /[?&](q|query|search_query)=|\/search\b|\/login\b|\/signin\b|\/sign-in\b/i;
 
-interface VisitedPage {
-  title: string;
-  url: string;
-  visits: number;
-}
-
-const worthSendingSchema = z.object({
-  url: openableUrlSchema.refine(url => !NOT_READING_URL_PATTERN.test(url)),
-  title: z.string().trim().min(1)
-});
-
-const isWorthSending = createGuard(worthSendingSchema);
+const isWorthSending = createGuard(
+  z.object({
+    url: openableUrlSchema.refine(url => !NOT_READING_URL_PATTERN.test(url)),
+    title: z.string().trim().min(1)
+  })
+);
 
 export async function openTabs() {
   const tabs = await browser.tabs.query({}).catch(() => []);
@@ -54,27 +48,13 @@ async function visitedPages() {
   }));
 }
 
-function deduplicatedByUrl(pages: VisitedPage[]) {
-  const byUrl = new Map<string, VisitedPage>();
-  for (const page of pages) {
-    if (!byUrl.has(page.url)) {
-      byUrl.set(page.url, page);
-    }
-  }
-
-  return [...byUrl.values()];
-}
-
 /**
  * `history.search` answers most recent first, which suits reading but not following. Relevance then
- * lifts what the prompt names to the front, with the index keeping that order among equals.
+ * lifts what the prompt names to the front, the stable sort keeping that order among equals.
  */
 export async function rankedPages({ context, keywords }: { context: TipContext; keywords: Set<string> }) {
-  const found =
-    context === TipContext.OPEN_TABS
-      ? (await openTabs()).filter(isWorthSending)
-      : (await visitedPages()).filter(isWorthSending);
-
+  const listed = context === TipContext.OPEN_TABS ? await openTabs() : await visitedPages();
+  const found = listed.filter(isWorthSending);
   const ordered =
     context === TipContext.FOLLOWED_TOPICS
       ? found
@@ -82,15 +62,15 @@ export async function rankedPages({ context, keywords }: { context: TipContext; 
           .sort((first, second) => second.visits - first.visits)
       : found;
 
-  return deduplicatedByUrl(ordered)
-    .map((entry, i) => ({
+  return ordered
+    .filter((page, i) => i === ordered.findIndex(other => other.url === page.url))
+    .map(entry => ({
       entry,
-      i,
       relevance: relevanceOf({
         text: `${entry.title} ${entry.url}`,
         keywords
       })
     }))
-    .sort((first, second) => second.relevance - first.relevance || first.i - second.i)
+    .sort((first, second) => second.relevance - first.relevance)
     .map(ranked => ranked.entry);
 }

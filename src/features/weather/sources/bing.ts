@@ -1,12 +1,5 @@
-import { nonEmptyTextSchema } from "@/features/companion/model";
 import { coordinatesSchema } from "@/features/weather/location/geolocation";
-import {
-  conditionFor,
-  TEMPERATURE_CELSIUS_MAX,
-  TEMPERATURE_CELSIUS_MIN,
-  weatherReadingSchema,
-  WeatherRefusal
-} from "@/features/weather/model";
+import { conditionFor, weatherReadingSchema, WeatherRefusal } from "@/features/weather/model";
 import { fetchJson } from "@/lib/fetch";
 import { originAccess } from "@/lib/permissions";
 import type { GeoLocation } from "@/lib/storage/schema";
@@ -37,17 +30,6 @@ const LOCALE = "en-US";
 
 const CLIENT_ID = "msftweather";
 
-/** Defaults carry every fixed value, so the only input is the place. */
-const overviewQuerySchema = z.object({
-  apiKey: z.literal(PUBLIC_API_KEY).default(PUBLIC_API_KEY),
-  lat: coordinatesSchema.shape.latitude,
-  lon: coordinatesSchema.shape.longitude,
-  units: z.literal(CELSIUS_REQUEST).default(CELSIUS_REQUEST),
-  locale: z.literal(LOCALE).default(LOCALE),
-  ocid: z.literal(CLIENT_ID).default(CLIENT_ID),
-  wrapodata: z.literal(false).default(false)
-});
-
 /** Loose at every level: the API is undocumented, so fields it adds must not fail the read. */
 const overviewSchema = z.looseObject({
   units: z.looseObject({
@@ -60,8 +42,8 @@ const overviewSchema = z.looseObject({
           [
             z.looseObject({
               current: z.looseObject({
-                temp: z.number().min(TEMPERATURE_CELSIUS_MIN).max(TEMPERATURE_CELSIUS_MAX),
-                cap: nonEmptyTextSchema
+                temp: weatherReadingSchema.shape.temperature,
+                cap: weatherReadingSchema.shape.description
               })
             })
           ],
@@ -73,31 +55,31 @@ const overviewSchema = z.looseObject({
   )
 });
 
-function overviewUrl(query: z.infer<typeof overviewQuerySchema>) {
-  const url = new URL(OVERVIEW_URL);
-  for (const [name, value] of Object.entries(query)) {
-    url.searchParams.set(name, String(value));
-  }
-
-  return url.href;
+function overviewUrl({ latitude, longitude }: z.infer<typeof coordinatesSchema>) {
+  return `${OVERVIEW_URL}?${new URLSearchParams({
+    apiKey: PUBLIC_API_KEY,
+    lat: String(latitude),
+    lon: String(longitude),
+    units: CELSIUS_REQUEST,
+    locale: LOCALE,
+    ocid: CLIENT_ID,
+    wrapodata: "false"
+  })}`;
 }
 
-export async function readBingWeather({ latitude, longitude }: GeoLocation) {
+export async function readBingWeather(location: GeoLocation) {
   const isAllowed = await bingWeatherAccess.has();
   if (!isAllowed) {
     return WeatherRefusal.NO_ACCESS;
   }
 
-  const parsedQuery = overviewQuerySchema.safeParse({
-    lat: latitude,
-    lon: longitude
-  });
-  if (!parsedQuery.success) {
+  const parsedPlace = coordinatesSchema.safeParse(location);
+  if (!parsedPlace.success) {
     return WeatherRefusal.NO_PLACE;
   }
 
   const overview = await fetchJson({
-    url: overviewUrl(parsedQuery.data),
+    url: overviewUrl(parsedPlace.data),
     schema: overviewSchema
   });
   if (!overview) {
@@ -105,14 +87,10 @@ export async function readBingWeather({ latitude, longitude }: GeoLocation) {
   }
 
   const { temp: temperature, cap: description } = overview.responses[0].weather[0].current;
-  const parsedReading = weatherReadingSchema.safeParse({
+
+  return {
     temperature: Math.round(temperature),
     condition: conditionFor(description),
     description
-  });
-  if (!parsedReading.success) {
-    return WeatherRefusal.NO_READING;
-  }
-
-  return parsedReading.data;
+  };
 }

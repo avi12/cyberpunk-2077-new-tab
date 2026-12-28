@@ -6,8 +6,6 @@ const TIME_PARTS: Intl.DateTimeFormatOptions = {
   minute: "2-digit"
 };
 
-const TIME_FORMAT = new Intl.DateTimeFormat(undefined, TIME_PARTS);
-
 /** Only the cycle is overridden, so a 12-hour Hebrew clock still says the Hebrew day period. */
 const TIME_FORMATS: Record<HourCycle, Intl.DateTimeFormat> = {
   [HourCycle.HOUR12]: new Intl.DateTimeFormat(undefined, {
@@ -21,7 +19,7 @@ const TIME_FORMATS: Record<HourCycle, Intl.DateTimeFormat> = {
 };
 
 export function localeHourCycle() {
-  return TIME_FORMAT.resolvedOptions().hour12 ? HourCycle.HOUR12 : HourCycle.HOUR24;
+  return new Intl.DateTimeFormat(undefined, TIME_PARTS).resolvedOptions().hour12 ? HourCycle.HOUR12 : HourCycle.HOUR24;
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
@@ -63,22 +61,20 @@ const EVENING_START_HOUR = 17;
 const NIGHT_START_HOUR = 21;
 
 function timeOfDay(hours: number) {
-  const isMorning = hours >= MORNING_START_HOUR && hours < AFTERNOON_START_HOUR;
-  if (isMorning) {
+  const isNight = hours < MORNING_START_HOUR || hours >= NIGHT_START_HOUR;
+  if (isNight) {
+    return "Night";
+  }
+
+  if (hours < AFTERNOON_START_HOUR) {
     return "Morning";
   }
 
-  const isAfternoon = hours >= AFTERNOON_START_HOUR && hours < EVENING_START_HOUR;
-  if (isAfternoon) {
+  if (hours < EVENING_START_HOUR) {
     return "Afternoon";
   }
 
-  const isEvening = hours >= EVENING_START_HOUR && hours < NIGHT_START_HOUR;
-  if (isEvening) {
-    return "Evening";
-  }
-
-  return "Night";
+  return "Evening";
 }
 
 export function greeting(userName: string) {

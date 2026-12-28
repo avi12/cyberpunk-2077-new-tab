@@ -4,8 +4,6 @@ import { isOpenableUrl } from "@/lib/url";
 // The extension ships no host permissions, so cross-origin reads go through free public CORS
 // proxies. Any one of them being down is the ordinary case, so a read races them all.
 
-const PROXY_TIMEOUT_MS = 8000;
-
 const PROXY_URLS = [
   (url: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
   (url: string) => `https://cors.redoc.ly/${url}`,
@@ -33,7 +31,7 @@ async function raceProxies<TBody>({
   );
 }
 
-export async function readProxied({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: string; timeoutMs?: number }) {
+export async function readProxied({ url, timeoutMs }: { url: string; timeoutMs?: number }) {
   // The address is pasted into the proxy's own URL (`cors.redoc.ly` takes it as the whole path)
   if (!isOpenableUrl(url)) {
     return "";
@@ -49,25 +47,18 @@ export async function readProxied({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: 
   }).catch(() => "");
 }
 
-export async function fetchBlob({ url, timeoutMs = PROXY_TIMEOUT_MS }: { url: string; timeoutMs?: number }) {
+export async function fetchBlob({ url }: { url: string }) {
   if (!isOpenableUrl(url)) {
     return null;
   }
 
-  const direct = await fetchBytes({
-    url,
-    timeoutMs
-  });
+  const direct = await fetchBytes({ url });
   if (direct) {
     return direct;
   }
 
   return raceProxies({
     url,
-    readBody: proxyUrl =>
-      fetchBytes({
-        url: proxyUrl,
-        timeoutMs
-      })
+    readBody: proxyUrl => fetchBytes({ url: proxyUrl })
   }).catch(() => null);
 }

@@ -1,8 +1,7 @@
 import { readCompanion, rememberedCompanion } from "@/features/companion/bridge";
-import { tipsSnapshotItem, tipsTurnItem } from "@/lib/storage/items";
+import { tipsTurnItem } from "@/lib/storage/items";
 import { CompanionRequest } from "@/shared/companion-protocol";
 
-import type { Tip } from "./model";
 import { parseTips } from "./model";
 
 /**
@@ -12,10 +11,9 @@ import { parseTips } from "./model";
  */
 export async function readTips() {
   const turn = await tipsTurnItem.getValue();
-  const read = await readCompanion<Tip>({
+  const read = await readCompanion({
     request: CompanionRequest.TIPS,
-    snapshot: tipsSnapshotItem,
-    parse: ({ raw }) =>
+    parse: raw =>
       parseTips({
         raw,
         turn
@@ -32,9 +30,9 @@ export async function readTips() {
 export async function rememberedTips() {
   const turn = await tipsTurnItem.getValue();
 
-  return rememberedCompanion<Tip>({
-    snapshot: tipsSnapshotItem,
-    parse: ({ raw }) =>
+  return rememberedCompanion({
+    request: CompanionRequest.TIPS,
+    parse: raw =>
       parseTips({
         raw,
         turn

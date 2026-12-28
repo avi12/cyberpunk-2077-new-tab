@@ -8,6 +8,7 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
+  import { deleteBookmark } from "./bookmarks.svelte";
   import iconGripVertical from "@/assets/icons/controls/grip-vertical.svg?raw";
   import { iconByName } from "@/features/netlinks/icons/choices";
   import { isOpenableUrl } from "@/lib/url";
@@ -17,38 +18,27 @@
   const {
     bookmark,
     isEditing,
-    onDelete,
     onEdit
   }: {
     bookmark: Bookmark;
     isEditing: boolean;
-    onDelete: (id: string) => void;
     onEdit: (bookmark: Bookmark) => void;
   } = $props();
 
   // Named after the link, or tabbing the grid reads "edit, delete" with nothing saying which card
   const editLabel = $derived(`Edit ${bookmark.title}`);
   const deleteLabel = $derived(`Delete ${bookmark.title}`);
-
-  // Rechecked although the form validates: a bookmark from an older build or an imported file was
-  // never asked, and a `javascript:` URL in an `href` would run on the reader's own page
-  const openableUrl = $derived.by(() => {
-    const isOpenable = isOpenableUrl(bookmark.url);
-    if (!isOpenable) {
-      return undefined;
-    }
-
-    return bookmark.url;
-  });
 </script>
 
 <li class="card-slot view-item" data-sortable-id={bookmark.id}>
+  <!-- The URL is rechecked although the form validates: a bookmark from an older build or an imported file was
+    never asked, and a `javascript:` URL in an `href` would run on the reader's own page -->
   <a
     class="card glitch-border hover-glitch-host"
     class:is-editing={isEditing}
     data-analytics={AnalyticsAction.NETLINK_OPENED}
     draggable={!isEditing}
-    href={openableUrl}
+    href={isOpenableUrl(bookmark.url) ? bookmark.url : undefined}
     onclick={e => {
       if (isEditing) {
         e.preventDefault();
@@ -75,7 +65,7 @@
         aria-label={deleteLabel}
         data-analytics={AnalyticsAction.NETLINK_DELETED}
         data-tooltip={deleteLabel}
-        onclick={() => onDelete(bookmark.id)}
+        onclick={() => deleteBookmark(bookmark.id)}
         type="button">
         {@html iconXMark}
       </button>

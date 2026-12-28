@@ -3,13 +3,7 @@ import { analyticsSessionItem } from "@/lib/storage/items";
 
 import { getOrCreateClientId } from "./client-id";
 import { isAnalyticsEnabled } from "./consent";
-import {
-  AnalyticsUserProperty,
-  MAX_EVENT_PARAMS,
-  MAX_PARAM_NAME_LENGTH,
-  MAX_PARAM_VALUE_LENGTH,
-  MAX_USER_PROPERTY_VALUE_LENGTH
-} from "./definitions";
+import { AnalyticsUserProperty, MAX_PARAM_VALUE_LENGTH, MAX_USER_PROPERTY_VALUE_LENGTH } from "./definitions";
 import type { AnalyticsEvent, AnalyticsParam } from "./definitions";
 
 /**
@@ -30,44 +24,27 @@ const MIN_ENGAGEMENT_MS = 100;
 const MAX_ENGAGEMENT_MS = 60_000;
 const MICROSECONDS_PER_MS = 1000;
 
-/** GA4 refuses an event older than this, so a late one is stamped forward rather than dropped. */
-const MAX_BACKDATE_HOURS = 72;
-
 /** Names that carry a person rather than a fact. Values that look like an address are refused too. */
 const FORBIDDEN_PARAMS = new Set(["email", "name", "phone", "address", "page_referrer", "query", "prompt"]);
 
 type ReportedParams = Partial<Record<AnalyticsParam, string | number | boolean>>;
 
-function isSendable({ key, value }: { key: string; value: ReportedParams[AnalyticsParam] }) {
-  const isForbiddenParam = FORBIDDEN_PARAMS.has(key) || key.length > MAX_PARAM_NAME_LENGTH;
-  if (isForbiddenParam) {
+interface ReportedEvent {
+  name: AnalyticsEvent;
+  params?: ReportedParams | undefined;
+}
+
+function isSendable([key, value]: [string, string | number | boolean]) {
+  if (FORBIDDEN_PARAMS.has(key)) {
     return false;
   }
 
-  if (typeof value !== "string") {
-    return true;
-  }
-
-  return value.length <= MAX_PARAM_VALUE_LENGTH && !value.startsWith("http");
+  return typeof value !== "string" || (value.length <= MAX_PARAM_VALUE_LENGTH && !value.startsWith("http"));
 }
 
 /** A parameter is dropped rather than trimmed: half a value in a report reads as data and is not. */
 function sendableParams(params: ReportedParams) {
-  const kept: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(params)) {
-    const isBelowParamCap = Object.keys(kept).length < MAX_EVENT_PARAMS;
-    const isKept =
-      isBelowParamCap &&
-      isSendable({
-        key,
-        value
-      });
-    if (isKept) {
-      kept[key] = value;
-    }
-  }
-
-  return kept;
+  return Object.fromEntries(Object.entries(params).filter(isSendable));
 }
 
 /** GA4 keeps the latest value against the client id, so these are not repeated as event params. */
@@ -78,22 +55,11 @@ function userProperties() {
     [AnalyticsUserProperty.UI_LANGUAGE]: browser.i18n.getUILanguage()
   };
 
-  const properties: Partial<Record<AnalyticsUserProperty, { value: string }>> = {};
-  for (const name of Object.values(AnalyticsUserProperty)) {
-    const value = values[name];
-    if (value) {
-      properties[name] = { value: value.slice(0, MAX_USER_PROPERTY_VALUE_LENGTH) };
-    }
-  }
-
-  return properties;
-}
-
-function stampedMicros(occurredAtMs: number) {
-  const now = Temporal.Now.instant();
-  const oldestAllowed = now.subtract({ hours: MAX_BACKDATE_HOURS }).epochMilliseconds;
-
-  return Math.min(Math.max(occurredAtMs, oldestAllowed), now.epochMilliseconds) * MICROSECONDS_PER_MS;
+  return Object.fromEntries(
+    Object.entries(values)
+      .filter(([, value]) => value)
+      .map(([name, value]) => [name, { value: value.slice(0, MAX_USER_PROPERTY_VALUE_LENGTH) }])
+  );
 }
 
 /**
@@ -103,10 +69,10 @@ function stampedMicros(occurredAtMs: number) {
 async function currentSession() {
   const previous = await analyticsSessionItem.getValue();
   const nowMs = Temporal.Now.instant().epochMilliseconds;
-  const sinceLastMs = previous ? nowMs - previous.atMs : null;
+  const sinceLastMs = nowMs - (previous?.atMs ?? 0);
   const sessionLengthMs = Temporal.Duration.from({ minutes: SESSION_LENGTH_MINUTES }).total("milliseconds");
-  const isNewSession = sinceLastMs === null || sinceLastMs > sessionLengthMs;
-  const sessionId = isNewSession || !previous ? nowMs.toString() : previous.sessionId;
+  const ongoing = sinceLastMs > sessionLengthMs ? null : previous;
+  const sessionId = ongoing?.sessionId ?? nowMs.toString();
 
   await analyticsSessionItem.setValue({
     sessionId,
@@ -115,14 +81,11 @@ async function currentSession() {
 
   return {
     sessionId,
-    engagementMs:
-      isNewSession || sinceLastMs === null
-        ? MIN_ENGAGEMENT_MS
-        : Math.min(Math.max(sinceLastMs, MIN_ENGAGEMENT_MS), MAX_ENGAGEMENT_MS)
+    engagementMs: ongoing ? Math.min(Math.max(sinceLastMs, MIN_ENGAGEMENT_MS), MAX_ENGAGEMENT_MS) : MIN_ENGAGEMENT_MS
   };
 }
 
-async function report({ name, params = {} }: { name: AnalyticsEvent; params?: ReportedParams | undefined }) {
+async function report({ name, params = {} }: ReportedEvent) {
   const isUnavailable = !MEASUREMENT_ID || !API_SECRET || !(await isAnalyticsEnabled());
   if (isUnavailable) {
     return;
@@ -138,7 +101,7 @@ async function report({ name, params = {} }: { name: AnalyticsEvent; params?: Re
       method: "POST",
       body: JSON.stringify({
         client_id: await getOrCreateClientId(),
-        timestamp_micros: stampedMicros(Temporal.Now.instant().epochMilliseconds),
+        timestamp_micros: Temporal.Now.instant().epochMilliseconds * MICROSECONDS_PER_MS,
         user_properties: userProperties(),
         /* None of this is advertising data and none of it may become any, so both are refused. */
         consent: {
@@ -163,9 +126,6 @@ async function report({ name, params = {} }: { name: AnalyticsEvent; params?: Re
 }
 
 /** Never awaited: a page must not stall because a beacon did. */
-export function reportQuietly({ name, params }: { name: AnalyticsEvent; params?: ReportedParams | undefined }) {
-  void report({
-    name,
-    params
-  }).catch(() => undefined);
+export function reportQuietly(event: ReportedEvent) {
+  void report(event).catch(() => undefined);
 }

@@ -39,184 +39,61 @@ import iconShield from "@/assets/icons/work/shield.svg?raw";
 import iconTerminal from "@/assets/icons/work/terminal.svg?raw";
 import iconWallet from "@/assets/icons/work/wallet.svg?raw";
 
-interface IconChoice {
-  name: string;
-  svg: string;
-}
-
-// Bookmarks store the `name`, so these strings are a persisted contract: renaming one orphans
+// `[name, svg]`. Bookmarks store the name, so these strings are a persisted contract: renaming one orphans
 // every bookmark that used it
 export const ICON_CHOICES = [
-  {
-    name: "Default",
-    svg: iconBookmarkPlus
-  },
-  {
-    name: "Basket",
-    svg: iconShoppingBasket
-  },
-  {
-    name: "Bolt",
-    svg: iconBolt
-  },
-  {
-    name: "Bot",
-    svg: iconBot
-  },
-  {
-    name: "Brain",
-    svg: iconBrain
-  },
-  {
-    name: "Chat",
-    svg: iconMessageCircle
-  },
-  {
-    name: "Camera",
-    svg: iconAperture
-  },
-  {
-    name: "CCTV",
-    svg: iconCctv
-  },
-  {
-    name: "Chart",
-    svg: iconChartNoAxesCombined
-  },
-  {
-    name: "Code",
-    svg: iconCode
-  },
-  {
-    name: "Coffee",
-    svg: iconCoffee
-  },
-  {
-    name: "Design",
-    svg: iconPalette
-  },
-  {
-    name: "Food",
-    svg: iconHamburger
-  },
-  {
-    name: "Gaming",
-    svg: iconGamepad2
-  },
-  {
-    name: "Gem",
-    svg: iconGem
-  },
-  {
-    name: "Heart",
-    svg: iconHeart
-  },
-  {
-    name: "Home",
-    svg: iconHouse
-  },
-  {
-    name: "Launch",
-    svg: iconRocket
-  },
-  {
-    name: "Mail",
-    svg: iconMail
-  },
-  {
-    name: "Map",
-    svg: iconMap
-  },
-  {
-    name: "Money",
-    svg: iconDollarSign
-  },
-  {
-    name: "Music",
-    svg: iconMusic
-  },
-  {
-    name: "News",
-    svg: iconNewspaper
-  },
-  {
-    name: "Paw",
-    svg: iconPawPrint
-  },
-  {
-    name: "Phone",
-    svg: iconPhone
-  },
-  {
-    name: "Pin",
-    svg: iconMapPin
-  },
-  {
-    name: "Podcast",
-    svg: iconPodcast
-  },
-  {
-    name: "Popcorn",
-    svg: iconPopcorn
-  },
-  {
-    name: "Security",
-    svg: iconFingerprint
-  },
-  {
-    name: "Shield",
-    svg: iconShield
-  },
-  {
-    name: "Shopping",
-    svg: iconShoppingBag
-  },
-  {
-    name: "Skull",
-    svg: iconSkull
-  },
-  {
-    name: "Sparkles",
-    svg: iconSparkles
-  },
-  {
-    name: "Star",
-    svg: iconStar
-  },
-  {
-    name: "Terminal",
-    svg: iconTerminal
-  },
-  {
-    name: "Video",
-    svg: iconTvMinimalPlay
-  },
-  {
-    name: "Wallet",
-    svg: iconWallet
-  },
-  {
-    name: "Web",
-    svg: iconGlobe
-  },
-  {
-    name: "Work",
-    svg: iconBriefcase
-  },
-  {
-    name: "Zap",
-    svg: iconZap
-  }
-] as const satisfies readonly IconChoice[];
+  ["Default", iconBookmarkPlus],
+  ["Basket", iconShoppingBasket],
+  ["Bolt", iconBolt],
+  ["Bot", iconBot],
+  ["Brain", iconBrain],
+  ["Chat", iconMessageCircle],
+  ["Camera", iconAperture],
+  ["CCTV", iconCctv],
+  ["Chart", iconChartNoAxesCombined],
+  ["Code", iconCode],
+  ["Coffee", iconCoffee],
+  ["Design", iconPalette],
+  ["Food", iconHamburger],
+  ["Gaming", iconGamepad2],
+  ["Gem", iconGem],
+  ["Heart", iconHeart],
+  ["Home", iconHouse],
+  ["Launch", iconRocket],
+  ["Mail", iconMail],
+  ["Map", iconMap],
+  ["Money", iconDollarSign],
+  ["Music", iconMusic],
+  ["News", iconNewspaper],
+  ["Paw", iconPawPrint],
+  ["Phone", iconPhone],
+  ["Pin", iconMapPin],
+  ["Podcast", iconPodcast],
+  ["Popcorn", iconPopcorn],
+  ["Security", iconFingerprint],
+  ["Shield", iconShield],
+  ["Shopping", iconShoppingBag],
+  ["Skull", iconSkull],
+  ["Sparkles", iconSparkles],
+  ["Star", iconStar],
+  ["Terminal", iconTerminal],
+  ["Video", iconTvMinimalPlay],
+  ["Wallet", iconWallet],
+  ["Web", iconGlobe],
+  ["Work", iconBriefcase],
+  ["Zap", iconZap]
+] as const;
 
-export type IconName = (typeof ICON_CHOICES)[number]["name"];
+export type IconName = (typeof ICON_CHOICES)[number][0];
 
-export const ICON_NAMES = ICON_CHOICES.map(choice => choice.name);
+export const ICON_NAMES = ICON_CHOICES.map(([name]) => name);
 
 const DEFAULT_CHOICE = ICON_CHOICES[0];
 
-export const DEFAULT_ICON = DEFAULT_CHOICE.name;
+export const [DEFAULT_ICON] = DEFAULT_CHOICE;
 
 export function iconByName(name: string) {
-  return (ICON_CHOICES.find(entry => entry.name === name) ?? DEFAULT_CHOICE).svg;
+  const [, svg] = ICON_CHOICES.find(([choice]) => choice === name) ?? DEFAULT_CHOICE;
+
+  return svg;
 }

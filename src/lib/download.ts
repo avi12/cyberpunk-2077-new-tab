@@ -8,8 +8,6 @@ export function downloadFile({ name, contents, mimeType }: { name: string; conte
   const elAnchor = document.createElement("a");
   elAnchor.href = url;
   elAnchor.download = name;
-  document.body.append(elAnchor);
   elAnchor.click();
-  elAnchor.remove();
   URL.revokeObjectURL(url);
 }

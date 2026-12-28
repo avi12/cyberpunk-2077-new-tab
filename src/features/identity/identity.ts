@@ -28,10 +28,9 @@ const claimsSchema = z.object({
 /** A name outside ASCII only survives a real UTF-8 decode of the base64url payload */
 function claimsFromIdToken(idToken: string) {
   const [, payload = ""] = idToken.split(".");
-  const base64 = payload.replaceAll("-", "+").replaceAll("_", "/");
 
   try {
-    const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+    const bytes = Uint8Array.fromBase64(payload, { alphabet: "base64url" });
 
     return claimsSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {

@@ -28,17 +28,6 @@ export function createDragSession({ member, isReduced }: { member: Member; isRed
   let isDragging = false;
   const lift = createLift();
 
-  function snapshot() {
-    const measured = measureGroup(member);
-    boards = measured.boards;
-    source = measured.own;
-    target = measured.own;
-    fromIndex = measured.own.ids.indexOf(draggedId);
-    toIndex = fromIndex;
-
-    return measured.own;
-  }
-
   function clearStyles() {
     clearSlotStyles(boards);
     lift.lower();
@@ -95,37 +84,25 @@ export function createDragSession({ member, isReduced }: { member: Member; isRed
     });
   }
 
-  function landingSlot(isCancelled: boolean) {
-    if (!source) {
-      return null;
-    }
-
-    if (isCancelled || !target) {
-      return source.slots[fromIndex] ?? null;
-    }
-
-    if (target === source) {
-      return source.slots[toIndex] ?? null;
-    }
-
-    return target.slots[toIndex] ?? target.spare ?? source.slots[fromIndex] ?? null;
-  }
-
   return {
     isDragging: () => isDragging,
     begin(id: string) {
+      const measured = measureGroup(member);
       draggedId = id;
-      const own = snapshot();
+      boards = measured.boards;
+      source = measured.own;
+      target = measured.own;
+      fromIndex = measured.own.ids.indexOf(id);
+      toIndex = fromIndex;
 
-      const isMissingSource = fromIndex === -1;
-      if (isMissingSource) {
+      if (fromIndex === -1) {
         return;
       }
 
       isDragging = true;
       lift.raise({
         boards,
-        source: own
+        source: measured.own
       });
       liftSlots({
         boards,
@@ -157,10 +134,7 @@ export function createDragSession({ member, isReduced }: { member: Member; isRed
         }) ?? target;
       if (over !== target) {
         if (target !== source) {
-          releaseBoard({
-            board: target,
-            draggedId
-          });
+          releaseBoard(target);
         }
 
         target = over;
@@ -213,16 +187,8 @@ export function createDragSession({ member, isReduced }: { member: Member; isRed
     },
     release: () => lift.release(),
     drop(isCancelled: boolean) {
-      if (fromIndex === -1) {
-        isDragging = false;
-        lift.lower();
-
-        return;
-      }
-
       const dragged = source?.slots[fromIndex];
-      const landing = landingSlot(isCancelled);
-      if (!dragged || !landing) {
+      if (!dragged) {
         void commit(isCancelled);
 
         return;
@@ -230,7 +196,7 @@ export function createDragSession({ member, isReduced }: { member: Member; isRed
 
       settleSlot({
         slot: dragged,
-        landing,
+        landing: isCancelled ? dragged : (target?.slots[toIndex] ?? target?.spare ?? dragged),
         isReduced,
         onSettled() {
           void commit(isCancelled);

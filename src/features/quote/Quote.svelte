@@ -1,9 +1,9 @@
 <script lang="ts">
   import { randomQuote } from "./quotes";
 
-  const { isGlitching = false, isPending = false }: {
-    isGlitching?: boolean;
-    isPending?: boolean;
+  const { isGlitching, isPending }: {
+    isGlitching: boolean;
+    isPending: boolean;
   } = $props();
 
   const quote = randomQuote();

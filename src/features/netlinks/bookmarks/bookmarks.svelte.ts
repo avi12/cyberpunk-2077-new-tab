@@ -21,21 +21,15 @@ export function bookmarksIn(category: string) {
 }
 
 function betterFittingCategory(bookmark: Bookmark) {
-  const category = pickCategory({
-    url: bookmark.url,
-    title: bookmark.title
-  });
+  const category = pickCategory(bookmark);
   const isFiledElsewhere =
-    category !== null && settings.categoryOrder.current.includes(category) && category !== categoryOf(bookmark);
-  if (!isFiledElsewhere) {
-    return null;
-  }
+    category !== undefined && settings.categoryOrder.current.includes(category) && category !== categoryOf(bookmark);
 
-  return category;
+  return isFiledElsewhere ? category : null;
 }
 
 export function misfiledBookmarks() {
-  return settings.bookmarks.current.filter(bookmark => betterFittingCategory(bookmark) !== null);
+  return settings.bookmarks.current.filter(betterFittingCategory);
 }
 
 export function sortIntoCategories() {
@@ -70,14 +64,10 @@ export function moveBookmark(move: SortableMove) {
   settings.bookmarks.current = settings.bookmarks.current.filter(bookmark => bookmark.id !== move.id);
   replaceCategoryBookmarks({
     category: move.toKey,
-    bookmarks: [
-      ...landing.slice(0, move.toIndex),
-      {
-        ...moved,
-        category: move.toKey
-      },
-      ...landing.slice(move.toIndex)
-    ]
+    bookmarks: landing.toSpliced(move.toIndex, 0, {
+      ...moved,
+      category: move.toKey
+    })
   });
 }
 
@@ -86,7 +76,7 @@ export function applyBookmarkOrder({ category, ids }: { category: string; ids: s
 
   replaceCategoryBookmarks({
     category,
-    bookmarks: ids.map(id => inCategory.find(bookmark => bookmark.id === id)).filter(bookmark => bookmark !== undefined)
+    bookmarks: ids.flatMap(id => inCategory.find(bookmark => bookmark.id === id) ?? [])
   });
 }
 

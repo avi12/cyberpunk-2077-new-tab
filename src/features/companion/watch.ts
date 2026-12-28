@@ -19,19 +19,13 @@ import { refreshCompanionSnapshot, refreshCompanionSnapshots } from "./refresh";
  * documented way to keep an MV3 worker alive past its thirty idle seconds.
  */
 
-const WATCH_REQUEST = { [CompanionRequestField.KIND]: CompanionRequestKind.WATCH };
-
 /** The opening `watching` answer and every refusal name no family, so only this shape is acted on. */
 const changeSchema = z.object({
   [CompanionAnswerField.CHANGED]: z.enum(CompanionRequest)
 });
 
 /** A watch opened while the app was off is held open to say this when it starts. */
-const startSchema = z.object({
-  [CompanionAnswerField.STARTED]: z.literal(true)
-});
-
-const isStartMessage = createGuard(startSchema);
+const isStartMessage = createGuard(z.object({ [CompanionAnswerField.STARTED]: z.literal(true) }));
 
 let watchPort: Browser.runtime.Port | null = null;
 
@@ -72,8 +66,7 @@ async function connectWatch() {
       return;
     }
 
-    const isAppStarted = isStartMessage(message);
-    if (!isAppStarted) {
+    if (!isStartMessage(message)) {
       return;
     }
 
@@ -94,5 +87,5 @@ async function connectWatch() {
       watchPort = null;
     }
   });
-  port.postMessage(WATCH_REQUEST);
+  port.postMessage({ [CompanionRequestField.KIND]: CompanionRequestKind.WATCH });
 }

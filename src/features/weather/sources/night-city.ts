@@ -52,20 +52,14 @@ function fractionOf(turn: number) {
   return (Math.imul(turn, TURN_HASH_FACTOR) >>> 0) / TURN_HASH_RANGE;
 }
 
-function pickedFrom<TItem>({ items, fraction }: { items: [TItem, ...TItem[]]; fraction: number }) {
-  return items[Math.floor(fraction * items.length)] ?? items[0];
-}
-
 /** Derived from the clock rather than chance, so it is stable across renders and changes once per refresh. */
 export function nightCitySky() {
   const turn = Math.floor(Temporal.Now.instant().epochMilliseconds / WEATHER_REFRESH_MS);
   const degreesOfRoom = NIGHT_CITY_TEMPERATURE_MAX - NIGHT_CITY_TEMPERATURE_MIN;
+  const sky = NIGHT_CITY_SKIES[Math.floor(fractionOf(turn) * NIGHT_CITY_SKIES.length)] ?? NIGHT_CITY_SKIES[0];
 
   return {
-    ...pickedFrom({
-      items: NIGHT_CITY_SKIES,
-      fraction: fractionOf(turn)
-    }),
+    ...sky,
     temperature: NIGHT_CITY_TEMPERATURE_MIN + Math.round(fractionOf(turn + TEMPERATURE_TURN_OFFSET) * degreesOfRoom)
   };
 }

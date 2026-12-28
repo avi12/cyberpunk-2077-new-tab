@@ -37,7 +37,6 @@
 
   const preferences = $derived(settings.displayPreferences.current);
 
-  const isUsingCompanion = $derived(isCopilotShowing(preferences));
   const greetingText = $derived.by(() => {
     void greetingTick;
 
@@ -102,8 +101,7 @@
       <h1
         class="page__greeting greeting hover-glitch"
         class:glitch={glitchingElement === "showGreeting"}
-        class:is-hidden={!preferences.showGreeting}
-        data-text={greetingText}>
+        class:is-hidden={!preferences.showGreeting}>
         {greetingText}
       </h1>
     {/if}
@@ -125,7 +123,7 @@
     {/if}
 
     <!-- Flags read inline so they become literals and the section folds out of the Firefox build -->
-    {#if (import.meta.env.CHROME || import.meta.env.EDGE) && isUsingCompanion}
+    {#if (import.meta.env.CHROME || import.meta.env.EDGE) && isCopilotShowing(preferences)}
       <CompanionSetup />
       <Copilot isGlitching={glitchingElement === "showCopilot"} />
     {/if}
@@ -168,11 +166,8 @@
   .cyberpunk-container {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
     min-height: 100vh;
     padding: 1rem;
-    background-color: transparent;
-    background-image: none;
   }
 
   .identity {

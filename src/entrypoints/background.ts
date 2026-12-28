@@ -78,11 +78,9 @@ export default defineBackground(() => {
           url: tab.url,
           siteId
         });
-      if (!isAtDestination) {
-        return;
+      if (isAtDestination) {
+        void inject();
       }
-
-      void inject();
     }
 
     const timeout = setTimeout(() => {
@@ -111,8 +109,7 @@ export default defineBackground(() => {
       const result = await readCompanionRecords(data);
       // An answer proves the app is reachable, so open the watch now for an app started (or a
       // permission granted) after the browser. Not awaited - it serves the next tab, not this answer
-      const isAppReading = result.answer === CompanionAnswer.READ;
-      if (isAppReading) {
+      if (result.answer === CompanionAnswer.READ) {
         void ensureCompanionWatch();
       }
 
@@ -122,8 +119,7 @@ export default defineBackground(() => {
     browser.runtime.onStartup.addListener(refreshCompanionSnapshots);
     // Catches a watch that failed to open at startup and a write whose file event never arrived
     browser.alarms.onAlarm.addListener(alarm => {
-      const isRefreshDue = alarm.name === COMPANION_REFRESH_ALARM;
-      if (isRefreshDue) {
+      if (alarm.name === COMPANION_REFRESH_ALARM) {
         void refreshCompanionSnapshots();
         void ensureCompanionWatch();
       }
@@ -137,8 +133,7 @@ export default defineBackground(() => {
   onMessage(MessageType.OPEN_PROMPT_TARGET, async ({ data, sender }) => {
     const { url, disposition, compose } = data;
     // Every sender is our own today, but a message is the one way in, so the URL is still validated
-    const isOpenable = isOpenableUrl(url);
-    if (!isOpenable) {
+    if (!isOpenableUrl(url)) {
       return ComposeOutcome.FAILED;
     }
 

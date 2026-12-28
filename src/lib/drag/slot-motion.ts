@@ -1,5 +1,6 @@
 import type { Board, Slot } from "./board";
 import { LIFTED_Z_INDEX } from "./lift";
+import { reorderedIds } from "./reorder";
 
 interface Position {
   left: number;
@@ -35,8 +36,11 @@ function sizeTo({
 }
 
 export function reflow({ source, draggedId, before }: { source: Board; draggedId: string; before: number }) {
-  const others = source.ids.filter(id => id !== draggedId);
-  const order = [...others.slice(0, before), draggedId, ...others.slice(before)];
+  const order = reorderedIds({
+    ids: source.ids,
+    fromIndex: source.ids.indexOf(draggedId),
+    toIndex: before
+  });
   for (const [position, id] of order.entries()) {
     const slot = source.slots[source.ids.indexOf(id)];
     const landing = source.slots[position];
@@ -79,12 +83,8 @@ export function openGap({ board, before }: { board: Board; before: number }) {
   }
 }
 
-export function releaseBoard({ board, draggedId }: { board: Board; draggedId: string }) {
+export function releaseBoard(board: Board) {
   for (const slot of board.slots) {
-    if (slot.id === draggedId) {
-      continue;
-    }
-
     slot.element.style.translate = "";
   }
 }

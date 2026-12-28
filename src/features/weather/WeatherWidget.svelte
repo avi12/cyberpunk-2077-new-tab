@@ -48,14 +48,6 @@
   /** Picked rather than fallen back to: a stored location is a pick, its absence is automatic. */
   const isNightCityChosen = $derived(config.location?.name === DEFAULT_WEATHER_LOCATION.name);
 
-  function refusalWording(answer: WeatherReading | WeatherRefusal) {
-    if (!isWeatherRefusal(answer)) {
-      return null;
-    }
-
-    return WEATHER_REFUSAL_WORDING[answer];
-  }
-
   /** Night City's invented sky is never drawn over a real place, where it would pass as measured. */
   function readingFor(answer: WeatherReading | WeatherRefusal) {
     if (!isWeatherRefusal(answer)) {
@@ -70,21 +62,19 @@
   }
 
   /** Google first where it can answer, Bing otherwise. Night City's coordinates are invented, so it is never asked about. */
-  function readWeather(asked: GeoLocation) {
+  async function readWeather(asked: GeoLocation) {
     if (isNightCityChosen) {
-      return Promise.resolve(nightCitySky());
+      return nightCitySky();
     }
 
-    const isAskable = asked !== DEFAULT_WEATHER_LOCATION;
-    if (!isAskable) {
-      return Promise.resolve(WeatherRefusal.NO_PLACE);
+    const isPlaceless = asked === DEFAULT_WEATHER_LOCATION;
+    if (isPlaceless) {
+      return WeatherRefusal.NO_PLACE;
     }
 
-    if (!IS_GOOGLE_READABLE) {
-      return readBingWeather(asked);
-    }
+    const fromGoogle = IS_GOOGLE_READABLE ? await readGoogleWeather(asked) : null;
 
-    return readGoogleWeather(asked).then(reading => reading ?? readBingWeather(asked));
+    return fromGoogle ?? readBingWeather(asked);
   }
 
   /**
@@ -101,12 +91,10 @@
    */
   async function followDevice() {
     const answer = await askDeviceLocation();
-    if (!answer.isFound) {
-      return answer;
+    if (answer.isFound) {
+      detected = answer.location;
+      onConfigChange({ location: undefined });
     }
-
-    detected = answer.location;
-    onConfigChange({ location: undefined });
 
     return answer;
   }
@@ -177,7 +165,7 @@
     <p class="weather__desc weather__desc--muted">Scanning...</p>
   {:then reading}
     {@const shownReading = readingFor(reading)}
-    {@const wording = refusalWording(reading)}
+    {@const wording = isWeatherRefusal(reading) ? WEATHER_REFUSAL_WORDING[reading] : null}
     {#if shownReading}
       {@const icon = WEATHER_ICONS[shownReading.condition]}
       {@const temperature = formatTemperature({

@@ -50,12 +50,8 @@ async function localBinaries() {
  */
 
 /** `noReload` because a sideloaded build is what it is: nothing rebuilds it. */
-export async function launchBrowser({
-  browser,
-  sourceDir,
-  port = CDP_PORT,
-  profileDirectory: profile = join(PROFILES_DIRECTORY, browser)
-}) {
+export async function launchBrowser({ browser, sourceDir, port }) {
+  const profile = join(PROFILES_DIRECTORY, browser);
   const binaries = await localBinaries();
   const isFirefox = browser === "firefox";
 

@@ -19,11 +19,7 @@ export function normalizeUrl(url: string) {
 }
 
 export function hostOf(url: string) {
-  if (!URL.canParse(url)) {
-    return "";
-  }
-
-  return new URL(url).hostname.replace(WWW_PATTERN, "");
+  return URL.parse(url)?.hostname.replace(WWW_PATTERN, "") ?? "";
 }
 
 // `news.ycombinator.com` reads as `ycombinator`
@@ -58,17 +54,11 @@ function titleOf(html: string) {
   return (name || title).trim().slice(0, MAX_TITLE_LENGTH);
 }
 
-async function fetchPageTitle(url: string) {
+export async function resolveTitle(url: string) {
   const html = await readProxied({
     url,
     timeoutMs: TITLE_TIMEOUT_MS
   });
 
-  return titleOf(html);
-}
-
-export async function resolveTitle(url: string) {
-  const pageTitle = await fetchPageTitle(url).catch(() => "");
-
-  return pageTitle || nameFromUrl(url);
+  return titleOf(html) || nameFromUrl(url);
 }

@@ -67,10 +67,6 @@ export async function capturePage() {
     clones,
     pseudoRules
   });
-  hideTopLayer({
-    originals,
-    clones
-  });
   alignToScroll({
     clone,
     scrollX,
@@ -114,6 +110,12 @@ function copyStyles({
     }
 
     clone.style.cssText = declarationsOf(getComputedStyle(original));
+
+    // Asks the original, since `:popover-open` is live state a detached copy cannot answer
+    if (original.matches(TOP_LAYER_SELECTOR)) {
+      clone.style.display = "none";
+    }
+
     collectPseudoRules({
       original,
       clone,
@@ -157,20 +159,6 @@ function alignToScroll({ clone, scrollX, scrollY }: { clone: HTMLElement; scroll
   clone.style.position = "absolute";
   clone.style.left = `${-scrollX}px`;
   clone.style.top = `${-scrollY}px`;
-}
-
-/**
- * Asks the original, since `:popover-open` is live state a detached copy cannot answer. Runs after
- * `copyStyles`, whose whole-`cssText` assignment would wipe this.
- */
-function hideTopLayer({ originals, clones }: { originals: HTMLElement[]; clones: HTMLElement[] }) {
-  for (const [i, original] of originals.entries()) {
-    const clone = clones[i];
-    const isRaised = original.matches(TOP_LAYER_SELECTOR);
-    if (clone && isRaised) {
-      clone.style.display = "none";
-    }
-  }
 }
 
 /**

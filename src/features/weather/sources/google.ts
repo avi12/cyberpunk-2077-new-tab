@@ -24,8 +24,6 @@ const GOOGLE_WEATHER_ORIGIN = `${new URL(SEARCH_URL).origin}/*`;
 
 export const googleWeatherAccess = originAccess(GOOGLE_WEATHER_ORIGIN);
 
-const REQUEST_TIMEOUT_MS = 8000;
-
 const WEATHER_QUERY = "weather in";
 
 const SEARCH_LANGUAGE = "en";
@@ -35,11 +33,10 @@ const SEARCH_LANGUAGE = "en";
  * because the condition words matched below are English.
  */
 function weatherSearchUrl(placeName: string) {
-  const url = new URL(SEARCH_URL);
-  url.searchParams.set("q", `${WEATHER_QUERY} ${placeName}`);
-  url.searchParams.set("hl", SEARCH_LANGUAGE);
-
-  return url.href;
+  return `${SEARCH_URL}?${new URLSearchParams({
+    q: `${WEATHER_QUERY} ${placeName}`,
+    hl: SEARCH_LANGUAGE
+  })}`;
 }
 
 const WEATHER_BLOCK_IDS = {
@@ -64,34 +61,24 @@ const temperatureTextSchema = z
  */
 const CONVERSION_SLACK = 2;
 
-function isFahrenheitOf({ celsius, fahrenheit }: { celsius: number; fahrenheit: number }) {
-  return Math.abs(toFahrenheit(celsius) - fahrenheit) <= CONVERSION_SLACK;
-}
-
 /**
  * The locale decides which value is Celsius, so it is the one whose pairing satisfies
- * f = c * 9 / 5 + 32. Null when neither does.
+ * f = c * 9 / 5 + 32. Undefined when neither does.
  */
 function celsiusOf({ displayed, alternate }: { displayed: number; alternate: number }) {
-  if (
-    isFahrenheitOf({
+  const pairings = [
+    {
       celsius: displayed,
       fahrenheit: alternate
-    })
-  ) {
-    return displayed;
-  }
-
-  if (
-    isFahrenheitOf({
+    },
+    {
       celsius: alternate,
       fahrenheit: displayed
-    })
-  ) {
-    return alternate;
-  }
+    }
+  ];
 
-  return null;
+  return pairings.find(({ celsius, fahrenheit }) => Math.abs(toFahrenheit(celsius) - fahrenheit) <= CONVERSION_SLACK)
+    ?.celsius;
 }
 
 const googleBlockSchema = z.object({
@@ -120,11 +107,8 @@ function readingFromPage(page: Document) {
     condition: conditionFor(description),
     description
   });
-  if (!parsedReading.success) {
-    return null;
-  }
 
-  return parsedReading.data;
+  return parsedReading.success ? parsedReading.data : null;
 }
 
 export async function readGoogleWeather(location: GeoLocation) {
@@ -138,12 +122,8 @@ export async function readGoogleWeather(location: GeoLocation) {
     url: weatherSearchUrl(placeName),
     init: {
       credentials: "include"
-    },
-    timeoutMs: REQUEST_TIMEOUT_MS
+    }
   });
-  if (!page) {
-    return null;
-  }
 
-  return readingFromPage(page);
+  return page && readingFromPage(page);
 }

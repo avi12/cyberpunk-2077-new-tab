@@ -11,7 +11,7 @@
   import { TabDisposition } from "@/lib/messaging";
   import { wait } from "@/lib/wait";
 
-  const { isGlitching = false }: { isGlitching?: boolean } = $props();
+  const { isGlitching }: { isGlitching: boolean } = $props();
 
   const ENGINE_POPOVER_ID = "search-engine-list";
   const QUERY_INPUT_ID = "search-query";

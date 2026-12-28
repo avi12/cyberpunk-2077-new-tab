@@ -89,11 +89,11 @@
   {:else}
     <ul class="tasks scrollbar-cyberpunk" class:task-list-glitching={completingTaskId}>
       {#each tasks as task (task.id)}
-        {@const isTicking = task.completed && completingTaskId === task.id}
+        {@const isTicking = completingTaskId === task.id}
         <li
           class="tasks__item"
           class:is-focused={focusedTaskId === task.id}
-          class:task-glitch={completingTaskId === task.id}
+          class:task-glitch={isTicking}
           class:task-pulse={focusedTaskId === task.id}>
           <button
             class="tasks__check"

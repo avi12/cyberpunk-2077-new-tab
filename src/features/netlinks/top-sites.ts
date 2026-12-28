@@ -11,16 +11,17 @@ import { hostOf } from "./link";
 
 // Top sites include `chrome://` pages and pinned search shortcuts. Each entry is checked on its own,
 // so one bad entry never costs the whole one-time seed
-const seedableSiteSchema = z.object({
-  title: z.string(),
-  url: openableUrlSchema
-});
+const isSeedableSite = createGuard(
+  z.object({
+    title: z.string(),
+    url: openableUrlSchema
+  })
+);
 
-const isSeedableSite = createGuard(seedableSiteSchema);
-
-async function storeBookmarksFromTopSites() {
-  const sites = await sendMessage(MessageType.GET_TOP_SITES, undefined).catch(() => null);
-  const seedable = sites?.filter(isSeedableSite) ?? [];
+// The automatic seed runs only once, so an emptied grid offers this to fill itself again
+export async function importTopSites() {
+  const sites = await sendMessage(MessageType.GET_TOP_SITES, undefined).catch(() => []);
+  const seedable = sites.filter(isSeedableSite);
   if (!seedable.length) {
     return null;
   }
@@ -57,10 +58,5 @@ export async function seedBookmarksFromTopSites() {
     return null;
   }
 
-  return storeBookmarksFromTopSites();
-}
-
-// The automatic seed runs only once, so an emptied grid offers this to fill itself again
-export async function importTopSites() {
-  return storeBookmarksFromTopSites();
+  return importTopSites();
 }

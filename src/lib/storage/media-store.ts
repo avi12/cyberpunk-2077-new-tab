@@ -31,24 +31,21 @@ type MediaRecord = z.infer<typeof mediaRecordSchema>;
 
 let openedDatabase: IDBDatabase | null = null;
 
+async function resultOf<TResult>(request: IDBRequest<TResult>) {
+  return new Promise<TResult>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
 async function getDatabase() {
-  if (openedDatabase) {
-    return openedDatabase;
+  if (!openedDatabase) {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+    openedDatabase = await resultOf(request);
   }
 
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      openedDatabase = request.result;
-      resolve(request.result);
-    };
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
-    };
-  });
+  return openedDatabase;
 }
 
 async function runRequest<TResult>({
@@ -60,11 +57,7 @@ async function runRequest<TResult>({
 }) {
   const database = await getDatabase();
 
-  return new Promise<TResult>((resolve, reject) => {
-    const request = run(database.transaction([STORE_NAME], mode).objectStore(STORE_NAME));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return resultOf(run(database.transaction([STORE_NAME], mode).objectStore(STORE_NAME)));
 }
 
 export async function saveMedia({

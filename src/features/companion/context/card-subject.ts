@@ -30,8 +30,7 @@ export async function subjectLines(subject: CardSubject) {
     ...subject.facts,
     ...subject.pages.map(page =>
       describeEntry({
-        title: page.title,
-        url: page.url,
+        ...page,
         note: openNow.has(page.url) ? OPEN_NOW_NOTE : ""
       })
     )

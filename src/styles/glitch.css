@@ -110,7 +110,8 @@
 }
 
 @keyframes glitch {
-  0% {
+  0%,
+  100% {
     filter: hue-rotate(0deg);
     translate: 0;
   }
@@ -168,15 +169,11 @@
     scale: 1.01;
     translate: -1px 1px;
   }
-
-  100% {
-    filter: hue-rotate(0deg);
-    translate: 0;
-  }
 }
 
 @keyframes glitch-1 {
-  0% {
+  0%,
+  100% {
     clip-path: inset(0);
     translate: 0;
   }
@@ -200,15 +197,11 @@
     clip-path: inset(10% 0 80%);
     translate: 4px -4px;
   }
-
-  100% {
-    clip-path: inset(0);
-    translate: 0;
-  }
 }
 
 @keyframes glitch-2 {
-  0% {
+  0%,
+  100% {
     clip-path: inset(0);
     translate: 0;
   }
@@ -226,11 +219,6 @@
   75% {
     clip-path: inset(70% 0 20%);
     translate: -4px 4px;
-  }
-
-  100% {
-    clip-path: inset(0);
-    translate: 0;
   }
 }
 
@@ -288,43 +276,35 @@
 }
 
 @keyframes border-glitch {
-  0% {
+  0%,
+  100% {
     border-color: var(--cp-accent-vivid);
   }
 
-  25% {
+  25%,
+  75% {
     border-color: var(--cp-glitch-b);
   }
 
   50% {
     border-color: var(--cp-glitch-a);
   }
-
-  75% {
-    border-color: var(--cp-glitch-b);
-  }
-
-  100% {
-    border-color: var(--cp-accent-vivid);
-  }
 }
 
 @keyframes cyberninja-border-glitch {
-  0% {
+  0%,
+  100% {
     border-color: var(--cp-accent-vivid);
   }
 
   50% {
     border-color: var(--cp-glitch-b);
   }
-
-  100% {
-    border-color: var(--cp-accent-vivid);
-  }
 }
 
 @keyframes edgerunners-border-glitch {
-  0% {
+  0%,
+  100% {
     border-color: var(--cp-accent-vivid);
   }
 
@@ -334,10 +314,6 @@
 
   66% {
     border-color: var(--cp-secondary);
-  }
-
-  100% {
-    border-color: var(--cp-accent-vivid);
   }
 }
 
@@ -363,10 +339,6 @@
 }
 
 @keyframes scan {
-  0% {
-    left: -100%;
-  }
-
   100% {
     left: 200%;
   }

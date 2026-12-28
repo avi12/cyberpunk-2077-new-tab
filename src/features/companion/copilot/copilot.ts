@@ -1,12 +1,19 @@
 import iconLightbulb from "@/assets/icons/status/lightbulb.svg?raw";
 import iconClock from "@/assets/icons/widgets/clock.svg?raw";
 import type { CompanionRead } from "@/features/companion/bridge";
-import { CompanionState, CompanionUnreachable, MAX_CARDS } from "@/features/companion/bridge";
-import { readJourneys, rememberedJourneys } from "@/features/journeys/bridge";
+import {
+  CompanionState,
+  CompanionUnreachable,
+  MAX_CARDS,
+  readCompanion,
+  rememberedCompanion
+} from "@/features/companion/bridge";
 import type { Journey } from "@/features/journeys/model";
+import { parseJourneys } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
 import { z } from "@/lib/validation/zod";
+import { CompanionRequest } from "@/shared/companion-protocol";
 import { createGuard } from "@/shared/guard";
 
 /**
@@ -30,11 +37,6 @@ export const COPILOT_KINDS = {
   }
 } as const;
 
-/*
- * `Copilot.svelte` needs this for a snippet parameter, which Svelte will not infer from the
- * component's generic. Fallow cannot follow a type-only import into a `.svelte` file.
- */
-// fallow-ignore-next-line unused-type
 export type CopilotCard =
   | {
       id: string;
@@ -64,25 +66,8 @@ function tipCard(tip: Tip) {
   };
 }
 
-function toCards<TItem>({ cards, toCard }: { cards: TItem[]; toCard: (item: TItem) => CopilotCard }) {
-  return cards.slice(0, MAX_CARDS).map(toCard);
-}
-
-function cardsOf<TItem>({
-  read,
-  toCard
-}: {
-  read: PromiseSettledResult<CompanionRead<TItem>>;
-  toCard: (item: TItem) => CopilotCard;
-}) {
-  if (read.status === "rejected") {
-    return [];
-  }
-
-  return toCards({
-    cards: read.value.cards,
-    toCard
-  });
+function cardsOf<TItem>(read: PromiseSettledResult<CompanionRead<TItem>>) {
+  return read.status === "fulfilled" ? read.value.cards : [];
 }
 
 const isCompanionUnreachable = createGuard(z.instanceof(CompanionUnreachable));
@@ -100,8 +85,8 @@ function stateOf(read: PromiseSettledResult<CompanionRead<unknown>>) {
 }
 
 /** Journeys first and tips in the seats they leave, as Edge's own row does. */
-function dealRow({ journeys, tips }: { journeys: CopilotCard[]; tips: CopilotCard[] }) {
-  return [...journeys, ...tips].slice(0, MAX_CARDS);
+function dealRow({ journeys, tips }: { journeys: Journey[]; tips: Tip[] }) {
+  return [...journeys.map(journeyCard), ...tips.map(tipCard)].slice(0, MAX_CARDS);
 }
 
 /** Least to most worth saying, for when the two reads disagree. */
@@ -114,20 +99,24 @@ const STATE_ORDER = [
   CompanionState.COMPANION_NOT_RUNNING,
   CompanionState.LINKING,
   CompanionState.PERMISSION_NEEDED,
-  CompanionState.SETUP_NEEDED,
-  CompanionState.LOADING
+  CompanionState.SETUP_NEEDED
 ];
 
 function louderState({ first, second }: { first: CompanionState; second: CompanionState }) {
   return STATE_ORDER.indexOf(first) > STATE_ORDER.indexOf(second) ? first : second;
 }
 
+const JOURNEY_FAMILY = {
+  request: CompanionRequest.JOURNEYS,
+  parse: parseJourneys
+};
+
 /**
  * A failed read is reported even under a full row: tips are cached for a day, so a cut-off app first
  * shows only as journeys quietly turning into tips.
  */
 export async function readCopilot() {
-  const [journeys, tips] = await Promise.allSettled([readJourneys(), readTips()]);
+  const [journeys, tips] = await Promise.allSettled([readCompanion(JOURNEY_FAMILY), readTips()]);
 
   return {
     state: louderState({
@@ -135,14 +124,8 @@ export async function readCopilot() {
       second: stateOf(tips)
     }),
     cards: dealRow({
-      journeys: cardsOf({
-        read: journeys,
-        toCard: journeyCard
-      }),
-      tips: cardsOf({
-        read: tips,
-        toCard: tipCard
-      })
+      journeys: cardsOf(journeys),
+      tips: cardsOf(tips)
     })
   };
 }
@@ -152,16 +135,10 @@ export async function readCopilot() {
  * news.
  */
 export async function rememberedCopilot() {
-  const [journeys, tips] = await Promise.all([rememberedJourneys(), rememberedTips()]);
+  const [journeys, tips] = await Promise.all([rememberedCompanion(JOURNEY_FAMILY), rememberedTips()]);
 
   return dealRow({
-    journeys: toCards({
-      cards: journeys,
-      toCard: journeyCard
-    }),
-    tips: toCards({
-      cards: tips,
-      toCard: tipCard
-    })
+    journeys,
+    tips
   });
 }

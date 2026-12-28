@@ -9,15 +9,15 @@ import { z } from "@/lib/validation/zod";
  * `Temporal.Instant` rejects a stamp with no zone rather than reading it as local time like
  * `Date.parse` would.
  */
-function instantOf(value: string) {
+const timestampSchema = z.string().transform((value, context) => {
   try {
-    return Temporal.Instant.from(value);
+    return Temporal.Instant.from(value).epochMilliseconds;
   } catch {
-    return null;
-  }
-}
+    context.addIssue("Not an instant");
 
-const timestampSchema = z.string().refine(value => instantOf(value) !== null);
+    return z.NEVER;
+  }
+});
 
 /** The address goes into an `href`, so the scheme is pinned: `z.url()` accepts `javascript:` too. */
 const journeySourceSchema = z.object({
@@ -54,37 +54,19 @@ const journeySchema = z.object({
 
 export type Journey = z.infer<typeof journeySchema>;
 
-function isLive({ card, nowMs }: { card: Journey; nowMs: number }) {
-  const start = instantOf(card.validStartTime);
-  const end = instantOf(card.validEndTime);
-  if (!start || !end) {
-    return false;
-  }
-
-  return start.epochMilliseconds <= nowMs && nowMs < end.epochMilliseconds;
-}
-
 /**
  * Kept in stored order, not sorted by `rankScore`: measured with three live journeys scoring 60.94,
  * 65.33 and 60.57, Edge showed them in exactly that order.
  */
-export function parseJourneys({ raw, nowMs }: { raw: unknown; nowMs: number }) {
+export function parseJourneys(raw: unknown) {
+  const nowMs = Temporal.Now.instant().epochMilliseconds;
+
   return validRecords({
     raw,
     schema: journeySchema
   })
-    .filter(card =>
-      isLive({
-        card,
-        nowMs
-      })
-    )
+    .filter(card => card.validStartTime <= nowMs && nowMs < card.validEndTime)
     .slice(0, MAX_CARDS);
-}
-
-/** The first is the one Edge itself sends when its card is clicked. */
-export function copilotPrompt(card: Journey) {
-  return card.copilotPrompts[0];
 }
 
 /** Edge's card shows `enhancedTitle`; `title` is only the short name it files the record under. */
@@ -93,16 +75,7 @@ export function journeyHeadline(card: Journey) {
 }
 
 function stageOf(card: Journey) {
-  return [card.journeyState?.phase, card.journeyState?.activityStatus].filter(part => part !== undefined).join(", ");
-}
-
-function lastActiveOf(card: Journey) {
-  const activeAt = card.activityTime === undefined ? null : instantOf(card.activityTime);
-  if (!activeAt) {
-    return "";
-  }
-
-  return formatTimestamp(activeAt.epochMilliseconds);
+  return [card.journeyState?.phase, card.journeyState?.activityStatus].filter(Boolean).join(", ");
 }
 
 /**
@@ -112,38 +85,17 @@ function lastActiveOf(card: Journey) {
  */
 export function journeySubject(card: Journey) {
   const facts = [
-    {
-      label: "Journey",
-      value: journeyHeadline(card)
-    },
-    {
-      label: "Why it came up",
-      value: card.contextReason
-    },
-    {
-      label: "In short",
-      value: card.summary ?? ""
-    },
-    {
-      label: "Topics",
-      value: card.contentTopics?.join(", ") ?? ""
-    },
-    {
-      label: "Area",
-      value: card.category ?? ""
-    },
-    {
-      label: "Stage",
-      value: stageOf(card)
-    },
-    {
-      label: "Last active",
-      value: lastActiveOf(card)
-    }
+    ["Journey", journeyHeadline(card)],
+    ["Why it came up", card.contextReason],
+    ["In short", card.summary],
+    ["Topics", card.contentTopics?.join(", ")],
+    ["Area", card.category],
+    ["Stage", stageOf(card)],
+    ["Last active", card.activityTime === undefined ? "" : formatTimestamp(card.activityTime)]
   ];
 
   return {
-    facts: facts.filter(fact => fact.value.length > 0).map(fact => `${fact.label}: ${fact.value}`),
+    facts: facts.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`),
     pages: card.sourceInfos
   };
 }

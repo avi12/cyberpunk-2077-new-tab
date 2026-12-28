@@ -1,4 +1,4 @@
-import { composeSiteUrl, isPromptCarriedToSite } from "@/features/compose/sites";
+import { COMPOSE_SITES } from "@/features/compose/sites";
 import { engineById, searchUrl } from "@/features/search/search";
 import type { SelectOption } from "@/lib/storage/defaults";
 import { SearchEngineId } from "@/lib/storage/schema";
@@ -31,10 +31,6 @@ function engineFor(targetId: PromptTargetId) {
   return engineById(PROMPT_TARGET_ENGINES[targetId]);
 }
 
-function promptTargetLabel(targetId: PromptTargetId) {
-  return engineFor(targetId).name;
-}
-
 /** The cards are Copilot's own. The search engine is deliberately not consulted. */
 export const DEFAULT_PROMPT_TARGET = PromptTargetId.COPILOT;
 
@@ -45,7 +41,7 @@ export function withShippedPromptTarget(stored: PromptTargetId | null) {
 
 export const PROMPT_TARGET_OPTIONS: SelectOption<PromptTargetId>[] = Object.values(PromptTargetId).map(value => ({
   value,
-  label: promptTargetLabel(value)
+  label: engineFor(value).name
 }));
 
 /** Null when arriving is already asking. */
@@ -56,9 +52,9 @@ export function composeSiteFor(targetId: PromptTargetId) {
 /** Where the address ignores the prompt, the link is the plain way in, so a middle-click opens an empty box. */
 export function promptUrl({ targetId, prompt }: { targetId: PromptTargetId; prompt: string }) {
   const siteId = composeSiteFor(targetId);
-  const isCarried = !siteId || isPromptCarriedToSite(siteId);
-  if (!isCarried) {
-    return composeSiteUrl(siteId);
+  const isPromptIgnored = siteId && !COMPOSE_SITES[siteId].isPromptCarriedByUrl;
+  if (isPromptIgnored) {
+    return COMPOSE_SITES[siteId].url;
   }
 
   return searchUrl({

@@ -1,5 +1,6 @@
 import { defineUnlistedScript } from "#imports";
-import { COMPOSE_SITES, ComposerInsert } from "@/features/compose/sites";
+import { COMPOSE_SITES } from "@/features/compose/sites";
+import type { ComposeRequest } from "@/lib/messaging";
 import { MessageType, sendMessage } from "@/lib/messaging";
 import { wait } from "@/lib/wait";
 
@@ -25,12 +26,7 @@ function firstLineOf(prompt: string) {
 }
 
 function composerText(composer: HTMLElement) {
-  const isFormField = composer instanceof HTMLTextAreaElement;
-  if (isFormField) {
-    return composer.value;
-  }
-
-  return composer.textContent ?? "";
+  return composer instanceof HTMLTextAreaElement ? composer.value : composer.textContent;
 }
 
 /**
@@ -52,11 +48,11 @@ function fillField({ composer, prompt }: { composer: HTMLTextAreaElement; prompt
 function insertIntoEditor({
   composer,
   prompt,
-  insert
+  isPasted
 }: {
   composer: HTMLElement;
   prompt: string;
-  insert: ComposerInsert;
+  isPasted: boolean;
 }) {
   composer.focus();
   const range = document.createRange();
@@ -65,7 +61,6 @@ function insertIntoEditor({
   selection?.removeAllRanges();
   selection?.addRange(range);
 
-  const isPasted = insert === ComposerInsert.PASTED;
   if (!isPasted) {
     document.execCommand("insertText", false, prompt);
 
@@ -85,45 +80,29 @@ function insertIntoEditor({
 }
 
 /**
- * True when there is no box (the URL already carried the prompt). Queried every time because Copilot
- * swaps its editor node out while starting up (measured), orphaning any held reference.
+ * Queried every time because Copilot swaps its editor node out while starting up (measured),
+ * orphaning any held reference.
  */
-function isComposerHoldingPrompt({ selector, prompt }: { selector: string | undefined; prompt: string }) {
-  if (selector === undefined) {
-    return true;
-  }
+function findComposer({ siteId }: ComposeRequest) {
+  return document.querySelector<HTMLElement>(COMPOSE_SITES[siteId].composerSelector);
+}
 
-  const composer = document.querySelector<HTMLElement>(selector);
+function isComposerHoldingPrompt(request: ComposeRequest) {
+  const composer = findComposer(request);
 
-  return composer !== null && composerText(composer).includes(firstLineOf(prompt));
+  return composer !== null && composerText(composer).includes(firstLineOf(request.prompt));
 }
 
 /** Only into an empty box, since an insertion appends rather than replaces. */
-function offerPrompt({
-  selector,
-  prompt,
-  insert
-}: {
-  selector: string | undefined;
-  prompt: string;
-  insert: ComposerInsert;
-}) {
-  if (selector === undefined) {
+function offerPrompt(request: ComposeRequest) {
+  const composer = findComposer(request);
+  const isEmptyBox = composer !== null && composerText(composer).trim() === "";
+  if (!isEmptyBox) {
     return;
   }
 
-  const composer = document.querySelector<HTMLElement>(selector);
-  if (!composer) {
-    return;
-  }
-
-  const isEmpty = composerText(composer).trim() === "";
-  if (!isEmpty) {
-    return;
-  }
-
-  const isFormField = composer instanceof HTMLTextAreaElement;
-  if (isFormField) {
+  const { siteId, prompt } = request;
+  if (composer instanceof HTMLTextAreaElement) {
     fillField({
       composer,
       prompt
@@ -135,7 +114,7 @@ function offerPrompt({
   insertIntoEditor({
     composer,
     prompt,
-    insert
+    isPasted: COMPOSE_SITES[siteId].isPromptPasted === true
   });
 }
 
@@ -143,47 +122,20 @@ function offerPrompt({
  * Re-checks the box after finding the send button: a page still starting up can replace the box in
  * between, and Copilot then posted an empty message. Anything lost is offered again next round.
  */
-function deliverOnce({
-  composerSelector,
-  submitSelector,
-  prompt,
-  insert
-}: {
-  composerSelector: string | undefined;
-  submitSelector: string;
-  prompt: string;
-  insert: ComposerInsert;
-}) {
-  const isHolding = isComposerHoldingPrompt({
-    selector: composerSelector,
-    prompt
-  });
-  if (!isHolding) {
-    offerPrompt({
-      selector: composerSelector,
-      prompt,
-      insert
-    });
+function deliverOnce(request: ComposeRequest) {
+  if (!isComposerHoldingPrompt(request)) {
+    offerPrompt(request);
 
     return false;
   }
 
-  const submit = document.querySelector<HTMLButtonElement>(submitSelector);
-  if (!submit || submit.disabled) {
-    return false;
+  const submit = document.querySelector<HTMLButtonElement>(COMPOSE_SITES[request.siteId].submitSelector);
+  const isReadyToSend = submit !== null && !submit.disabled && isComposerHoldingPrompt(request);
+  if (isReadyToSend) {
+    submit.click();
   }
 
-  const isStillHolding = isComposerHoldingPrompt({
-    selector: composerSelector,
-    prompt
-  });
-  if (!isStillHolding) {
-    return false;
-  }
-
-  submit.click();
-
-  return true;
+  return isReadyToSend;
 }
 
 export default defineUnlistedScript({
@@ -197,16 +149,9 @@ export default defineUnlistedScript({
       return "nothing to send";
     }
 
-    const { composerSelector, composerInsert, submitSelector } = COMPOSE_SITES[request.siteId];
     const deadline = Temporal.Now.instant().add({ milliseconds: DELIVER_TIMEOUT_MS });
     for (;;) {
-      const isSent = deliverOnce({
-        composerSelector,
-        submitSelector,
-        prompt: request.prompt,
-        insert: composerInsert ?? ComposerInsert.TYPED
-      });
-      if (isSent) {
+      if (deliverOnce(request)) {
         return "sent";
       }
 

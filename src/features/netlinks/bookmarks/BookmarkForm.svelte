@@ -45,13 +45,6 @@
       category
     })
   );
-  const submitLabel = $derived.by(() => {
-    if (bookmarkToEdit) {
-      return "Save link";
-    }
-
-    return "Add link";
-  });
   // `normalizeUrl` treats `localhost:3000` and `javascript:alert(1)` as already having a scheme
   const isUrlOpenable = $derived(isOpenableUrl(normalizedUrl));
   // `novalidate` suppresses the browser's own required bubble, so the field has to show it
@@ -144,7 +137,7 @@
     </button>
     <button
       class="link-card__action"
-      aria-label={submitLabel}
+      aria-label={bookmarkToEdit ? "Save link" : "Add link"}
       data-analytics={AnalyticsAction.NETLINK_SAVED}
       disabled={isResolving}
       type="submit">

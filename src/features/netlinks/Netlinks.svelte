@@ -1,8 +1,8 @@
 <script lang="ts">
   import AddCategory from "@/features/netlinks/categories/AddCategory.svelte";
   import type { Bookmark } from "@/lib/storage/schema";
-  import { applyBookmarkOrder, bookmarksIn, deleteBookmark, moveBookmark, saveBookmark } from "@/features/netlinks/bookmarks/bookmarks.svelte";
-  import { deleteCategory, normalizeName, renameCategory, toggleCollapsed } from "@/features/netlinks/categories/categories";
+  import { bookmarksIn, saveBookmark } from "@/features/netlinks/bookmarks/bookmarks.svelte";
+  import { deleteCategory, normalizeName, renameCategory } from "@/features/netlinks/categories/categories";
   import BookmarkForm from "@/features/netlinks/bookmarks/BookmarkForm.svelte";
   import { arrowFocus } from "@/lib/arrow-focus";
   import CategorySection from "@/features/netlinks/categories/CategorySection.svelte";
@@ -14,7 +14,6 @@
   import { SEEDED_CATEGORY } from "@/lib/storage/defaults";
   import { settings } from "@/lib/storage/settings.svelte";
   import { sortable } from "@/lib/drag/sortable.svelte";
-  import { withViewTransition } from "@/lib/effects/view-transition";
 
   let isEditing = $state(false);
   let linkFormCategory = $state<string | null>(null);
@@ -27,15 +26,12 @@
   const categories = $derived(settings.categoryOrder.current);
   const isGridEmpty = $derived(settings.bookmarks.current.length === 0);
   const visibleCategories = $derived(categories.filter(name => isEditing || bookmarksIn(name).length > 0));
-  // An empty grid draws no sections to host the form, so the first link's form is drawn on its own
-  const firstLinkCategory = $derived.by(() => {
-    const isAskedFromEmptyGrid = isGridEmpty && !isEditing;
-    if (!isAskedFromEmptyGrid) {
-      return null;
-    }
 
-    return linkFormCategory;
-  });
+  function openNewLinkForm(category: string) {
+    bookmarkToEdit = null;
+    linkFormCategory = category;
+  }
+
   function closeForm() {
     linkFormCategory = null;
     bookmarkToEdit = null;
@@ -45,20 +41,17 @@
     const from = renamingCategory;
     const to = normalizeName(renameDraft);
     const isNameChanged = from !== null && to !== "" && to !== from;
-    if (!isNameChanged) {
-      renamingCategory = null;
+    if (isNameChanged) {
+      if (categories.includes(to)) {
+        return;
+      }
 
-      return;
+      renameCategory({
+        from,
+        to
+      });
     }
 
-    if (categories.includes(to)) {
-      return;
-    }
-
-    renameCategory({
-      from,
-      to
-    });
     renamingCategory = null;
   }
 
@@ -115,41 +108,28 @@
             bind:value={renameDraft} />
         {:else}
           <CategorySection
-            bookmarks={bookmarksIn(category)}
             {category}
             editingBookmarkId={bookmarkToEdit?.id ?? null}
             isAddingLink={linkFormCategory === category}
-            isCollapsed={settings.collapsedCategories.current[category] ?? false}
             {isEditing}
             {linkForm}
-            onAddBookmark={name => {
-              bookmarkToEdit = null;
-              linkFormCategory = name;
-            }}
-            onBookmarkMove={moveBookmark}
-            onBookmarkOrderChange={applyBookmarkOrder}
-            onDeleteBookmark={deleteBookmark}
-            onDeleteCategory={requestDeleteCategory}
+            onAddBookmark={() => openNewLinkForm(category)}
+            onDeleteCategory={() => requestDeleteCategory(category)}
             onEditBookmark={bookmark => (bookmarkToEdit = bookmark)}
-            onEditCategory={name => {
-              renamingCategory = name;
-              renameDraft = name;
-            }}
-            onToggleCollapse={name => withViewTransition(() => toggleCollapsed(name))} />
+            onEditCategory={() => {
+              renamingCategory = category;
+              renameDraft = category;
+            }} />
         {/if}
       </div>
     {/each}
   </div>
 
-  {#if firstLinkCategory}
-    <div class="netlink-grid">{@render linkForm(firstLinkCategory)}</div>
+  <!-- An empty grid draws no sections to host the form, so the first link's form is drawn on its own -->
+  {#if isGridEmpty && !isEditing && linkFormCategory}
+    <div class="netlink-grid">{@render linkForm(linkFormCategory)}</div>
   {:else if isGridEmpty}
-    <EmptyGrid
-      {isEditing}
-      onAddLink={() => {
-        bookmarkToEdit = null;
-        linkFormCategory = SEEDED_CATEGORY;
-      }} />
+    <EmptyGrid {isEditing} onAddLink={() => openNewLinkForm(SEEDED_CATEGORY)} />
   {/if}
 
   <AddCategory {isEditing} />

@@ -8,7 +8,7 @@
   import LocationModeButton from "./LocationModeButton.svelte";
   import Modal from "@/ui/Modal.svelte";
   import type { AskedLocation } from "./geolocation";
-  import { locationAccess, LocationRefusal, LocationSource, roundCoordinate } from "./geolocation";
+  import { locationAccess, LocationRefusal, LocationSource, placeNamed } from "./geolocation";
   import { wait } from "@/lib/wait";
 
   const {
@@ -43,7 +43,6 @@
 
   const NIGHT_CITY_LABEL = "Stay in Night City";
 
-
   const NIGHT_CITY_CAPTION = "Stay dark - nothing scanned, traced or sent anywhere";
 
   const LOCATING_LABEL = "Locating...";
@@ -52,7 +51,6 @@
   const LOCATING_FLOOR_MS = 400;
 
   const CONNECTION_CAPTION = "This device wouldn't say, so this is where your connection puts you - type coordinates if it is off";
-
 
   let draft = $state(emptyDraft());
   let error = $state("");
@@ -118,7 +116,6 @@
     isEditing = false;
   });
 
-
   /**
    * Only a fix from the device closes the panel: a town from the connection is a guess, so it stays
    * up for the reader to accept or type over.
@@ -137,12 +134,10 @@
 
     /* Only the device answering proves the permission; the connection knows nothing about it. */
     const isDeviceProved = asked.isFound && asked.source === LocationSource.DEVICE;
-    if (!isDeviceProved) {
-      return;
+    if (isDeviceProved) {
+      deviceAccess = "granted";
+      onClose();
     }
-
-    deviceAccess = "granted";
-    onClose();
   }
 
   function confirm(event: SubmitEvent) {
@@ -152,10 +147,7 @@
       return;
     }
 
-    const parsed = typedCoordinatesSchema.safeParse({
-      latitude: draft.latitude,
-      longitude: draft.longitude
-    });
+    const parsed = typedCoordinatesSchema.safeParse(draft);
     if (!parsed.success) {
       error = parsed.error.issues[0]?.message ?? COORDINATES_ERROR;
 
@@ -163,13 +155,12 @@
     }
 
     error = "";
-    const latitude = roundCoordinate(parsed.data.latitude);
-    const longitude = roundCoordinate(parsed.data.longitude);
-    onSave({
-      name: draft.name.trim() || `${latitude}, ${longitude}`,
-      latitude,
-      longitude
-    });
+    onSave(
+      placeNamed({
+        ...parsed.data,
+        name: draft.name.trim()
+      })
+    );
     onClose();
   }
 </script>

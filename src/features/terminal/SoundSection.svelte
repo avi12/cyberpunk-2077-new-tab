@@ -5,10 +5,6 @@
   import ToggleOption from "@/ui/ToggleOption.svelte";
   import iconVolume from "@/assets/icons/status/volume-2.svg?raw";
   import iconVolumeOff from "@/assets/icons/status/volume-x.svg?raw";
-
-  const TOGGLE_LABEL = "Hover sounds";
-
-  const isOn = $derived(settings.playSounds.current);
 </script>
 
 <PanelSection title="Sound">
@@ -16,8 +12,8 @@
   <ToggleOption
     iconOff={iconVolumeOff}
     iconOn={iconVolume}
-    {isOn}
-    label={TOGGLE_LABEL}
+    isOn={settings.playSounds.current}
+    label="Hover sounds"
     onToggle={() => {
       settings.playSounds.current = !settings.playSounds.current;
       void previewTick();

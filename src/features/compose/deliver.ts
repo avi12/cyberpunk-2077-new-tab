@@ -3,7 +3,7 @@ import { MessageType, sendMessage } from "@/lib/messaging";
 import { wait } from "@/lib/wait";
 
 import { composeAccess } from "./access.svelte";
-import { COMPOSE_SITES, type ComposeSiteId, isComposerFillable } from "./sites";
+import { COMPOSE_SITES, type ComposeSiteId } from "./sites";
 
 /*
  * A prompt goes by the first carrier that fits: a script typing into the site's box, a link, or
@@ -17,9 +17,7 @@ const URL_PROMPT_CHARACTER_LIMIT = 1200;
 const COMPOSER_PROMPT_CHARACTER_LIMIT = 12_000;
 
 export function promptBudgetFor(siteId: ComposeSiteId | null) {
-  const isTyped = siteId !== null && isComposerFillable(siteId);
-
-  return isTyped ? COMPOSER_PROMPT_CHARACTER_LIMIT : URL_PROMPT_CHARACTER_LIMIT;
+  return siteId ? COMPOSER_PROMPT_CHARACTER_LIMIT : URL_PROMPT_CHARACTER_LIMIT;
 }
 
 /** Long enough to read six words, short enough that nobody thinks the click was ignored. */
@@ -33,34 +31,6 @@ async function copyToClipboard(prompt: string) {
   } catch {
     return false;
   }
-}
-
-async function openPrompt({ url, disposition }: { url: string; disposition: TabDisposition }) {
-  await sendMessage(MessageType.OPEN_PROMPT_TARGET, {
-    url,
-    disposition,
-    compose: null
-  });
-}
-
-/** `onCopied` fires before the pause, so the pause is the reader's time to read the notice */
-async function copyThenOpen({
-  url,
-  prompt,
-  disposition,
-  onCopied
-}: {
-  url: string;
-  prompt: string;
-  disposition: TabDisposition;
-  onCopied: (isCopied: boolean) => void;
-}) {
-  onCopied(await copyToClipboard(prompt));
-  await wait(CLIPBOARD_NOTICE_DURATION_MS);
-  await openPrompt({
-    url,
-    disposition
-  });
 }
 
 /**
@@ -81,48 +51,25 @@ export async function handOffPrompt({
   onCopied: (isCopied: boolean) => void;
 }) {
   const isCarriedByUrl = prompt.length <= URL_PROMPT_CHARACTER_LIMIT;
-  if (!siteId) {
-    if (isCarriedByUrl) {
-      await openPrompt({
-        url,
-        disposition
-      });
-
-      return;
-    }
-
-    await copyThenOpen({
-      url,
-      prompt,
-      disposition,
-      onCopied
-    });
-
-    return;
-  }
-
-  const isSendable = isComposerFillable(siteId) || isCarriedByUrl;
   // Never asks: the press's one dialog was spent in `allowAlongside`, and the gesture is gone by now
-  const isAllowed = isSendable && composeAccess.canCompose(siteId);
-  // Prefer the link even with a script, so the prompt is in the box if the script never finds it
-  const destination = isCarriedByUrl ? url : COMPOSE_SITES[siteId].url;
-  if (isAllowed) {
-    await sendMessage(MessageType.OPEN_PROMPT_TARGET, {
-      url: destination,
-      disposition,
-      compose: {
-        siteId,
-        prompt
-      }
-    });
-
-    return;
+  const compose =
+    siteId && composeAccess.canCompose(siteId)
+      ? {
+          siteId,
+          prompt
+        }
+      : null;
+  const isDelivered = siteId ? compose : isCarriedByUrl;
+  if (!isDelivered) {
+    // Told before the pause, so the pause is the reader's time to read the notice
+    onCopied(await copyToClipboard(prompt));
+    await wait(CLIPBOARD_NOTICE_DURATION_MS);
   }
 
-  await copyThenOpen({
-    url: destination,
-    prompt,
+  await sendMessage(MessageType.OPEN_PROMPT_TARGET, {
+    // Prefer the link even with a script, so the prompt is in the box if the script never finds it
+    url: isCarriedByUrl || !siteId ? url : COMPOSE_SITES[siteId].url,
     disposition,
-    onCopied
+    compose
   });
 }

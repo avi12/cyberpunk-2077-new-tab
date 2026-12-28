@@ -18,7 +18,7 @@ const answerSchema = z.looseObject({
   [CompanionAnswerField.HAS_EDGE_DATA]: z.boolean().optional()
 });
 
-/** An app too old to send either marker reads as silent. */
+/** No answer, or one from an app too old to send either marker, reads as silent. */
 function refusalAnswer({ isRunning, hasEdgeData }: z.infer<typeof answerSchema>) {
   if (isRunning === false) {
     return CompanionAnswer.NOT_RUNNING;
@@ -51,23 +51,16 @@ export async function readCompanionRecords(request: CompanionRequest) {
   const response = await browser.runtime
     .sendNativeMessage(COMPANION_HOST_NAME, { [CompanionRequestField.KIND]: request })
     .catch(() => null);
-  const parsed = answerSchema.safeParse(response);
-  if (!parsed.success) {
+  const answer = answerSchema.catch({ ok: false }).parse(response);
+  if (!answer.ok) {
     return {
-      answer: CompanionAnswer.SILENT,
-      records: []
-    };
-  }
-
-  if (!parsed.data.ok) {
-    return {
-      answer: refusalAnswer(parsed.data),
+      answer: refusalAnswer(answer),
       records: []
     };
   }
 
   return {
     answer: CompanionAnswer.READ,
-    records: recordsSchema.parse(parsed.data[request])
+    records: recordsSchema.parse(answer[request])
   };
 }

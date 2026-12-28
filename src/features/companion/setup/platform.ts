@@ -1,18 +1,10 @@
 const USER_AGENT = navigator.userAgent;
 
-const EDGE_PATTERN = /\bEdg\//;
+export const IS_EDGE = /\bEdg\//.test(USER_AGENT);
 
-const FIREFOX_PATTERN = /\bFirefox\//;
+const IS_WINDOWS = /Windows NT/.test(USER_AGENT);
 
-const WINDOWS_PATTERN = /Windows NT/;
-
-const MAC_PATTERN = /Macintosh/;
-
-export const IS_EDGE = EDGE_PATTERN.test(USER_AGENT);
-
-export const IS_WINDOWS = WINDOWS_PATTERN.test(USER_AGENT);
-
-export const IS_MAC = MAC_PATTERN.test(USER_AGENT);
+export const IS_MAC = /Macintosh/.test(USER_AGENT);
 
 /** The values are a GA4 user dimension, so a rename splits every install ever counted into two names. */
 enum BrowserName {
@@ -26,7 +18,7 @@ function detectBrowserName() {
     return BrowserName.EDGE;
   }
 
-  if (FIREFOX_PATTERN.test(USER_AGENT)) {
+  if (/\bFirefox\//.test(USER_AGENT)) {
     return BrowserName.FIREFOX;
   }
 

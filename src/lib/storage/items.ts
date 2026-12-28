@@ -29,165 +29,119 @@ export type StorageItem<TValue> = WxtStorageItem<TValue, Record<string, unknown>
 
 export const bookmarksItem = definePlainItem<Bookmark[]>({
   key: "local:bookmarks",
-  options: {
-    fallback: DEFAULT_BOOKMARKS
-  }
+  fallback: DEFAULT_BOOKMARKS
 });
 
 export const categoryOrderItem = definePlainItem<string[]>({
   key: "local:categoryOrder",
-  options: {
-    fallback: DEFAULT_CATEGORY_ORDER
-  }
+  fallback: DEFAULT_CATEGORY_ORDER
 });
 
 export const collapsedCategoriesItem = definePlainItem<Record<string, boolean>>({
   key: "local:collapsedCategories",
-  options: {
-    fallback: {}
-  }
+  fallback: {}
 });
 
 export const customCategoriesItem = definePlainItem<string[]>({
   key: "local:customCategories",
-  options: {
-    fallback: []
-  }
+  fallback: []
 });
 
 export const activeSearchEngineItem = definePlainItem<SearchEngineId>({
   key: "local:activeSearchEngine",
-  options: {
-    fallback: SearchEngineId.BROWSER_DEFAULT
-  }
+  fallback: SearchEngineId.BROWSER_DEFAULT
 });
 
 export const weatherLocationItem = definePlainItem<GeoLocation>({
   key: "local:weatherLocation",
-  options: {
-    fallback: DEFAULT_WEATHER_LOCATION
-  }
+  fallback: DEFAULT_WEATHER_LOCATION
 });
 
 export const temperatureUnitItem = definePlainItem<boolean>({
   key: "local:temperatureUnit",
-  options: {
-    fallback: IS_METRIC_TEMPERATURE_DEFAULT
-  }
+  fallback: IS_METRIC_TEMPERATURE_DEFAULT
 });
 
 export const colorThemeItem = definePlainItem<ColorTheme>({
   key: "local:colorTheme",
-  options: {
-    fallback: DEFAULT_COLOR_THEME
-  }
+  fallback: DEFAULT_COLOR_THEME
 });
 
 export const displayPreferencesItem = definePlainItem<DisplayPreferences>({
   key: "local:displayPreferences",
-  options: {
-    fallback: DEFAULT_DISPLAY_PREFERENCES
-  }
+  fallback: DEFAULT_DISPLAY_PREFERENCES
 });
 
 export const backgroundItem = definePlainItem<string>({
   key: "local:background",
-  options: {
-    fallback: DEFAULT_BACKGROUND
-  }
+  fallback: DEFAULT_BACKGROUND
 });
 
 export const backgroundBrightnessItem = definePlainItem<number>({
   key: "local:backgroundBrightness",
-  options: {
-    fallback: DEFAULT_BACKGROUND_BRIGHTNESS
-  }
+  fallback: DEFAULT_BACKGROUND_BRIGHTNESS
 });
 
 export const backgroundMediaTypeItem = definePlainItem<BackgroundMediaType>({
   key: "local:backgroundMediaType",
-  options: {
-    fallback: BackgroundMediaType.NONE
-  }
+  fallback: BackgroundMediaType.NONE
 });
 
 export const backgroundMediaVersionItem = definePlainItem<number>({
   key: "local:backgroundMediaVersion",
-  options: {
-    fallback: 0
-  }
+  fallback: 0
 });
 
 export const userNameItem = definePlainItem<string>({
   key: "local:userName",
-  options: {
-    fallback: DEFAULT_USER_NAME
-  }
+  fallback: DEFAULT_USER_NAME
 });
 
 export const widgetsItem = definePlainItem<Widget[]>({
   key: "local:widgets",
-  options: {
-    fallback: DEFAULT_WIDGETS
-  }
+  fallback: DEFAULT_WIDGETS
 });
 
 export const widgetOrderItem = definePlainItem<string[]>({
   key: "local:widgetOrder",
-  options: {
-    fallback: DEFAULT_WIDGET_ORDER
-  }
+  fallback: DEFAULT_WIDGET_ORDER
 });
 
 export const scanLinesModeItem = definePlainItem<ScanLinesMode>({
   key: "local:scanLinesMode",
-  options: {
-    fallback: DEFAULT_SCAN_LINES_MODE
-  }
+  fallback: DEFAULT_SCAN_LINES_MODE
 });
 
 export const tabTitleItem = definePlainItem<string>({
   key: "local:tabTitle",
-  options: {
-    fallback: DEFAULT_TAB_TITLE
-  }
+  fallback: DEFAULT_TAB_TITLE
 });
 
 export const tabFaviconItem = definePlainItem<IconName>({
   key: "local:tabFavicon",
-  options: {
-    fallback: DEFAULT_TAB_FAVICON
-  }
+  fallback: DEFAULT_TAB_FAVICON
 });
 
 export const playSoundsItem = definePlainItem<boolean>({
   key: "local:playSounds",
-  options: {
-    fallback: SHOULD_PLAY_SOUNDS_DEFAULT
-  }
+  fallback: SHOULD_PLAY_SOUNDS_DEFAULT
 });
 
 /** Absent means the locale decides. Only a press on the clock writes here. */
 export const hourCycleItem = definePlainItem<HourCycle | null>({
   key: "local:hourCycle",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 /** Absent means Copilot, the automatic mode. Only an explicit pick is written here. */
 export const promptTargetItem = definePlainItem<PromptTargetId | null>({
   key: "local:promptTarget",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 export const bookmarksSeededItem = definePlainItem<boolean>({
   key: "local:bookmarksSeeded",
-  options: {
-    fallback: false
-  }
+  fallback: false
 });
 
 /**
@@ -197,9 +151,7 @@ export const bookmarksSeededItem = definePlainItem<boolean>({
  */
 export const companionSetupStartedItem = definePlainItem<boolean>({
   key: "local:companionSetupStarted",
-  options: {
-    fallback: false
-  }
+  fallback: false
 });
 
 /**
@@ -211,9 +163,7 @@ export const companionSetupStartedItem = definePlainItem<boolean>({
  */
 export const companionAnsweredItem = definePlainItem<boolean>({
   key: "local:companionAnswered",
-  options: {
-    fallback: false
-  }
+  fallback: false
 });
 
 /**
@@ -228,16 +178,12 @@ export interface CompanionSnapshot {
 
 export const journeysSnapshotItem = definePlainItem<CompanionSnapshot | null>({
   key: "local:journeysSnapshot",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 export const tipsSnapshotItem = definePlainItem<CompanionSnapshot | null>({
   key: "local:tipsSnapshot",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 /**
@@ -247,17 +193,13 @@ export const tipsSnapshotItem = definePlainItem<CompanionSnapshot | null>({
  */
 export const composeRefusalsItem = definePlainItem<ComposeSiteId[]>({
   key: "local:composeRefusals",
-  options: {
-    fallback: []
-  }
+  fallback: []
 });
 
 /** Mirrors Edge's in-memory rotation, which starts somewhere new every browser run. */
 export const tipsTurnItem = definePlainItem<number>({
   key: "local:tipsTurn",
-  options: {
-    fallback: 0
-  }
+  fallback: 0
 });
 
 /** Far enough round the catalogue that two runs rarely open on the same three. */
@@ -283,9 +225,7 @@ export async function rememberComposeRefusal(siteId: ComposeSiteId) {
 /** `local:` rather than `sync:`: an install is this machine, not the browser account. */
 export const analyticsClientIdItem = definePlainItem<string | null>({
   key: "local:analyticsClientId",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 export const analyticsSessionItem = definePlainItem<{
@@ -293,15 +233,11 @@ export const analyticsSessionItem = definePlainItem<{
   atMs: number;
 } | null>({
   key: "local:analyticsSession",
-  options: {
-    fallback: null
-  }
+  fallback: null
 });
 
 /** Absent is consent. */
 export const analyticsOptOutItem = definePlainItem<boolean>({
   key: "local:analyticsOptOut",
-  options: {
-    fallback: false
-  }
+  fallback: false
 });

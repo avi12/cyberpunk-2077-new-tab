@@ -5,24 +5,14 @@
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGING_DIR = join(import.meta.dirname, "..", "companion", "packaging");
 
-const COMPANION_DIR = join(REPO_ROOT, "companion");
-
-const COMPANION_SCRIPTS = {
-  package: join(COMPANION_DIR, "packaging", "build.mjs"),
-  default: join(COMPANION_DIR, "packaging", "companion.mjs")
-};
-
-const [command = "", ...rest] = process.argv.slice(2);
-
-const IS_PACKAGING = command === "package";
-const script = IS_PACKAGING ? COMPANION_SCRIPTS.package : COMPANION_SCRIPTS.default;
-const forwardedArguments = IS_PACKAGING ? rest : [command, ...rest].filter(Boolean);
+const args = process.argv.slice(2);
+const IS_PACKAGING = args[0] === "package";
+const script = join(PACKAGING_DIR, IS_PACKAGING ? "build.mjs" : "companion.mjs");
 if (!existsSync(script)) {
   console.info(
     [
@@ -38,6 +28,6 @@ if (!existsSync(script)) {
   process.exit(0);
 }
 
-spawn(process.execPath, [script, ...forwardedArguments], { stdio: "inherit" }).on("exit", code =>
+spawn(process.execPath, [script, ...(IS_PACKAGING ? args.slice(1) : args)], { stdio: "inherit" }).on("exit", code =>
   process.exit(code ?? 0)
 );

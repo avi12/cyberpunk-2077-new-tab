@@ -1,4 +1,3 @@
-import { type CompanionSnapshot, journeysSnapshotItem, type StorageItem, tipsSnapshotItem } from "@/lib/storage/items";
 import { CompanionRequest } from "@/shared/companion-protocol";
 
 import { NATIVE_MESSAGING, rememberCompanion } from "./bridge";
@@ -18,11 +17,6 @@ export const COMPANION_REFRESH_ALARM = "companionRefresh";
  */
 const COMPANION_REFRESH_MINUTES = 240;
 
-const SNAPSHOTS: Record<CompanionRequest, StorageItem<CompanionSnapshot | null>> = {
-  [CompanionRequest.JOURNEYS]: journeysSnapshotItem,
-  [CompanionRequest.TIPS]: tipsSnapshotItem
-};
-
 /**
  * Stores records only, never reachability, which is only true when the page asks. The permission is
  * not checked: both callers already hold it.
@@ -30,7 +24,7 @@ const SNAPSHOTS: Record<CompanionRequest, StorageItem<CompanionSnapshot | null>>
 export async function refreshCompanionSnapshot(request: CompanionRequest) {
   const { records } = await readCompanionRecords(request);
   await rememberCompanion({
-    snapshot: SNAPSHOTS[request],
+    request,
     raw: records
   });
 }

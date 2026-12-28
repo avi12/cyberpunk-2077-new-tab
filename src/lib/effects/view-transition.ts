@@ -3,12 +3,6 @@
  * flushed - a reordered list, offsets cleared off the items it moved - is part of the same transition.
  */
 export async function withViewTransition(mutate: () => unknown) {
-  if (!document.startViewTransition) {
-    await mutate();
-
-    return;
-  }
-
   const transition = document.startViewTransition(async () => {
     await mutate();
   });

@@ -74,7 +74,7 @@ const DEFAULT_CONTEXT = TipContext.OPEN_TABS;
  * project from my tabs" sends "...based on my recent browsing". `openTabs` being first makes the
  * title's promise win.
  */
-function namedContextFor({ title, prompt }: { title: string; prompt: string }) {
+export function contextFor({ title, prompt }: { title: string; prompt: string }) {
   const wording = `${title} ${prompt}`.toLowerCase();
   for (const [context, phrases] of CONTEXT_PHRASES) {
     if (phrases.some(phrase => wording.includes(phrase))) {
@@ -82,14 +82,5 @@ function namedContextFor({ title, prompt }: { title: string; prompt: string }) {
     }
   }
 
-  return null;
-}
-
-export function contextFor({ title, prompt }: { title: string; prompt: string }) {
-  return (
-    namedContextFor({
-      title,
-      prompt
-    }) ?? DEFAULT_CONTEXT
-  );
+  return DEFAULT_CONTEXT;
 }

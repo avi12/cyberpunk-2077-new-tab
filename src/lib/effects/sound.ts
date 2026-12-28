@@ -90,21 +90,6 @@ function audioContext() {
   return sharedAudioContext;
 }
 
-/**
- * A suspended context (no click yet) queues what it is asked for and plays the lot at once when it
- * wakes, so a sound is skipped rather than scheduled until it is running.
- */
-function runningContext() {
-  const audio = audioContext();
-  if (audio.state === "running") {
-    return audio;
-  }
-
-  void audio.resume();
-
-  return null;
-}
-
 function noiseBuffer(audio: AudioContext) {
   if (sharedNoiseBuffer) {
     return sharedNoiseBuffer;
@@ -201,12 +186,23 @@ function playClick(audio: AudioContext) {
   burst.stop(endsAt);
 }
 
+/**
+ * A suspended context (no click yet) queues what it is asked for and plays the lot at once when it
+ * wakes, so a sound is skipped rather than scheduled until it is running.
+ */
 function audioIfSoundsEnabled() {
   if (!settings.playSounds.current) {
     return null;
   }
 
-  return runningContext();
+  const audio = audioContext();
+  if (audio.state === "running") {
+    return audio;
+  }
+
+  void audio.resume();
+
+  return null;
 }
 
 function playHoverTick() {
@@ -257,12 +253,8 @@ function aimedLink(target: EventTarget | null) {
   }
 
   const link = target.closest("a[href]");
-  const isNotAimed = !link || !isAimed(link);
-  if (isNotAimed) {
-    return null;
-  }
 
-  return link;
+  return link && isAimed(link) ? link : null;
 }
 
 /**

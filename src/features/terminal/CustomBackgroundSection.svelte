@@ -18,14 +18,7 @@
 
   const BRIGHTNESS_STEP = 5;
 
-  const MEDIA_KINDS: Record<UploadableMedia, {
-    value: UploadableMedia;
-    label: string;
-    accept: string;
-    name: string;
-    icon: string;
-    exampleUrl: string;
-  }> = {
+  const MEDIA_KINDS = {
     [BackgroundMediaType.IMAGE]: {
       value: BackgroundMediaType.IMAGE,
       label: "Image",
@@ -42,9 +35,7 @@
       icon: iconVideo,
       exampleUrl: "https://example.com/video.mp4"
     }
-  };
-
-  const MEDIA_KIND_OPTIONS = Object.values(MEDIA_KINDS);
+  } as const;
 
   let mediaKind = $state<UploadableMedia>(BackgroundMediaType.IMAGE);
   let urlEntry = $state<string | null>(null);
@@ -55,11 +46,7 @@
   const selectedKind = $derived(MEDIA_KINDS[mediaKind]);
   const accept = $derived(selectedKind.accept);
   const brightness = $derived(settings.backgroundBrightness.current);
-  const isCustom = $derived.by(() => {
-    const builtIn = [...BACKGROUND_COLORS, ...BACKGROUND_IMAGES].map(entry => entry.value);
-
-    return !builtIn.includes(background);
-  });
+  const isCustom = $derived(![...BACKGROUND_COLORS, ...BACKGROUND_IMAGES].some(({ value }) => value === background));
 
   /** A link is downloaded too, so the page paints from disk rather than depending on the host. */
   async function storeBackground({ blob, kind }: {
@@ -132,7 +119,7 @@
 <PanelSection badge={isCustom ? "Active" : undefined} title="Custom Background">
   <div class="custom">
     <div class="row">
-      {#each MEDIA_KIND_OPTIONS as option (option.value)}
+      {#each Object.values(MEDIA_KINDS) as option (option.value)}
         <button
           class="option-button custom__kind"
           aria-pressed={mediaKind === option.value}

@@ -33,41 +33,31 @@
   async function capture() {
     isBusy = true;
     captureMessage = "";
-    try {
-      await captureToClipboard();
-    } finally {
-      isBusy = false;
-      // Reported here instead of via `data-analytics`, since what counts is whether the copy succeeded
-      reportQuietly({
-        name: AnalyticsEvent.CONTROL_PRESSED,
-        params: {
-          [AnalyticsParam.ACTION]: AnalyticsAction.SCREENSHOT,
-          [AnalyticsParam.IS_SUCCESS]: captureMessage === CAPTURE_MESSAGE.COPIED
-        } 
-      });
-    }
+    captureMessage = await captureToClipboard();
+    isBusy = false;
+    // Reported here instead of via `data-analytics`, since what counts is whether the copy succeeded
+    reportQuietly({
+      name: AnalyticsEvent.CONTROL_PRESSED,
+      params: {
+        [AnalyticsParam.ACTION]: AnalyticsAction.SCREENSHOT,
+        [AnalyticsParam.IS_SUCCESS]: captureMessage === CAPTURE_MESSAGE.COPIED
+      }
+    });
   }
 
   async function captureToClipboard() {
-    const png = await capturePage().catch(() => null);
-    if (!png) {
-      captureMessage = CAPTURE_MESSAGE.UNDRAWABLE;
-
-      return;
+    const dataUrl = await capturePage().catch(() => null);
+    if (!dataUrl) {
+      return CAPTURE_MESSAGE.UNDRAWABLE;
     }
 
-    const isCopied = await copyToClipboard(png);
-    captureMessage = isCopied ? CAPTURE_MESSAGE.COPIED : CAPTURE_MESSAGE.UNWRITABLE;
-  }
-
-  async function copyToClipboard(dataUrl: string) {
     try {
       const png = await (await fetch(dataUrl)).blob();
       await navigator.clipboard.write([new ClipboardItem({ [png.type]: png })]);
 
-      return true;
+      return CAPTURE_MESSAGE.COPIED;
     } catch {
-      return false;
+      return CAPTURE_MESSAGE.UNWRITABLE;
     }
   }
 </script>

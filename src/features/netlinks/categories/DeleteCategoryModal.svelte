@@ -10,13 +10,7 @@
     onClose: () => void;
   } = $props();
 
-  const bookmarkCount = $derived.by(() => {
-    if (!category) {
-      return 0;
-    }
-
-    return bookmarksIn(category).length;
-  });
+  const bookmarkCount = $derived(bookmarksIn(category ?? "").length);
 </script>
 
 <Modal isOpen={category !== null} {onClose} variant="warning">
