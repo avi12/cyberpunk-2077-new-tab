@@ -1,11 +1,17 @@
 import type { Browser } from "wxt/browser";
 
-import { CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
+import { MessageType, sendMessage } from "@/lib/messaging";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import {
+  COMPANION_HOST_NAME,
+  CompanionAnswerField,
+  CompanionRequest,
+  CompanionRequestField,
+  CompanionRequestKind
+} from "@/shared/companion-protocol";
+import { createGuard } from "@/shared/guard";
 
 import { NATIVE_MESSAGING } from "./bridge";
-import { HOST_NAME } from "./native";
 import { refreshCompanionSnapshot, refreshCompanionSnapshots } from "./refresh";
 
 /**
@@ -13,17 +19,16 @@ import { refreshCompanionSnapshot, refreshCompanionSnapshots } from "./refresh";
  * documented way to keep an MV3 worker alive past its thirty idle seconds.
  */
 
-/** `RequestKind.Watch` on the app's side. */
-const WATCH_REQUEST = { kind: "watch" };
+const WATCH_REQUEST = { [CompanionRequestField.KIND]: CompanionRequestKind.WATCH };
 
 /** The opening `watching` answer and every refusal name no family, so only this shape is acted on. */
 const changeSchema = z.object({
-  changed: z.enum(CompanionRequest)
+  [CompanionAnswerField.CHANGED]: z.enum(CompanionRequest)
 });
 
 /** A watch opened while the app was off is held open to say this when it starts. */
 const startSchema = z.object({
-  started: z.literal(true)
+  [CompanionAnswerField.STARTED]: z.literal(true)
 });
 
 const isStartMessage = createGuard(startSchema);
@@ -57,7 +62,7 @@ async function connectWatch() {
     return;
   }
 
-  const port = browser.runtime.connectNative(HOST_NAME);
+  const port = browser.runtime.connectNative(COMPANION_HOST_NAME);
   watchPort = port;
   port.onMessage.addListener(message => {
     const parsed = changeSchema.safeParse(message);

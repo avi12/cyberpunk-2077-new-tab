@@ -56,12 +56,12 @@
   inferred type stays un-exported. Import `z` from `@/lib/validation/zod`. NOT zod material: single trivial
   checks, TS union narrowing of already-typed values, hot-loop arithmetic guards
 - A check that goes on to use the value itself is a type guard: `createGuard(schema)` from
-  `@/lib/validation/zod-guard` turns a module-level schema into an `is`-prefixed guard, and `createLazyGuard`
-  does the same for browser-only classes (the DOM ones live in `@/lib/validation/dom-guards`). Reuse an existing
+  `@/shared/guard` turns a module-level schema into an `is`-prefixed guard, and `createLazyGuard` from
+  `@/lib/validation/zod-guard` does the same for browser-only classes (the DOM ones live in `@/lib/validation/dom-guards`). Reuse an existing
   guard or schema first. A guard returns the original value, so keep `safeParse` wherever `.data` or
   `.error` is consumed. No `z.custom`
 - A schema check takes exactly two forms, chosen by what is consumed. Validity only: a type guard,
-  never `safeParse(x).success` at the call site. `createGuard(schema)` from `@/lib/validation/zod-guard` turns a
+  never `safeParse(x).success` at the call site. `createGuard(schema)` from `@/shared/guard` turns a
   schema into an `is`-prefixed guard, and `createLazyGuard` does the same for browser-only classes
   (the DOM ones live in `@/lib/validation/dom-guards`); reuse an existing guard or schema first, and no
   `z.custom`. `.data`/`.error` consumed (a guard returns the original value, so transforms and
@@ -213,6 +213,12 @@ With no dev server up, run it after **any** edit under `companion/` without bein
 resident app, publishes the native build into `companion/bin/`, reconnects it to Edge and starts it
 again. An edit left unbuilt means the tray, and the extension reading through it, are still answering
 with the last build.
+
+`src/shared/` is the one home of what the extension and the app say to each other, so never restate any
+of it on either side. It has no imports, no enums and no browser or Node APIs, because both programs
+compile it; the app reaches it only through `companion/winui/src/core/shared.ts`. A change there
+rebuilds the app like an edit under `companion/`, and its commit in this repository must be pushed
+before a companion release, whose workflow builds against this repository's `main`.
 
 Never leave the app stopped: the extension's Copilot section goes offline with it.
 

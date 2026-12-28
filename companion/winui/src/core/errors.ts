@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { createGuard } from "./zod-guard.ts";
+import { createGuard } from "./shared.ts";
 
 /** A failure that says the process exists but belongs to someone this one may not signal */
 export const isPermissionDenied = createGuard(z.object({ code: z.literal("EPERM") }));

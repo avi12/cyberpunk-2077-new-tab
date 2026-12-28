@@ -1,4 +1,5 @@
 import { IDENTITY } from "./identity.ts";
+import { CompanionAnswerField } from "./shared.ts";
 
 const NOT_RUNNING_ERROR = "the companion app is not running";
 
@@ -18,7 +19,7 @@ export class Answer {
     this.isOk = isOk;
     this.error = error;
     this.addBoolean({
-      name: "ok",
+      name: CompanionAnswerField.OK,
       isTrue: isOk
     });
   }
@@ -29,7 +30,7 @@ export class Answer {
 
   static refusal(error: string) {
     return new Answer(false, error).addText({
-      name: "error",
+      name: CompanionAnswerField.ERROR,
       value: error
     });
   }
@@ -38,11 +39,11 @@ export class Answer {
   static nothingToRead(error: string) {
     return new Answer(false, error)
       .addBoolean({
-        name: "hasEdgeData",
+        name: CompanionAnswerField.HAS_EDGE_DATA,
         isTrue: false
       })
       .addText({
-        name: "error",
+        name: CompanionAnswerField.ERROR,
         value: error
       });
   }
@@ -50,11 +51,11 @@ export class Answer {
   static notRunning() {
     return new Answer(false, NOT_RUNNING_ERROR)
       .addBoolean({
-        name: "isRunning",
+        name: CompanionAnswerField.IS_RUNNING,
         isTrue: false
       })
       .addText({
-        name: "error",
+        name: CompanionAnswerField.ERROR,
         value: NOT_RUNNING_ERROR
       });
   }
@@ -106,7 +107,7 @@ export class Answer {
         ? []
         : [
             member({
-              name: "version",
+              name: CompanionAnswerField.VERSION,
               rawJson: JSON.stringify(version)
             })
           ];
@@ -114,7 +115,7 @@ export class Answer {
     if (isStoreBuild) {
       members.push(
         member({
-          name: "isLicensed",
+          name: CompanionAnswerField.IS_LICENSED,
           rawJson: "true"
         })
       );

@@ -8,7 +8,7 @@
 
 import { isHtmlElement } from "@/lib/validation/dom-guards";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import { createGuard } from "@/shared/guard";
 
 const LINK_SELECTOR = "a[href]";
 

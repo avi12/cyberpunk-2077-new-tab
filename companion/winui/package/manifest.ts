@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { z } from "zod";
 
+import { COMPANION_HOST_NAME } from "#src/core/shared.ts";
 import { STORE_PACKAGE } from "#src/core/variants.ts";
 
 const TEMPLATE_URL = new URL("AppxManifest.xml", import.meta.url);
@@ -31,6 +32,7 @@ export interface ManifestValues {
   name: string;
   trayAlias: string;
   hostAlias: string;
+  hostName: string;
   publisher: string;
   publisherDisplayName: string;
   displayName: string;
@@ -57,6 +59,7 @@ export function readManifestValues() {
     name: STORE_PACKAGE.PACKAGE_NAME,
     trayAlias: STORE_PACKAGE.TRAY_ALIAS,
     hostAlias: STORE_PACKAGE.HOST_ALIAS,
+    hostName: COMPANION_HOST_NAME,
     version,
     description
   };
@@ -74,6 +77,7 @@ export function buildManifest(values: ManifestValues = readManifestValues()) {
     ["NAME", values.name],
     ["TRAY_ALIAS", values.trayAlias],
     ["HOST_ALIAS", values.hostAlias],
+    ["HOST_NAME", values.hostName],
     ["PUBLISHER", values.publisher],
     ["PUBLISHER_DISPLAY_NAME", values.publisherDisplayName],
     ["DISPLAY_NAME", values.displayName],

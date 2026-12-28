@@ -8,6 +8,7 @@ import type { ManifestValues } from "#package/manifest.ts";
 const VALUES: ManifestValues = {
   trayAlias: "cyber-journeys-tray.exe",
   hostAlias: "cyber-journeys-host.exe",
+  hostName: "com.avi12.cyber_journeys",
   name: "avi12.CyberpunkJourneys",
   publisher: "CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2",
   publisherDisplayName: "avi12",
@@ -194,5 +195,6 @@ test("the store values are the Store listing's own", () => {
   const values = readManifestValues();
   assert.equal(values.name, "avi12.CyberpunkJourneys");
   assert.equal(values.publisher, "CN=D2BFC8D1-2861-4675-B017-532DF9D0F1D2");
+  assert.equal(values.hostName, "com.avi12.cyber_journeys");
   assert.deepEqual([values.trayAlias, values.hostAlias], ["cyber-journeys-tray.exe", "cyber-journeys-host.exe"]);
 });

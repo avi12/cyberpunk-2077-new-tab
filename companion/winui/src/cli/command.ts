@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { createGuard } from "#src/core/zod-guard.ts";
+import { createGuard } from "#src/core/shared.ts";
 
 /** The words the app answers to, in the order an unknown word lists them */
 export const COMMAND = {

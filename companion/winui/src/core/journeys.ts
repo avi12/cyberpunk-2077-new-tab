@@ -12,7 +12,8 @@ import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, readRootObject } from "./raw-json.ts";
 import { createScratchCopy } from "./scratch-copy.ts";
-import { createGuard, isText } from "./zod-guard.ts";
+import { CompanionRequest, createGuard } from "./shared.ts";
+import { isText } from "./zod-guard.ts";
 
 /** Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch */
 const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
@@ -224,7 +225,7 @@ export function readJourneys({ profile, location = {} }: { profile: string; loca
       value: candidate.profile
     })
     .addRaw({
-      name: "journeys",
+      name: CompanionRequest.JOURNEYS,
       rawJson: snapshot?.journeys ?? "[]"
     })
     .addText({

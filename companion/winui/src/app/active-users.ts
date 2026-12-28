@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 import { IDENTITY } from "#src/core/identity.ts";
-import { createGuard } from "#src/core/zod-guard.ts";
+import { createGuard } from "#src/core/shared.ts";
 import { settingsKey } from "#src/setup/context.ts";
 import { createRegistry } from "#src/setup/registry.ts";
 import type { Registry } from "#src/setup/registry.ts";

@@ -1,13 +1,11 @@
-import type { CompanionRequest } from "@/lib/messaging";
 import { CompanionAnswer } from "@/lib/messaging";
 import { z } from "@/lib/validation/zod";
-
-/**
- * Runs in the background worker, not the new tab: a page's API bindings are never refreshed when an
- * optional permission is granted, so `sendNativeMessage` stays missing there until a reload. A worker
- * started after the grant has it.
- */
-export const HOST_NAME = "com.avi12.cyber_journeys";
+import {
+  COMPANION_HOST_NAME,
+  CompanionAnswerField,
+  type CompanionRequest,
+  CompanionRequestField
+} from "@/shared/companion-protocol";
 
 /**
  * The records are filed under the request's name. Either marker proves the app is installed, since
@@ -15,9 +13,9 @@ export const HOST_NAME = "com.avi12.cyber_journeys";
  * Edge wrote nothing.
  */
 const answerSchema = z.looseObject({
-  ok: z.boolean(),
-  isRunning: z.boolean().optional(),
-  hasEdgeData: z.boolean().optional()
+  [CompanionAnswerField.OK]: z.boolean(),
+  [CompanionAnswerField.IS_RUNNING]: z.boolean().optional(),
+  [CompanionAnswerField.HAS_EDGE_DATA]: z.boolean().optional()
 });
 
 /** An app too old to send either marker reads as silent. */
@@ -36,6 +34,11 @@ function refusalAnswer({ isRunning, hasEdgeData }: z.infer<typeof answerSchema>)
 /** An app older than the request answers about journeys whatever it was asked, so a missing list is empty. */
 const recordsSchema = z.array(z.unknown()).catch([]);
 
+/**
+ * Runs in the background worker, not the new tab: a page's API bindings are never refreshed when an
+ * optional permission is granted, so `sendNativeMessage` stays missing there until a reload. A worker
+ * started after the grant has it.
+ */
 export async function readCompanionRecords(request: CompanionRequest) {
   // A worker older than the grant holds no binding, which asking again fixes - unlike a missing app.
   if (!browser.runtime.sendNativeMessage) {
@@ -45,7 +48,9 @@ export async function readCompanionRecords(request: CompanionRequest) {
     };
   }
 
-  const response = await browser.runtime.sendNativeMessage(HOST_NAME, { kind: request }).catch(() => null);
+  const response = await browser.runtime
+    .sendNativeMessage(COMPANION_HOST_NAME, { [CompanionRequestField.KIND]: request })
+    .catch(() => null);
   const parsed = answerSchema.safeParse(response);
   if (!parsed.success) {
     return {

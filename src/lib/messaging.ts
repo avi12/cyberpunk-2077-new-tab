@@ -2,14 +2,9 @@ import { defineExtensionMessaging } from "@webext-core/messaging";
 import type { Browser } from "wxt/browser";
 
 import type { ComposeSiteId } from "@/features/compose/sites";
+import type { CompanionRequest } from "@/shared/companion-protocol";
 
 type TopSite = Browser.topSites.MostVisitedURL;
-
-/** The strings are the wire contract with the app - `companion/dotnet/src/NativeMessage.cs` names them too. */
-export enum CompanionRequest {
-  JOURNEYS = "journeys",
-  TIPS = "tips"
-}
 
 /**
  * `unbound`: the worker started before `nativeMessaging` was granted, and a context's API bindings

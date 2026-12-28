@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { z } from "zod";
 
+import { COMPANION_HOST_NAME } from "./shared.ts";
 import { APP_DIRECTORY_ENV, IDENTITY_FILE_NAME, STORE_PACKAGE, VARIANT, VARIANT_FILE_NAME } from "./variants.ts";
 import type { Variant } from "./variants.ts";
 
@@ -84,7 +85,7 @@ export function loadIdentity({
   return {
     appName: override.appName ?? app?.name ?? "",
     displayName: override.displayName ?? store?.displayName ?? "",
-    hostName: "com.avi12.cyber_journeys",
+    hostName: COMPANION_HOST_NAME,
     hostAlias: STORE_PACKAGE.HOST_ALIAS,
     variant,
     updateFeedUrl: override.updateFeedUrl ?? "",

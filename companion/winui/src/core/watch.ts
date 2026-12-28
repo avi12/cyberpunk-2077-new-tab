@@ -14,10 +14,11 @@ import type { ProfileLocation } from "./edge-paths.ts";
 import { appDataDirectory, IDENTITY } from "./identity.ts";
 import { newestSnapshotTime, NO_SNAPSHOT_TIME } from "./journeys.ts";
 import { writeLog } from "./log.ts";
-import { frame, readFirstMessage, RequestKind } from "./native-message.ts";
+import { frame, readFirstMessage } from "./native-message.ts";
 import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
 import { PROFILE_CHOICE_FILE_NAME } from "./profile-choice.ts";
+import { CompanionAnswerField, CompanionRequest } from "./shared.ts";
 import { tipsCachedAt } from "./tips.ts";
 
 /** Edge replaces a file rather than editing it, so one write arrives as two or three events */
@@ -26,7 +27,7 @@ const SETTLE_MILLISECONDS = 700;
 const MICROSECONDS_PER_MILLISECOND = 1000;
 
 interface Source {
-  kind: typeof RequestKind.JOURNEYS | typeof RequestKind.TIPS;
+  kind: CompanionRequest;
   directory: string;
   isMatch: (name: string) => boolean;
   fingerprint: () => bigint;
@@ -63,7 +64,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
   const isJourneysIsnotMissing = journeys !== undefined;
   if (isJourneysIsnotMissing) {
     sources.push({
-      kind: RequestKind.JOURNEYS,
+      kind: CompanionRequest.JOURNEYS,
       directory: path.dirname(journeys.path),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
       isMatch: name =>
@@ -86,7 +87,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
   const isTipsIsnotMissing = tips !== undefined;
   if (isTipsIsnotMissing) {
     sources.push({
-      kind: RequestKind.TIPS,
+      kind: CompanionRequest.TIPS,
       directory: path.dirname(tips.path),
       isMatch: name => name.toLowerCase() === COPILOT_TIPS_FILE_NAME.toLowerCase(),
       fingerprint: () =>
@@ -114,7 +115,7 @@ export function watchReady({ profile, location = {} }: { profile: string; locati
 
   return hasSources
     ? Answer.success().addBoolean({
-        name: "watching",
+        name: CompanionAnswerField.WATCHING,
         isTrue: true
       })
     : Answer.nothingToRead("No Edge profile on this machine has anything to watch yet");
@@ -166,7 +167,7 @@ export async function runWatch(options: WatchOptions) {
     log("watch: the app started");
     send(
       Answer.success().addBoolean({
-        name: "started",
+        name: CompanionAnswerField.STARTED,
         isTrue: true
       })
     );
@@ -278,7 +279,7 @@ export async function runWatch(options: WatchOptions) {
         log(`watch: ${source.kind} changed - ${now}`);
         send(
           Answer.success().addText({
-            name: "changed",
+            name: CompanionAnswerField.CHANGED,
             value: source.kind
           })
         );

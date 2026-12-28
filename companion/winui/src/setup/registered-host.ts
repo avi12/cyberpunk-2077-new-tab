@@ -4,6 +4,7 @@ import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
 
 import { frame, readFirstMessage } from "#src/core/native-message.ts";
+import { CompanionAnswerField, CompanionRequestField, CompanionRequestKind } from "#src/core/shared.ts";
 import { isText } from "#src/core/zod-guard.ts";
 
 import { resolveContext } from "./context.ts";
@@ -12,7 +13,7 @@ import { hostEntryIn } from "./host-manifest.ts";
 
 const REPLY_TIMEOUT_MILLISECONDS = 5000;
 const HOST_ARGUMENT = "host";
-const VERSION_REQUEST = JSON.stringify({ kind: "version" });
+const VERSION_REQUEST = JSON.stringify({ [CompanionRequestField.KIND]: CompanionRequestKind.VERSION });
 const messageShape = z.record(z.string(), z.unknown());
 const BATCH_PATTERN = /\.(?:bat|cmd)$/iu;
 
@@ -117,7 +118,7 @@ function versionFrom(reply: string | undefined) {
     return { error: "the host answered something that is not a message" };
   }
 
-  const version = message["version"];
+  const version = message[CompanionAnswerField.VERSION];
   return isText(version) ? { version } : { error: "the host answered nothing a version could be read out of" };
 }
 

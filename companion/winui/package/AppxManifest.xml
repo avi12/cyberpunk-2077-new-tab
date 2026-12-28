@@ -36,7 +36,7 @@
     </virtualization:FileSystemWriteVirtualization>
     <virtualization:RegistryWriteVirtualization>
       <virtualization:ExcludedKeys>
-        <virtualization:ExcludedKey>HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKCU\Software\Microsoft\Edge\NativeMessagingHosts\{{HOST_NAME}}</virtualization:ExcludedKey>
       </virtualization:ExcludedKeys>
     </virtualization:RegistryWriteVirtualization>
   </Properties>

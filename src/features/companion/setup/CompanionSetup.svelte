@@ -4,10 +4,10 @@
     COMPANION_NAME,
     COMPANION_STORE_URL,
     CompanionState,
-    RECONNECT_ITEM,
     requestCompanionPermission,
     startCompanionSetup
   } from "@/features/companion/bridge";
+  import { RECONNECT_ITEM } from "@/shared/companion-protocol";
   import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import { companion } from "./connection.svelte";
   import { companionAnsweredItem } from "@/lib/storage/items";

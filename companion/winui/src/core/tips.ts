@@ -7,6 +7,7 @@ import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, rawTextMember, readRootObject } from "./raw-json.ts";
+import { CompanionRequest } from "./shared.ts";
 
 const BYTE_ORDER_MARK = /^﻿/;
 
@@ -55,7 +56,7 @@ export function readTips({ profile, location = {} }: { profile: string; location
         })
       })
       .addRaw({
-        name: "tips",
+        name: CompanionRequest.TIPS,
         rawJson: rawArrayMember({
           members: cached,
           name: "tips"

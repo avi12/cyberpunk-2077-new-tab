@@ -16,7 +16,8 @@ The Edge companion of the Cyberpunk 2077 new tab as a Node app: tray, native mes
 - Two or more parameters take one destructured object (a callback whose signature is dictated is exempt)
 - Early returns; a compound or comparing condition goes into a named boolean first; no nested try/catch; `for...of` over `.forEach`
 - No comments by default: only for a Windows quirk, a required order or a dead end; JSDoc on exported symbols that others call
-- A type guard over loose data comes from a module-level zod schema through `createGuard` (`#src/core/zod-guard.ts`) and the value is used in place; `safeParse` only where `.data` or `.error` is read; no `z.custom`
+- A type guard over loose data comes from a module-level zod schema through `createGuard` (`#src/core/shared.ts`) and the value is used in place; `safeParse` only where `.data` or `.error` is read; no `z.custom`
+- What the app and the extension say to each other lives once, in the extension's `src/shared/` two folders above `winui/`: import-free, enum-free, no browser or Node APIs; import it only through `#src/core/shared.ts`, never restate it here; a change there is a commit in the parent repository, pushed before a companion release
 - A closed set of values is an `as const` object plus its union type; a lone magic number is a named `CONSTANT_CASE`
 - No em dashes; Markdown prose has no full stops (end a sentence with a line break, a semicolon or a comma)
 - Dependencies of anything that touches the machine (registry, files, pipes, clock, processes) are passed in, so a test uses temp folders and fakes

@@ -1,4 +1,4 @@
-import { CompanionAnswer, type CompanionRequest, MessageType, sendMessage } from "@/lib/messaging";
+import { CompanionAnswer, MessageType, sendMessage } from "@/lib/messaging";
 import {
   companionAnsweredItem,
   companionSetupStartedItem,
@@ -6,7 +6,8 @@ import {
   type StorageItem
 } from "@/lib/storage/items";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import type { CompanionRequest } from "@/shared/companion-protocol";
+import { createGuard } from "@/shared/guard";
 
 /**
  * The companion app reads Edge's journeys and Copilot tips, since an extension cannot open a browser
@@ -16,12 +17,6 @@ import { createGuard } from "@/lib/validation/zod-guard";
 export const NATIVE_MESSAGING = "nativeMessaging";
 
 export const COMPANION_NAME = "Copilot Journeys companion";
-
-/**
- * The app's tray menu item, quoted verbatim so the reader can find it. It fixes an update having moved
- * the executable Edge points at, leaving the app installed, running and unreachable.
- */
-export const RECONNECT_ITEM = "Reconnect to Edge";
 
 /** The Store product id is permanent, so this outlives any renaming of the listing. */
 export const COMPANION_STORE_URL = "https://apps.microsoft.com/detail/9PL9NRMWFT3R";

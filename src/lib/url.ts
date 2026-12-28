@@ -1,5 +1,5 @@
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import { createGuard } from "@/shared/guard";
 
 /**
  * `new URL` accepts `javascript:` and `data:` too, so the scheme is pinned here. By protocol rather

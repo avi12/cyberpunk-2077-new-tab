@@ -18,6 +18,7 @@ edge = 9223
 [[sidecars]]
 name = "companion"
 watch = [
+  "src/shared",
   "companion/package.json",
   "companion/packaging",
   "companion/winui/package.json",

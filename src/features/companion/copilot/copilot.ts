@@ -7,7 +7,7 @@ import type { Journey } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import { createGuard } from "@/shared/guard";
 
 /**
  * Journeys and tips share one row, as in Edge, but are read apart: a journey goes stale in an hour,

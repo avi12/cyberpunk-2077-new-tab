@@ -1,6 +1,6 @@
 import { readCompanion, rememberedCompanion } from "@/features/companion/bridge";
-import { CompanionRequest } from "@/lib/messaging";
 import { journeysSnapshotItem } from "@/lib/storage/items";
+import { CompanionRequest } from "@/shared/companion-protocol";
 
 import type { Journey } from "./model";
 import { parseJourneys } from "./model";

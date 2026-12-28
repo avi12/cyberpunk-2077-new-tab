@@ -2,7 +2,7 @@ import type { Readable } from "node:stream";
 
 import { z } from "zod";
 
-import { createGuard } from "./zod-guard.ts";
+import { CompanionRequestKind, createGuard } from "./shared.ts";
 
 const LENGTH_PREFIX_BYTES = 4;
 
@@ -13,19 +13,9 @@ const MAXIMUM_MESSAGE_MEBIBYTES = 64;
 
 export const MAXIMUM_MESSAGE_BYTES = MAXIMUM_MESSAGE_MEBIBYTES * BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 
-/** The names that may be asked for; the extension asks by these spellings */
-export const RequestKind = {
-  JOURNEYS: "journeys",
-  TIPS: "tips",
-  VERSION: "version",
-  WATCH: "watch"
-} as const;
+const REQUEST_KINDS: readonly string[] = Object.values(CompanionRequestKind);
 
-export type RequestKind = (typeof RequestKind)[keyof typeof RequestKind];
-
-const REQUEST_KINDS: readonly string[] = Object.values(RequestKind);
-
-export const isKnownRequestKind = createGuard(z.enum(RequestKind));
+export const isKnownRequestKind = createGuard(z.enum(CompanionRequestKind));
 
 export function requestKindNames() {
   return REQUEST_KINDS.join(", ");

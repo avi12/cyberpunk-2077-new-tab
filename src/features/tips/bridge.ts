@@ -1,6 +1,6 @@
 import { readCompanion, rememberedCompanion } from "@/features/companion/bridge";
-import { CompanionRequest } from "@/lib/messaging";
 import { tipsSnapshotItem, tipsTurnItem } from "@/lib/storage/items";
+import { CompanionRequest } from "@/shared/companion-protocol";
 
 import type { Tip } from "./model";
 import { parseTips } from "./model";

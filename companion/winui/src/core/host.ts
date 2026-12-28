@@ -7,15 +7,16 @@ import { describeError } from "./errors.ts";
 import { appDataDirectory, IDENTITY } from "./identity.ts";
 import { readJourneys } from "./journeys.ts";
 import { writeLog } from "./log.ts";
-import { frame, isKnownRequestKind, readFirstMessage, RequestKind, requestKindNames } from "./native-message.ts";
+import { frame, isKnownRequestKind, readFirstMessage, requestKindNames } from "./native-message.ts";
 import { Answer } from "./payload.ts";
 import type { PresenceClient } from "./presence.ts";
+import { CompanionRequestField, CompanionRequestKind } from "./shared.ts";
 import { readTips } from "./tips.ts";
 import { runWatch, watchReady } from "./watch.ts";
 import { isText } from "./zod-guard.ts";
 
 /** A request naming nothing asks for journeys, which is all there once was to ask for */
-const DEFAULT_KIND = RequestKind.JOURNEYS;
+const DEFAULT_KIND = CompanionRequestKind.JOURNEYS;
 
 const requestSchema = z.record(z.string(), z.unknown());
 
@@ -52,7 +53,7 @@ function textOf(value: unknown) {
 
 function readOrRefuse({ kind, profile, location }: { kind: string; profile: string; location: ProfileLocation }) {
   try {
-    return kind === RequestKind.JOURNEYS
+    return kind === CompanionRequestKind.JOURNEYS
       ? readJourneys({
           profile,
           location
@@ -82,7 +83,7 @@ async function answerFor({
   }
 
   // The version is answered whether or not the app is running: `status` asks for it
-  const isKindIsRequestKindVersion = kind === RequestKind.VERSION;
+  const isKindIsRequestKindVersion = kind === CompanionRequestKind.VERSION;
   if (isKindIsRequestKindVersion) {
     return Answer.success();
   }
@@ -91,7 +92,7 @@ async function answerFor({
     return Answer.notRunning();
   }
 
-  const isKindIsRequestKindWatch = kind === RequestKind.WATCH;
+  const isKindIsRequestKindWatch = kind === CompanionRequestKind.WATCH;
   if (isKindIsRequestKindWatch) {
     return watchReady({
       profile,
@@ -129,8 +130,8 @@ export async function runHost(options: HostOptions) {
   stdout.on("error", () => {});
 
   const request = parseRequest(await readFirstMessage({ stream: stdin }));
-  const kind = textOf(request["kind"]) ?? DEFAULT_KIND;
-  const profile = textOf(request["profile"]) ?? "";
+  const kind = textOf(request[CompanionRequestField.KIND]) ?? DEFAULT_KIND;
+  const profile = textOf(request[CompanionRequestField.PROFILE]) ?? "";
   const answer = await answerFor({
     kind,
     profile,
@@ -152,7 +153,7 @@ export async function runHost(options: HostOptions) {
     )
   });
 
-  const isKindIsnotRequestKindWatch = kind !== RequestKind.WATCH;
+  const isKindIsnotRequestKindWatch = kind !== CompanionRequestKind.WATCH;
   if (isKindIsnotRequestKindWatch) {
     return 0;
   }

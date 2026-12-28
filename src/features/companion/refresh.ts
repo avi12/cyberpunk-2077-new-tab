@@ -1,5 +1,5 @@
-import { CompanionRequest } from "@/lib/messaging";
 import { type CompanionSnapshot, journeysSnapshotItem, type StorageItem, tipsSnapshotItem } from "@/lib/storage/items";
+import { CompanionRequest } from "@/shared/companion-protocol";
 
 import { NATIVE_MESSAGING, rememberCompanion } from "./bridge";
 import { readCompanionRecords } from "./native";

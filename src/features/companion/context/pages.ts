@@ -1,6 +1,6 @@
 import { openableUrlSchema } from "@/lib/url";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/lib/validation/zod-guard";
+import { createGuard } from "@/shared/guard";
 
 import { relevanceOf } from "./keywords";
 import { TipContext } from "./tip-context";
