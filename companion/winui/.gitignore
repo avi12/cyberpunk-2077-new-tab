@@ -1,0 +1,6 @@
+node_modules
+.verify
+target
+dist-app
+.fallow
+.oxlint-cache

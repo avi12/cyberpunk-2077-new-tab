@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "./node_modules/lint-config/packages/oxlint-config/oxlint.json",
+    "./node_modules/lint-config/packages/oxlint-plugin-naming/preset.json"
+  ],
+  "rules": {
+    "naming/convention": [
+      "error",
+      {
+        "fileOverrides": [
+          {
+            "reason": "lint-staged keys are file globs",
+            "files": ["lint-staged.config.js"]
+          }
+        ],
+        "allowedNames": [
+          {
+            "reason": "The member name of Chrome and Edge's native messaging host manifest, spelled as the browser reads it",
+            "names": ["allowed_origins"]
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      // The winui CLI imports the default export of an entrypoint and of winui.config.ts.
+      "files": ["entrypoints/**", "winui.config.ts"],
+      "rules": { "no-restricted-exports": "off" }
+    }
+  ],
+  "ignorePatterns": ["node_modules/**", "src-tauri/**", "dist/**", "dist-app/**"]
+}

@@ -1,0 +1,17 @@
+# The app is built, not committed - `bun run journeys` produces it and the packaging
+# script copies it here.
+bin/
+
+# The MSIX staging and the packed result, which land outside this repository when
+# built from the extension checkout and inside it when built alone.
+.output/
+
+# Where both configurations are put side by side when you want to compare them.
+dist/
+
+# Files a running host still had open when the app was rebuilt over it -
+# moved aside by `bun run journeys`, and cleared on the next run.
+.held/
+
+# What a lint run builds, apart from the dev build.
+.verify/

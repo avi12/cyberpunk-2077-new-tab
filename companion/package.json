@@ -1,0 +1,15 @@
+{
+  "name": "cyber-journeys",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Reads the browsing journeys and Copilot tips Microsoft Edge has saved on this PC, and hands them to a browser extension over native messaging",
+  "author": "Avi <avi6106@gmail.com> (https://avi12.com)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node packaging/companion.mjs status",
+    "package": "node packaging/build.mjs",
+    "lint": "bun run --cwd winui lint",
+    "test": "bun run --cwd winui test"
+  }
+}

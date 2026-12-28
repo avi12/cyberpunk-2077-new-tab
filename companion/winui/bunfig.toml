@@ -1,0 +1,5 @@
+[install]
+# One day, the minimum age of a release
+minimumReleaseAge = 86400
+# Our own package: a winui-svelte release the companion needs is taken the day it ships
+minimumReleaseAgeExcludes = ["winui-svelte"]

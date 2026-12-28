@@ -1,0 +1,7 @@
+{
+  "extends": ["lint-config/stylelint"],
+  "plugins": ["./node_modules/winui-svelte/dist/css/validate/stylelint.js"],
+  "rules": {
+    "winui-svelte/no-unsupported-css": true
+  }
+}

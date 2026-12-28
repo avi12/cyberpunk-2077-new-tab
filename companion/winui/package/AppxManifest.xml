@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The MSIX manifest of Cyber Journeys on winui-svelte, filled in by
+  package/manifest.ts: a double-braced name stands for a value that already lives elsewhere
+  (companion/package.json, companion/packaging/store-identity.json), so the
+  package cannot claim a different one
+
+  It reproduces companion/packaging/manifest.mjs (PK-1 to PK-12) and adds the
+  one thing the Node app needs that the C# one did not: the Windows App Runtime
+  framework dependency, which the profile picker's window loads. The
+  executable is the launcher (src-tauri/launcher), which starts runtime\node.exe
+
+  The virtualization and rescap namespaces are deliberately not ignorable: an OS
+  that does not understand them must refuse the package, not install one whose
+  registration quietly lands in the package's private copy
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop rescap">
+  <Identity Name="{{NAME}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}"
+    ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>{{DISPLAY_NAME}}</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Description>{{DESCRIPTION}}</Description>
+    <Logo>assets\StoreLogo.png</Logo>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Cyber Journeys\host</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.avi12.cyber_journeys</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19045.0"
+      MaxVersionTested="10.0.26200.0"/>
+    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.2.0.0"
+      Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us"/>
+  </Resources>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+    <rescap:Capability Name="unvirtualizedResources"/>
+  </Capabilities>
+  <Applications>
+    <Application Id="App" Executable="cyber-journeys.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{{DISPLAY_NAME}}"
+        Description="{{DESCRIPTION}}"
+        BackgroundColor="#FCF500"
+        Square150x150Logo="assets\Square150x150Logo.png"
+        Square44x44Logo="assets\Square44x44Logo.png"
+        AppListEntry="default">
+        <uap:DefaultTile Square71x71Logo="assets\Square71x71Logo.png"
+          Wide310x150Logo="assets\Wide310x150Logo.png"/>
+      </uap:VisualElements>
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="cyber-journeys.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="{{TRAY_ALIAS}}"/>
+            <uap5:ExecutionAlias Alias="{{HOST_ALIAS}}"/>
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="cyber-journeys.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="CyberJourneysApp" Enabled="true"
+            DisplayName="{{DISPLAY_NAME}}"/>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

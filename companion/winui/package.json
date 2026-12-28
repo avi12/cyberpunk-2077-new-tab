@@ -1,0 +1,69 @@
+{
+  "name": "cyber-journeys-winui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Cyber Journeys, the Edge companion of the Cyberpunk 2077 new tab, as a Node app on winui-svelte",
+  "os": [
+    "win32"
+  ],
+  "type": "module",
+  "imports": {
+    "#src/*.ts": "./src/*.ts",
+    "#src/*.svelte": "./src/*.svelte",
+    "#test/*.ts": "./test/*.ts",
+    "#package/*.ts": "./package/*.ts",
+    "#infra/*.ts": "./infra/*.ts",
+    "#scripts/*.ts": "./scripts/*.ts"
+  },
+  "scripts": {
+    "build": "winui build",
+    "dev": "winui dev",
+    "start": "winui build && node --disable-warning=ExperimentalWarning --enable-source-maps dist-app/main.js",
+    "check": "winui check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "avi12-lint --fix && bun run check && bun run fallow",
+    "fallow": "fallow audit --base HEAD",
+    "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
+    "package:standalone": "node --disable-warning=ExperimentalWarning scripts/release-standalone.ts",
+    "package:steam": "node --disable-warning=ExperimentalWarning scripts/package-steam.ts",
+    "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
+    "hooks:install": "simple-git-hooks",
+    "lint:staged": "lint-staged",
+    "lint:verify": "avi12-lint && bun run check && bun run fallow"
+  },
+  "dependencies": {
+    "winui-svelte": "0.2.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "eslint": "^10.12.0",
+    "eslint-plugin-svelte": "^3.23.1",
+    "fallow": "^3.33.1",
+    "globals": "^17.13.0",
+    "lint-config": "github:avi12/lint-config#v0.13.1",
+    "lint-staged": "^17.6.0",
+    "oxfmt": "^0.78.0",
+    "oxlint": "1.90.0",
+    "postcss": "^8.5.31",
+    "postcss-html": "^1.8.1",
+    "simple-git-hooks": "^2.14.0",
+    "stylelint": "^17.16.0",
+    "stylelint-config-ccb": "^3.32.0",
+    "svelte": "5.56.7",
+    "svelte-check": "^4.7.7",
+    "svelte-eslint-parser": "^1.10.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "8.4.5"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "bunx lint-staged"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [
+    "esbuild"
+  ]
+}

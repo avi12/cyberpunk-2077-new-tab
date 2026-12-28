@@ -1,0 +1,9 @@
+# Exemptions of this crate from the house lint levels (rust-config-avi12), each with its reason
+
+[rust]
+# The error dialog calls Win32 MessageBoxW; the block has a SAFETY comment
+unsafe_code = "allow"
+
+# winui-svelte's crates are taken by rev from its repository, not from crates.io
+[deny.sources]
+allow-git = ["https://github.com/avi12/winui-svelte"]
