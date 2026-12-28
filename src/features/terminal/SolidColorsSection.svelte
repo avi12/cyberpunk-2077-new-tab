@@ -31,14 +31,6 @@
     return FALLBACK_SWATCH;
   });
 
-  const pureHueSwatch = $derived(
-    hsvToHex({
-      hue,
-      saturation: 1,
-      value: 1
-    })
-  );
-
   $effect(() => {
     if (!isHexColor(background)) {
       return;
@@ -92,7 +84,7 @@
           <label class="cyber-slider-label">
             <span>Color Spectrum</span>
             <input
-              style:--cp-thumb={pureHueSwatch}
+              style:--cp-thumb="hsl({hue} 100% 50%)"
               class="cyber-color-slider"
               max={HUE_MAX}
               min="0"
@@ -212,7 +204,7 @@
       width: 0.8rem;
       height: 1.25rem;
       border: 2px solid var(--cp-accent-vivid);
-      background: var(--cp-thumb, var(--cp-surface));
+      background: var(--cp-thumb);
       box-shadow: 0 0 1px color-mix(in sRGB, var(--cp-accent-vivid) 45%, transparent);
     }
 
@@ -221,7 +213,7 @@
       height: 1.25rem;
       border: 2px solid var(--cp-accent-vivid);
       border-radius: 0;
-      background: var(--cp-thumb, var(--cp-surface));
+      background: var(--cp-thumb);
       box-shadow: 0 0 1px color-mix(in sRGB, var(--cp-accent-vivid) 45%, transparent);
     }
   }
@@ -263,7 +255,6 @@
   }
 
   .picker__bar {
-    width: 100%;
     height: 1px;
     margin-top: 0.5rem;
   }

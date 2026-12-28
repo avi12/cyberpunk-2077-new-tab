@@ -3,7 +3,6 @@
   import { BACKGROUND_BRIGHTNESS_MAX, BACKGROUND_BRIGHTNESS_MIN, BackgroundMediaType } from "@/lib/storage/schema";
   import { BACKGROUND_COLORS, BACKGROUND_IMAGES, DEFAULT_BACKGROUND, DEFAULT_BACKGROUND_BRIGHTNESS } from "@/lib/storage/defaults";
   import { CACHED_MEDIA_PREFIX, clearMedia, MediaSlot, saveMedia } from "@/lib/storage/media-store";
-  import { isInputElement } from "@/lib/validation/dom-guards";
   import { dropZone } from "@/lib/drag/drop-zone";
   import { fetchBlob } from "@/features/widgets/cors-proxy";
   import iconImage from "@/assets/icons/panels/image.svg?raw";
@@ -44,7 +43,6 @@
 
   const background = $derived(settings.background.current);
   const selectedKind = $derived(MEDIA_KINDS[mediaKind]);
-  const accept = $derived(selectedKind.accept);
   const brightness = $derived(settings.backgroundBrightness.current);
   const isCustom = $derived(![...BACKGROUND_COLORS, ...BACKGROUND_IMAGES].some(({ value }) => value === background));
 
@@ -71,18 +69,6 @@
     settings.background.current = `${CACHED_MEDIA_PREFIX}${kind}`;
     urlEntry = null;
     error = "";
-  }
-
-  async function storePickedFile(event: Event) {
-    const file = isInputElement(event.currentTarget) ? event.currentTarget.files?.[0] : null;
-    if (!file) {
-      return;
-    }
-
-    await storeBackground({
-      blob: file,
-      kind: mediaKind
-    });
   }
 
   async function storeLinkedMedia(entered: string) {
@@ -155,7 +141,7 @@
         <label
           class="drop-zone"
           {@attach dropZone({
-            accept,
+            accept: selectedKind.accept,
             onFile: file => void storeBackground({
               blob: file,
               kind: mediaKind
@@ -221,8 +207,16 @@
     <input
       id="background-file"
       class="visually-hidden"
-      {accept}
-      onchange={event => void storePickedFile(event)}
+      accept={selectedKind.accept}
+      onchange={event => {
+        const [file] = event.currentTarget.files ?? [];
+        if (file) {
+          void storeBackground({
+            blob: file,
+            kind: mediaKind
+          });
+        }
+      }}
       type="file" />
   </div>
 </PanelSection>
@@ -321,10 +315,8 @@
     background:
       linear-gradient(
         to right,
-        var(--cp-slider-fill) 0%,
-        var(--cp-slider-fill) var(--fill, 50%),
-        color-mix(in sRGB, var(--cp-slider-fill) 30%, transparent) var(--fill, 50%),
-        color-mix(in sRGB, var(--cp-slider-fill) 30%, transparent) 100%
+        var(--cp-slider-fill) var(--fill),
+        color-mix(in sRGB, var(--cp-slider-fill) 30%, transparent) var(--fill)
       );
     outline: none;
 

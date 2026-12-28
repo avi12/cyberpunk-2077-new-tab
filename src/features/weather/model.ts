@@ -33,10 +33,7 @@ export const weatherReadingSchema = z.object({
  * Neither Google nor Bing publishes a list of its phrases, so a keyword decides the icon. Order matters: freezing
  * rain is snow before it is rain, and a dust storm is severe before anything else.
  */
-const CONDITION_WORDS: {
-  condition: WeatherCondition;
-  words: string[];
-}[] = [
+const CONDITION_WORDS = [
   {
     condition: WeatherCondition.THUNDERSTORM,
     words: ["thunder", "lightning", "hail"]
@@ -55,14 +52,11 @@ const CONDITION_WORDS: {
   },
   {
     condition: WeatherCondition.CLEAR,
-    words: ["sunny", "clear", "sun"]
-  },
-  {
-    condition: WeatherCondition.CLOUDY,
-    words: ["cloud", "overcast", "fog", "mist", "haze", "dreary"]
+    words: ["clear", "sun"]
   }
 ];
 
+/** Cloud, fog, haze and every phrase not listed above. */
 const UNKNOWN_CONDITION = WeatherCondition.CLOUDY;
 
 export function conditionFor(description: string) {

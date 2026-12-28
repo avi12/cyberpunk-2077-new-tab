@@ -81,7 +81,7 @@ function currentPosition(timeoutMs: number) {
   });
 }
 
-export const coordinatesSchema = geoLocationSchema.omit({ name: true });
+const coordinatesSchema = geoLocationSchema.omit({ name: true });
 
 /** The service answers `success: false` rather than an error status when it will not say. */
 const connectionPlaceSchema = coordinatesSchema.extend({

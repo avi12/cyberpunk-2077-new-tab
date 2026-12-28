@@ -21,10 +21,18 @@ const CONTEXT_SEPARATOR = "\n\n";
 /** Matches Edge's own resolver. A journey's own pages are not capped, as Edge's card carries all of them. */
 const MAX_ENTRIES = 10;
 
+interface CardPrompt {
+  title: string;
+  prompt: string;
+  /** Covers the whole finished prompt, and comes from the caller since only the carrier knows it. */
+  budget: number;
+  subject: CardSubject | null;
+}
+
 /** Silences a repeated refusal for the rest of this page; a new tab asks again. */
 let isWorthAsking = true;
 
-function contextRoomFor({ prompt, budget }: { prompt: string; budget: number }) {
+function contextRoomFor({ prompt, budget }: Pick<CardPrompt, "budget" | "prompt">) {
   return budget - prompt.length - CONTEXT_SEPARATOR.length;
 }
 
@@ -32,17 +40,7 @@ function contextRoomFor({ prompt, budget }: { prompt: string; budget: number }) 
  * Returned rather than requested, because a press only gets one dialog and the caller may have a site
  * to ask for too.
  */
-export function cardContextAccessFor({
-  title,
-  prompt,
-  budget,
-  subject
-}: {
-  title: string;
-  prompt: string;
-  budget: number;
-  subject: CardSubject | null;
-}) {
+export function cardContextAccessFor({ title, prompt, budget, subject }: CardPrompt) {
   const isRoomForContext =
     contextRoomFor({
       prompt,
@@ -61,17 +59,7 @@ export function cardContextAccessFor({
   ];
 }
 
-async function contextBlock({
-  title,
-  prompt,
-  subject,
-  budget
-}: {
-  title: string;
-  prompt: string;
-  subject: CardSubject | null;
-  budget: number;
-}) {
+async function contextBlock({ title, prompt, subject, budget }: CardPrompt) {
   if (subject) {
     return blockWithinBudget({
       heading: SUBJECT_HEADING,
@@ -110,21 +98,10 @@ async function contextBlock({
 }
 
 /**
- * Read at press time, since tabs open and close while a new tab sits there. `budget` covers the whole
- * finished prompt and comes from the caller, since only the carrier knows it - an address holds far
- * less than a site's own box. Anything that fails returns the prompt untouched.
+ * Read at press time, since tabs open and close while a new tab sits there. Anything that fails
+ * returns the prompt untouched.
  */
-export async function withCardContext({
-  title,
-  prompt,
-  budget,
-  subject
-}: {
-  title: string;
-  prompt: string;
-  budget: number;
-  subject: CardSubject | null;
-}) {
+export async function withCardContext({ title, prompt, budget, subject }: CardPrompt) {
   const room = contextRoomFor({
     prompt,
     budget

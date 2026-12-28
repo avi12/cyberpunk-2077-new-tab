@@ -38,21 +38,12 @@ export function formatTimestamp(atMs: number) {
   return TIMESTAMP_FORMAT.format(Temporal.Instant.fromEpochMilliseconds(atMs));
 }
 
-export function currentTime(hourCycle: HourCycle) {
-  return TIME_FORMATS[hourCycle].format(Temporal.Now.plainTimeISO());
+export function formatTime({ dateTime, hourCycle }: { dateTime: Temporal.PlainDateTime; hourCycle: HourCycle }) {
+  return TIME_FORMATS[hourCycle].format(dateTime);
 }
 
-export function currentDate() {
-  return DATE_FORMAT.format(Temporal.Now.plainDateISO());
-}
-
-export function currentDateIso() {
-  return Temporal.Now.plainDateISO().toString();
-}
-
-/** `<time datetime>` is a machine format, so it stays 24-hour whatever the locale reads like. */
-export function currentTimeIso() {
-  return Temporal.Now.plainTimeISO().toString({ smallestUnit: "minute" });
+export function formatDate(dateTime: Temporal.PlainDateTime) {
+  return DATE_FORMAT.format(dateTime);
 }
 
 const MORNING_START_HOUR = 5;

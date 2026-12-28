@@ -80,10 +80,6 @@ function mergeBookmarks({ existing, arriving }: { existing: Bookmark[]; arriving
   return [...existing, ...added];
 }
 
-function mergeNames({ existing, arriving }: { existing: string[]; arriving: string[] }) {
-  return [...existing, ...arriving.filter(name => !existing.includes(name))];
-}
-
 // The file is fully validated before any setting moves, so a bad key never leaves a half import
 export async function importNetlinks({ json, mode }: { json: string; mode: ImportMode }) {
   const arriving = readNetlinksFile(json);
@@ -99,23 +95,18 @@ export async function importNetlinks({ json, mode }: { json: string; mode: Impor
     existing: settings.bookmarks.current,
     arriving: arriving.bookmarks ?? []
   });
-  const sections = mergeNames({
-    existing: settings.categoryOrder.current,
+  const sections = new Set([
+    ...settings.categoryOrder.current,
+    ...(arriving.categoryOrder ?? []),
     // A link filed under a section the file never listed still needs that section to exist.
-    arriving: mergeNames({
-      existing: arriving.categoryOrder ?? [],
-      arriving: merged.map(categoryOf)
-    })
-  });
+    ...merged.map(categoryOf)
+  ]);
 
   await Promise.all([
     settings.bookmarks.set(merged),
-    settings.categoryOrder.set(sections),
-    settings.customCategories.set(
-      mergeNames({
-        existing: settings.customCategories.current,
-        arriving: arriving.customCategories ?? []
-      })
-    )
+    settings.categoryOrder.set([...sections]),
+    settings.customCategories.set([
+      ...new Set([...settings.customCategories.current, ...(arriving.customCategories ?? [])])
+    ])
   ]);
 }

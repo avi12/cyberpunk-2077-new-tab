@@ -3,18 +3,6 @@ import type { Board } from "./board";
 export const LIFTED_Z_INDEX = "999";
 const SHIELD_Z_INDEX = "998";
 
-function commonAncestor(nodes: HTMLElement[]) {
-  let ancestor: HTMLElement | null = null;
-  for (const node of nodes) {
-    ancestor ??= node;
-    while (!ancestor.contains(node) && ancestor.parentElement) {
-      ancestor = ancestor.parentElement;
-    }
-  }
-
-  return ancestor;
-}
-
 /** What the page around a drag needs for the card to travel over it, and the way back. */
 export function createLift() {
   let elShield: HTMLElement | null = null;
@@ -36,14 +24,12 @@ export function createLift() {
    * the next. Raising the branch the source sits in carries the card over its neighbours.
    */
   function raiseBranch({ boards, source }: { boards: Board[]; source: Board }) {
-    const isSingleBoard = boards.length < 2;
-    if (isSingleBoard) {
-      return;
+    function holdsEveryBoard(ancestor: HTMLElement) {
+      return boards.every(({ node }) => ancestor.contains(node));
     }
 
-    const root = commonAncestor(boards.map(board => board.node));
     let branch = source.node;
-    while (branch.parentElement && branch.parentElement !== root) {
+    while (branch.parentElement && !holdsEveryBoard(branch.parentElement)) {
       branch = branch.parentElement;
     }
 

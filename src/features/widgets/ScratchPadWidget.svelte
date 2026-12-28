@@ -9,7 +9,6 @@
   const { config, onConfigChange }: WidgetProps = $props();
 
   const SAVE_DEBOUNCE_MS = 1000;
-  const MANUAL_SAVE_FLASH_MS = 500;
   const COUNTER_DIGITS = 5;
   const COUNTER_FORMAT = counterFormat(COUNTER_DIGITS);
 
@@ -17,8 +16,7 @@
 
   const saver = configSaver({
     save: patch => onConfigChange(patch),
-    delayMs: SAVE_DEBOUNCE_MS,
-    flashMs: MANUAL_SAVE_FLASH_MS
+    delayMs: SAVE_DEBOUNCE_MS
   });
 </script>
 

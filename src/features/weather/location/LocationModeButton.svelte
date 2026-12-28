@@ -15,7 +15,6 @@
 <button
   class="location__sync"
   class:is-active={isActive}
-  class:is-dimmed={!isActive}
   aria-pressed={isActive}
   data-analytics={analytics}
   disabled={!isEnabled}
@@ -27,16 +26,6 @@
 </button>
 
 <style>
-  .is-dimmed {
-    opacity: 0.55;
-    transition: opacity 200ms;
-
-    &:hover,
-    &:focus-within {
-      opacity: 1;
-    }
-  }
-
   .location__sync {
     display: flex;
     gap: 0.5rem;
@@ -65,6 +54,10 @@
       border-color: var(--cp-primary-hover);
       background: var(--cp-surface-2);
       color: var(--cp-primary-hover);
+    }
+
+    &:not(.is-active, :hover, :focus) {
+      opacity: 0.55;
     }
 
     &.is-active {

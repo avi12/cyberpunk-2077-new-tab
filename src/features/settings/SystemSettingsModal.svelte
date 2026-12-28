@@ -51,12 +51,7 @@
   });
 
   async function importFrom(file: File) {
-    try {
-      await importSettings(await file.text());
-      location.reload();
-    } catch (thrown) {
-      transfer.showError(thrown);
-    }
+    await transfer.applyAndReload(async () => importSettings(await file.text()));
   }
 </script>
 

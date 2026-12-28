@@ -10,8 +10,7 @@ import { z } from "@/lib/validation/zod";
  * It only appears when the request carries the signed-in browser's cookies - hence the optional
  * google.com grant and `credentials: "include"` - and only for an aged Google cookie jar.
  *
- * Chromium only, ahead of Bing: Firefox never sends the Google cookie jar from an extension
- * page. Every failure answers null so the widget falls back to Bing.
+ * Read ahead of Bing. Every failure answers null so the widget falls back to it.
  */
 
 /** `wxt.config.ts` repeats this origin because the manifest is built before any of this is bundled. */

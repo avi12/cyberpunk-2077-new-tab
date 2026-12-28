@@ -56,9 +56,7 @@ function userProperties() {
   };
 
   return Object.fromEntries(
-    Object.entries(values)
-      .filter(([, value]) => value)
-      .map(([name, value]) => [name, { value: value.slice(0, MAX_USER_PROPERTY_VALUE_LENGTH) }])
+    Object.entries(values).map(([name, value]) => [name, { value: value.slice(0, MAX_USER_PROPERTY_VALUE_LENGTH) }])
   );
 }
 

@@ -34,8 +34,6 @@
 
   async function refresh() {
     if (!feedUrl) {
-      items = [];
-
       return;
     }
 
@@ -53,14 +51,12 @@
       });
     } catch {
       isFailed = true;
-      items = [];
     } finally {
       isLoading = false;
     }
   }
 
   $effect(() => {
-    void feedUrl;
     void maxItems;
     void refresh();
     const poll = setInterval(() => {
@@ -106,19 +102,15 @@
       {/each}
       <p class="rss__message rss__message--status">Loading feed...</p>
     </div>
-  {:else if isFailed}
+  {:else if isFailed || items.length === 0}
     <div class="rss__notice">
-      <span class="rss__notice-icon">{@html iconWifiOff}</span>
-      <p class="rss__message rss__message--error">Feed Error</p>
-      <button class="rss__edit" data-analytics={AnalyticsAction.RSS_URL_EDIT_OPENED} onclick={openSettings} type="button">
-        {@html iconSettings}
-        Edit URL
-      </button>
-    </div>
-  {:else if items.length === 0}
-    <div class="rss__notice">
-      <p class="rss__message">No items found</p>
-      <button class="rss__edit rss__edit--cyan" data-analytics={AnalyticsAction.RSS_URL_EDIT_OPENED} onclick={openSettings} type="button">
+      {#if isFailed}
+        <span class="rss__notice-icon">{@html iconWifiOff}</span>
+        <p class="rss__message rss__message--error">Feed Error</p>
+      {:else}
+        <p class="rss__message">No items found</p>
+      {/if}
+      <button class="rss__edit" class:rss__edit--cyan={!isFailed} data-analytics={AnalyticsAction.RSS_URL_EDIT_OPENED} onclick={openSettings} type="button">
         {@html iconSettings}
         Edit URL
       </button>
@@ -326,12 +318,9 @@
     }
   }
 
-  /* The custom spinner buttons replace the native one. */
-  [type="number"] {
-    appearance: textfield;
-  }
-
   .cyber-input--spinner {
+    /* The custom spinner buttons replace the native one. */
+    appearance: textfield;
     padding-right: 2rem;
   }
 
@@ -355,8 +344,6 @@
     align-items: center;
     width: 20px;
     height: 16px;
-    border: none;
-    background: none;
     color: var(--cp-neon-cyan);
     user-select: none;
     transition: all 200ms;
@@ -377,10 +364,6 @@
   }
 
   @keyframes scroll-text {
-    0% {
-      translate: 0;
-    }
-
     100% {
       translate: -100%;
     }

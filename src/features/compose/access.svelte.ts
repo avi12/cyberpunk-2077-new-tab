@@ -9,17 +9,16 @@ import { composeAccessRequest, ComposeSiteId } from "./sites";
  * discovered by trying, since a browser or enterprise policy can block a host regardless of grants.
  */
 class ComposeAccess {
-  /** Undefined until the browser has answered, so "not checked yet" is never mistaken for `false` */
-  granted = $state<Partial<Record<ComposeSiteId, boolean>>>({});
+  granted = $state<ComposeSiteId[]>([]);
 
   refused = $state<ComposeSiteId[]>([]);
 
   canCompose(siteId: ComposeSiteId) {
-    return this.granted[siteId] === true && !this.refused.includes(siteId);
+    return this.granted.includes(siteId) && !this.refused.includes(siteId);
   }
 
   isWorthAsking(siteId: ComposeSiteId) {
-    return this.granted[siteId] !== true && !this.refused.includes(siteId);
+    return !this.granted.includes(siteId) && !this.refused.includes(siteId);
   }
 
   async refresh() {
@@ -29,17 +28,16 @@ class ComposeAccess {
       composeRefusalsItem.getValue()
     ]);
 
-    this.granted = Object.fromEntries(siteIds.map((siteId, i) => [siteId, granted[i]]));
+    this.granted = siteIds.filter((_, i) => granted[i]);
     this.refused = refused;
   }
 
   /** Only call straight from a click: a permission prompt needs the user gesture */
   async allow(siteId: ComposeSiteId) {
     const isGranted = await requestAccess(composeAccessRequest(siteId));
-    this.granted = {
-      ...this.granted,
-      [siteId]: isGranted
-    };
+    if (isGranted) {
+      this.granted.push(siteId);
+    }
 
     return isGranted;
   }

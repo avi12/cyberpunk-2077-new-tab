@@ -132,7 +132,6 @@ const KEYWORD_ICONS: [IconName, string[]][] = [
       "compil",
       "debug",
       "deploy",
-      "devops",
       "program",
       "engineer"
     ]
@@ -147,7 +146,7 @@ const KEYWORD_ICONS: [IconName, string[]][] = [
   ["Video", ["video", "watch", "tube", "stream", "webinar", "meet", "conference"]],
   ["Podcast", ["podcast", "radio"]],
   ["Music", ["music", "audio", "song", "album", "playlist", "sound", "vinyl"]],
-  ["Gaming", ["game", "gaming", "arcade", "esport", "speedrun", "console"]],
+  ["Gaming", ["game", "gaming", "arcade", "esport", "speedrun"]],
   ["News", ["news", "times", "press", "journal", "magazine", "gazette", "herald", "tribune", "blog"]],
   [
     "Brain",
@@ -166,23 +165,20 @@ const KEYWORD_ICONS: [IconName, string[]][] = [
       "lecture"
     ]
   ],
-  ["Chart", ["analytic", "dashboard", "metric", "stat", "chart", "report", "insight", "telemetry"]],
+  ["Chart", ["analytic", "dashboard", "metric", "stat", "chart", "insight", "telemetry"]],
   ["Money", ["bank", "pay", "finance", "invoice", "tax", "invest", "stock", "crypto", "billing"]],
   ["Wallet", ["wallet", "budget", "expense", "ledger"]],
   ["Shopping", ["shop", "store", "cart", "checkout", "market", "deal", "coupon", "price"]],
   ["Basket", ["grocer", "supermarket", "produce"]],
   ["Coffee", ["coffee", "cafe", "espresso", "roaster"]],
   ["Food", ["food", "recipe", "restaurant", "eat", "cook", "menu", "pizza", "kitchen", "delivery"]],
-  [
-    "Work",
-    ["work", "office", "task", "project", "team", "calendar", "meeting", "ticket", "crm", "payroll", "recruit", "drive"]
-  ],
+  ["Work", ["work", "office", "task", "project", "team", "calendar", "ticket", "crm", "recruit", "drive"]],
   ["Design", ["design", "font", "typeface", "colour", "color", "palette", "icon", "illustrat", "portfolio", "brand"]],
   ["Camera", ["photo", "camera", "gallery", "lens", "shutter", "raw"]],
   ["CCTV", ["surveil", "cctv", "webcam", "doorbell"]],
-  ["Map", ["map", "travel", "hotel", "flight", "trip", "route", "transit", "railway", "airline", "tour"]],
+  ["Map", ["map", "travel", "hotel", "flight", "trip", "route", "transit", "railway", "tour"]],
   ["Pin", ["location", "address", "postcode", "directory"]],
-  ["Heart", ["health", "fitness", "gym", "workout", "medical", "doctor", "clinic", "yoga", "nutrition"]],
+  ["Heart", ["health", "fitness", "gym", "medical", "doctor", "yoga", "nutrition"]],
   ["Paw", ["pet", "dog", "cat", "animal", "vet", "wildlife"]],
   ["Home", ["home", "house", "estate", "rent", "apartment", "mortgage", "furniture", "garden"]],
   ["Launch", ["launch", "startup", "space", "rocket", "nasa", "orbit", "satellite"]],

@@ -241,11 +241,6 @@
     clip-path: inset(40% 0 43%);
     transform: skew(-90deg, -2deg);
   }
-
-  100% {
-    clip-path: none;
-    translate: none;
-  }
 }
 
 /* Each theme has a different number of colour stops, so one keyframe reading tokens cannot cover it */

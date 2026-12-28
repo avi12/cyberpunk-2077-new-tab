@@ -216,20 +216,12 @@
     height: 32px;
   }
 
-  .weather__icon--loading {
-    color: var(--cp-primary);
-  }
-
   .weather__temp {
     flex-shrink: 0;
     font-family: var(--cp-mono);
     font-size: 1.5rem;
     line-height: 2rem;
     text-align: right;
-  }
-
-  .weather__temp--muted {
-    color: var(--cp-primary);
   }
 
   .weather__temp--button {
@@ -249,6 +241,8 @@
     line-height: 1.25rem;
   }
 
+  .weather__icon--loading,
+  .weather__temp--muted,
   .weather__desc--muted {
     color: var(--cp-primary);
   }

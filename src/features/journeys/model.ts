@@ -1,5 +1,4 @@
 import { formatTimestamp } from "@/features/clock/time";
-import { MAX_CARDS } from "@/features/companion/bridge";
 import { nonEmptyTextSchema, validRecords } from "@/features/companion/model";
 import { openableUrlSchema } from "@/lib/url";
 import { z } from "@/lib/validation/zod";
@@ -64,9 +63,7 @@ export function parseJourneys(raw: unknown) {
   return validRecords({
     raw,
     schema: journeySchema
-  })
-    .filter(card => card.validStartTime <= nowMs && nowMs < card.validEndTime)
-    .slice(0, MAX_CARDS);
+  }).filter(card => card.validStartTime <= nowMs && nowMs < card.validEndTime);
 }
 
 /** Edge's card shows `enhancedTitle`; `title` is only the short name it files the record under. */

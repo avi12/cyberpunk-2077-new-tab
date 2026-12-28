@@ -12,7 +12,6 @@
 
   const background = $derived(settings.background.current);
   const brightnessFilter = $derived(`brightness(${settings.backgroundBrightness.current / PERCENT})`);
-  const version = $derived(settings.backgroundMediaVersion.current);
   const isCached = $derived(background.startsWith(CACHED_MEDIA_PREFIX));
   const isVideo = $derived(
     background.startsWith(`${CACHED_MEDIA_PREFIX}${BackgroundMediaType.VIDEO}`) ||
@@ -21,23 +20,15 @@
   const isColor = $derived(isHexColor(background));
   const isBundled = $derived(background.startsWith(BUNDLED_BACKGROUND_PREFIX));
   const imageUrl = $derived.by(() => {
-    if (isVideo) {
-      return null;
-    }
-
     if (isCached) {
       return objectUrl;
     }
 
-    if (isColor || !background) {
-      return null;
-    }
-
-    return background;
+    return isColor ? null : background;
   });
 
   $effect(() => {
-    void version;
+    void settings.backgroundMediaVersion.current;
 
     if (!isCached) {
       return;

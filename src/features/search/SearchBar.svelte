@@ -183,7 +183,6 @@
 
 <style>
   .search {
-    display: block;
     width: 100%;
     max-width: 42rem;
     margin: 0 auto;
@@ -355,7 +354,6 @@
   /* Always rendered: a live region that arrives with its text already in it is never announced. */
   .search__notice {
     display: block;
-    margin: 0;
     margin-top: 0.5rem;
     color: var(--cp-accent);
     font-family: var(--cp-mono);

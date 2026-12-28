@@ -34,16 +34,16 @@ function centerOf(box: DOMRect) {
 }
 
 function adjacentRow({ links, origin, isDown }: { links: HTMLElement[]; origin: DOMRect; isDown: boolean }) {
-  const beyond = links.filter(link => {
-    const box = link.getBoundingClientRect();
-
-    return isDown ? box.top > origin.bottom - ROW_TOLERANCE_PX : box.bottom < origin.top + ROW_TOLERANCE_PX;
-  });
-  const edges = beyond.map(link => {
+  function facingEdge(link: HTMLElement) {
     const box = link.getBoundingClientRect();
 
     return isDown ? box.top : box.bottom;
-  });
+  }
+
+  const beyond = links.filter(link =>
+    isDown ? facingEdge(link) > origin.bottom - ROW_TOLERANCE_PX : facingEdge(link) < origin.top + ROW_TOLERANCE_PX
+  );
+  const edges = beyond.map(facingEdge);
   const nearestEdge = isDown ? Math.min(...edges) : Math.max(...edges);
 
   return beyond.filter((link, index) => Math.abs((edges[index] ?? 0) - nearestEdge) < ROW_TOLERANCE_PX);

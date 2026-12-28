@@ -4,14 +4,14 @@
 
   let { draft = $bindable(), error, isDimmed, isEnabled }: {
     draft: ReturnType<typeof emptyDraft>;
-    error: string;
+    error: string | undefined;
     isDimmed: boolean;
     isEnabled: boolean;
   } = $props();
 </script>
 
 <fieldset class="location__fields" class:is-dimmed={isDimmed}>
-  <legend class="location__or">Or type it</legend>
+  <legend class="location__label">Or type it</legend>
 
   <p class="location__field">
     <label class="location__label" for="location-name">Name</label>
@@ -53,15 +53,6 @@
 </fieldset>
 
 <style>
-  .location__or {
-    padding: 0;
-    color: var(--cp-text-dimmer);
-    font-family: var(--cp-mono);
-    font-size: 0.75rem;
-    line-height: 1rem;
-    text-transform: uppercase;
-  }
-
   .is-dimmed {
     opacity: 0.55;
     transition: opacity 200ms;
@@ -95,6 +86,7 @@
   }
 
   .location__label {
+    padding: 0;
     color: var(--cp-text-dimmer);
     font-family: var(--cp-mono);
     font-size: 0.75rem;

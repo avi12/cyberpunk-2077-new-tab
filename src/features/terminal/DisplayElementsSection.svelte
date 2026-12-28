@@ -54,7 +54,7 @@
   ];
 
   /** Still listed elsewhere, since a missing switch reads as a broken build; pressing it explains why. */
-  const EDGE_ONLY_KEYS: (keyof DisplayPreferences)[] = ["showCopilot"];
+  const EDGE_ONLY_KEY: keyof DisplayPreferences = "showCopilot";
 
   let isEdgeOnlyOpen = $state(false);
 
@@ -97,7 +97,7 @@
    */
   function isShowing(key: keyof DisplayPreferences) {
     const preferences = settings.displayPreferences.current;
-    if (EDGE_ONLY_KEYS.includes(key)) {
+    if (key === EDGE_ONLY_KEY) {
       return isCopilotShowing(preferences);
     }
 
@@ -105,7 +105,7 @@
   }
 
   async function toggle(key: keyof DisplayPreferences) {
-    const isUnreachableHere = !IS_EDGE && EDGE_ONLY_KEYS.includes(key);
+    const isUnreachableHere = !IS_EDGE && key === EDGE_ONLY_KEY;
     if (isUnreachableHere) {
       isEdgeOnlyOpen = true;
 

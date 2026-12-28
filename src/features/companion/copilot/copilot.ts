@@ -37,35 +37,6 @@ export const COPILOT_KINDS = {
   }
 } as const;
 
-export type CopilotCard =
-  | {
-      id: string;
-      kind: CopilotKind.JOURNEY;
-      journey: Journey;
-    }
-  | {
-      id: string;
-      kind: CopilotKind.TIP;
-      tip: Tip;
-    };
-
-/** The ids come from two different Microsoft catalogues, so the kind keeps them apart. */
-function journeyCard(journey: Journey) {
-  return {
-    id: `${CopilotKind.JOURNEY}:${journey.id}`,
-    kind: CopilotKind.JOURNEY as const,
-    journey
-  };
-}
-
-function tipCard(tip: Tip) {
-  return {
-    id: `${CopilotKind.TIP}:${tip.id}`,
-    kind: CopilotKind.TIP as const,
-    tip
-  };
-}
-
 function cardsOf<TItem>(read: PromiseSettledResult<CompanionRead<TItem>>) {
   return read.status === "fulfilled" ? read.value.cards : [];
 }
@@ -84,10 +55,26 @@ function stateOf(read: PromiseSettledResult<CompanionRead<unknown>>) {
   return CompanionState.COMPANION_OFFLINE;
 }
 
-/** Journeys first and tips in the seats they leave, as Edge's own row does. */
+/**
+ * Journeys first and tips in the seats they leave, as Edge's own row does. The ids come from two
+ * different Microsoft catalogues, so the kind keeps them apart.
+ */
 function dealRow({ journeys, tips }: { journeys: Journey[]; tips: Tip[] }) {
-  return [...journeys.map(journeyCard), ...tips.map(tipCard)].slice(0, MAX_CARDS);
+  return [
+    ...journeys.map(journey => ({
+      id: `${CopilotKind.JOURNEY}:${journey.id}`,
+      kind: CopilotKind.JOURNEY as const,
+      journey
+    })),
+    ...tips.map(tip => ({
+      id: `${CopilotKind.TIP}:${tip.id}`,
+      kind: CopilotKind.TIP as const,
+      tip
+    }))
+  ].slice(0, MAX_CARDS);
 }
+
+export type CopilotCard = ReturnType<typeof dealRow>[number];
 
 /** Least to most worth saying, for when the two reads disagree. */
 const STATE_ORDER = [

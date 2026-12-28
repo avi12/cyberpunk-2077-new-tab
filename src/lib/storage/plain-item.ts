@@ -8,8 +8,6 @@ import { plainCopy } from "@/lib/plain";
  * straight back threw silently (see `plainCopy`). Every item is defined through here, so no call site
  * has to remember the copy.
  *
- * `setMeta` is guarded as well as `setValue`: it writes a second key from whatever object it is handed.
- *
  * The one exception is `sliced-backup.ts`, which writes its slices through `storage.setItems` - but
  * those are always strings, so there is no proxy to strip.
  */
@@ -18,7 +16,6 @@ export function definePlainItem<TValue>({ key, fallback }: { key: StorageItemKey
 
   return {
     ...item,
-    setValue: (value: TValue) => item.setValue(plainCopy(value)),
-    setMeta: (properties: Parameters<typeof item.setMeta>[0]) => item.setMeta(plainCopy(properties))
+    setValue: (value: TValue) => item.setValue(plainCopy(value))
   };
 }

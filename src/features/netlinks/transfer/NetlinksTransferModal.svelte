@@ -84,8 +84,8 @@
 {/snippet}
 
 <Modal {isOpen} {onClose} title="Netlinks">
-  {#if pendingImportFile}
-    <div class="stack">
+  <div class="stack">
+    {#if pendingImportFile}
       <p class="cyber-note transfer__centred">
         {pendingImportFile.name} - {arrivingNetlinkCount} netlink{#if arrivingNetlinkCount !== 1}
           s
@@ -110,9 +110,7 @@
         Replace mine entirely
       </button>
       {@render cancel(() => (pendingImportFile = null))}
-    </div>
-  {:else if transfer.isConfirmingRestore}
-    <div class="stack">
+    {:else if transfer.isConfirmingRestore}
       <p class="transfer__warning">
         {@html iconTriangleAlert}
         This replaces the netlinks you have now
@@ -128,9 +126,7 @@
         Restore them
       </button>
       {@render cancel(() => (transfer.isConfirmingRestore = false))}
-    </div>
-  {:else}
-    <div class="stack">
+    {:else}
       <p class="cyber-note transfer__centred">Your netlinks alone - not your name, your wallpaper or anything else</p>
       <button class="cyber-button cyber-button--cyan cyber-button--action" data-analytics={AnalyticsAction.NETLINKS_EXPORTED} onclick={() => transfer.saveToFile()} type="button">
         {@html iconDownload}
@@ -161,8 +157,8 @@
       </label>
 
       <TransferBackup {transfer} />
-    </div>
-  {/if}
+    {/if}
+  </div>
 
   {#if transfer.error}
     <p class="cyber-error" role="alert">{transfer.error}</p>
@@ -171,7 +167,6 @@
 
 <style>
   .transfer__centred {
-    margin: 0;
     text-align: center;
   }
 
@@ -180,15 +175,14 @@
     gap: 0.5rem;
     justify-content: center;
     align-items: center;
-    margin: 0;
     color: var(--cp-accent);
     font-family: var(--cp-mono);
     font-size: 0.8125rem;
     line-height: 1.125rem;
-  }
 
-  .transfer__warning :global(svg) {
-    width: 20px;
-    height: 20px;
+    :global(svg) {
+      width: 20px;
+      height: 20px;
+    }
   }
 </style>

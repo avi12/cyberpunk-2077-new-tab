@@ -62,15 +62,14 @@ export async function rankedPages({ context, keywords }: { context: TipContext; 
           .sort((first, second) => second.visits - first.visits)
       : found;
 
+  function relevance(page: (typeof ordered)[number]) {
+    return relevanceOf({
+      text: `${page.title} ${page.url}`,
+      keywords
+    });
+  }
+
   return ordered
     .filter((page, i) => i === ordered.findIndex(other => other.url === page.url))
-    .map(entry => ({
-      entry,
-      relevance: relevanceOf({
-        text: `${entry.title} ${entry.url}`,
-        keywords
-      })
-    }))
-    .sort((first, second) => second.relevance - first.relevance)
-    .map(ranked => ranked.entry);
+    .sort((first, second) => relevance(second) - relevance(first));
 }

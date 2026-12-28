@@ -6,6 +6,7 @@ export interface WidgetProps {
 }
 
 const DEFAULT_SAVE_DEBOUNCE_MS = 500;
+const MANUAL_SAVE_FLASH_MS = 500;
 
 /**
  * `save` wraps the `onConfigChange` prop rather than being it: a prop read at setup time is the
@@ -13,12 +14,10 @@ const DEFAULT_SAVE_DEBOUNCE_MS = 500;
  */
 export function configSaver({
   save,
-  delayMs = DEFAULT_SAVE_DEBOUNCE_MS,
-  flashMs = delayMs
+  delayMs = DEFAULT_SAVE_DEBOUNCE_MS
 }: {
   save: (patch: WidgetConfig) => void;
   delayMs?: number;
-  flashMs?: number;
 }) {
   let isSaving = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,7 +40,7 @@ export function configSaver({
       clearTimeout(timer);
       isSaving = true;
       save(patch);
-      timer = setTimeout(() => (isSaving = false), flashMs);
+      timer = setTimeout(() => (isSaving = false), MANUAL_SAVE_FLASH_MS);
     }
   };
 }

@@ -8,19 +8,7 @@ export enum TipContext {
 
 /** Edge ships no field for this. Order matters: a tip naming several gets the narrowest one. */
 const CONTEXT_PHRASES: [TipContext, string[]][] = [
-  [
-    TipContext.OPEN_TABS,
-    [
-      "my tab",
-      "open tab",
-      "another tab",
-      "in my tabs",
-      "across my tabs",
-      "from my tabs",
-      "i have opened",
-      "i've opened"
-    ]
-  ],
+  [TipContext.OPEN_TABS, ["my tab", "open tab", "another tab", "i have opened", "i've opened"]],
   [
     TipContext.FOLLOWED_TOPICS,
     ["topics i", "ideas i", "i follow", "i have been exploring", "i have explored", "sites i"]
@@ -76,11 +64,7 @@ const DEFAULT_CONTEXT = TipContext.OPEN_TABS;
  */
 export function contextFor({ title, prompt }: { title: string; prompt: string }) {
   const wording = `${title} ${prompt}`.toLowerCase();
-  for (const [context, phrases] of CONTEXT_PHRASES) {
-    if (phrases.some(phrase => wording.includes(phrase))) {
-      return context;
-    }
-  }
+  const named = CONTEXT_PHRASES.find(([, phrases]) => phrases.some(phrase => wording.includes(phrase)));
 
-  return DEFAULT_CONTEXT;
+  return named?.[0] ?? DEFAULT_CONTEXT;
 }

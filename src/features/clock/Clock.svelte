@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { currentDate, currentDateIso, currentTime, currentTimeIso, localeHourCycle } from "./time";
+  import { formatDate, formatTime, localeHourCycle } from "./time";
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import { Glitch, GLITCH_LONG_MS } from "@/lib/effects/glitch.svelte";
   import { HourCycle } from "@/lib/storage/schema";
@@ -22,51 +22,39 @@
   const glitch = new Glitch();
 
   const hourCycle = $derived(settings.hourCycle.current ?? localeHourCycle());
+  const isTwelveHour = $derived(hourCycle === HourCycle.HOUR12);
 
-  let date = $state(currentDate());
-  let dateIso = $state(currentDateIso());
-  let timeIso = $state(currentTimeIso());
-  let time = $state(currentTime(localeHourCycle()));
+  let now = $state.raw(Temporal.Now.plainDateTimeISO());
+  const time = $derived(
+    formatTime({
+      dateTime: now,
+      hourCycle
+    })
+  );
+  const date = $derived(formatDate(now));
   const isGlitching = $derived(glitch.isActive || glitchingTime);
 
   /**
    * The glitch fires from the tick that changes the reading: a separate timer would land mid-minute
-   * and read as the clock running late. Reading the cycle here makes a press reformat immediately.
+   * and read as the clock running late.
    */
   $effect(() => {
-    const cycle = hourCycle;
-    time = currentTime(cycle);
-
     const tick = setInterval(() => {
-      const reading = currentTime(cycle);
-      const isReadingChanged = reading !== time;
+      const previousTime = time;
+      now = Temporal.Now.plainDateTimeISO();
 
-      time = reading;
-      timeIso = currentTimeIso();
-      date = currentDate();
-      dateIso = currentDateIso();
-
-      if (isReadingChanged) {
+      if (time !== previousTime) {
         glitch.fire({ durationMs: GLITCH_LONG_MS });
       }
     }, TICK_MS);
 
-    return () => clearInterval(tick);
-  });
-
-  /** Unmount only - the tick's teardown re-runs on a press and would cancel the glitch it just fired. */
-  $effect(() => () => glitch.stop());
-
-  const hourCycleHint = $derived.by(() => {
-    if (hourCycle === HourCycle.HOUR12) {
-      return "Switch to 24-hour";
-    }
-
-    return "Switch to 12-hour";
+    return () => {
+      clearInterval(tick);
+      glitch.stop();
+    };
   });
 
   function flipHourCycle() {
-    const isTwelveHour = hourCycle === HourCycle.HOUR12;
     glitch.fire({ durationMs: GLITCH_LONG_MS });
     settings.hourCycle.current = isTwelveHour ? HourCycle.HOUR24 : HourCycle.HOUR12;
   }
@@ -74,6 +62,7 @@
 
 <div class="clock">
   {#if showTime}
+    {@const hourCycleHint = isTwelveHour ? "Switch to 24-hour" : "Switch to 12-hour"}
     <p class="clock__time">
       <button
         class="clock__toggle"
@@ -83,7 +72,8 @@
         onclick={flipHourCycle}
         type="button">
         <span class="clock__reading hover-glitch" class:glitch={isGlitching} data-text={time}>
-          <time datetime={timeIso}>{time}</time>
+          <!-- A machine format, so it stays 24-hour whatever the locale reads like -->
+          <time datetime={now.toPlainTime().toString({ smallestUnit: "minute" })}>{time}</time>
           {#if isGlitching}
             <span class="clock__ghost clock__ghost--a glitch-1" aria-hidden="true">{time}</span>
             <span class="clock__ghost clock__ghost--b glitch-2" aria-hidden="true">{time}</span>
@@ -94,7 +84,7 @@
   {/if}
   {#if showDate}
     <p class="clock__date hover-glitch" class:glitch={glitchingDate} data-text={date}>
-      <time datetime={dateIso}>{date}</time>
+      <time datetime={now.toPlainDate().toString()}>{date}</time>
     </p>
   {/if}
 </div>
@@ -124,7 +114,6 @@
 
     @media (width >= 768px) {
       font-size: 6rem;
-      line-height: 1;
     }
   }
 
@@ -167,7 +156,6 @@
 
     @media (width >= 768px) {
       font-size: 1.25rem;
-      line-height: 1.75rem;
     }
   }
 </style>

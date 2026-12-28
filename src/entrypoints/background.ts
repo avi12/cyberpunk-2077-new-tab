@@ -33,13 +33,9 @@ export default defineBackground(() => {
   function injectWhenReady({ tabId, siteId }: { tabId: number; siteId: ComposeSiteId }) {
     const attempt = Promise.withResolvers<ComposeOutcome>();
 
-    function stopWaiting() {
+    async function inject() {
       browser.tabs.onUpdated.removeListener(onUpdated);
       clearTimeout(timeout);
-    }
-
-    async function inject() {
-      stopWaiting();
       try {
         await browser.scripting.executeScript({
           target: {
@@ -91,14 +87,7 @@ export default defineBackground(() => {
     return attempt.promise;
   }
 
-  onMessage(MessageType.GET_TOP_SITES, async () => {
-    const sites = await browser.topSites.get();
-
-    return sites.map(site => ({
-      title: site.title,
-      url: site.url
-    }));
-  });
+  onMessage(MessageType.GET_TOP_SITES, () => browser.topSites.get());
 
   // Inline flags so they are literals and the whole block folds out of the Firefox worker
   if (import.meta.env.CHROME || import.meta.env.EDGE) {

@@ -1,4 +1,3 @@
-import { coordinatesSchema } from "@/features/weather/location/geolocation";
 import { conditionFor, weatherReadingSchema, WeatherRefusal } from "@/features/weather/model";
 import { fetchJson } from "@/lib/fetch";
 import { originAccess } from "@/lib/permissions";
@@ -55,7 +54,7 @@ const overviewSchema = z.looseObject({
   )
 });
 
-function overviewUrl({ latitude, longitude }: z.infer<typeof coordinatesSchema>) {
+function overviewUrl({ latitude, longitude }: GeoLocation) {
   return `${OVERVIEW_URL}?${new URLSearchParams({
     apiKey: PUBLIC_API_KEY,
     lat: String(latitude),
@@ -73,13 +72,8 @@ export async function readBingWeather(location: GeoLocation) {
     return WeatherRefusal.NO_ACCESS;
   }
 
-  const parsedPlace = coordinatesSchema.safeParse(location);
-  if (!parsedPlace.success) {
-    return WeatherRefusal.NO_PLACE;
-  }
-
   const overview = await fetchJson({
-    url: overviewUrl(parsedPlace.data),
+    url: overviewUrl(location),
     schema: overviewSchema
   });
   if (!overview) {

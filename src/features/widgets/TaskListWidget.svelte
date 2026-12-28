@@ -1,8 +1,6 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Task } from "@/lib/storage/schema";
-  import { taskSchema } from "@/lib/storage/schema";
-  import { validRecords } from "@/features/companion/model";
   import iconClipboardList from "@/assets/icons/widgets/clipboard-list.svg?raw";
   import { GLITCH_LONG_MS } from "@/lib/effects/glitch.svelte";
   import iconPlus from "@/assets/icons/edit/plus.svg?raw";
@@ -18,13 +16,7 @@
   const COUNTER_DIGITS = 3;
   const COUNTER_FORMAT = counterFormat(COUNTER_DIGITS);
 
-  // A stored list may come from another build, so a task that no longer validates is dropped.
-  let tasks = $state<Task[]>(
-    untrack(() => validRecords({
-      raw: config.tasks,
-      schema: taskSchema
-    }))
-  );
+  let tasks = $state<Task[]>(untrack(() => config.tasks ?? []));
   let completingTaskId = $state<string | null>(null);
   let focusedTaskId = $state<string | null>(null);
   let removalTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,8 +85,7 @@
         <li
           class="tasks__item"
           class:is-focused={focusedTaskId === task.id}
-          class:task-glitch={isTicking}
-          class:task-pulse={focusedTaskId === task.id}>
+          class:task-glitch={isTicking}>
           <button
             class="tasks__check"
             aria-label="Complete gig"
@@ -170,14 +161,14 @@
     &.is-focused {
       border-color: var(--cp-primary);
     }
+
+    &.is-focused {
+      animation: 2000ms infinite task-pulse;
+    }
   }
 
   .task-glitch {
     animation: 200ms infinite task-glitch;
-  }
-
-  .task-pulse {
-    animation: 2000ms infinite task-pulse;
   }
 
   .tasks__check {

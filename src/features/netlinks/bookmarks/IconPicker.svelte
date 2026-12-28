@@ -47,7 +47,7 @@
             popovertarget={panelId}
             popovertargetaction="hide"
             type="button">
-            <span class="picker__icon">{@html svg}</span>
+            {@html svg}
           </button>
         </li>
       {/each}
@@ -57,8 +57,6 @@
 
 <style>
   .picker {
-    position: relative;
-
     :global(svg) {
       width: 20px;
       height: 20px;
@@ -104,11 +102,11 @@
 
   .picker__option {
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    justify-content: center;
     width: 100%;
     padding: 0.5rem;
     border: 1px solid transparent;
+    color: var(--cp-primary);
 
     &:hover {
       background: var(--cp-surface-2);
@@ -118,9 +116,5 @@
       border-color: var(--cp-primary);
       background: var(--cp-surface-2);
     }
-  }
-
-  .picker__icon {
-    color: var(--cp-primary);
   }
 </style>

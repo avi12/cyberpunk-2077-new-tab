@@ -1,5 +1,3 @@
-import { isHtmlElement } from "@/lib/validation/dom-guards";
-
 /**
  * The page re-rendered as a PNG through an SVG `foreignObject`, the way `html-to-image` does it.
  *
@@ -52,11 +50,8 @@ export async function capturePage() {
   const { scrollX, scrollY, devicePixelRatio } = window;
   /* `clientWidth` rather than `innerWidth`, which counts the scrollbar the page cannot draw in. */
   const { clientWidth: width, clientHeight: height } = document.documentElement;
-  const clone = document.body.cloneNode(true);
-  if (!isHtmlElement(clone)) {
-    throw new Error("the page has no body to copy");
-  }
-
+  /* `importNode` rather than `cloneNode`, which is typed as a bare `Node`. */
+  const clone = document.importNode(document.body, true);
   const pseudoRules: string[] = [];
 
   const originals = [document.body, ...document.body.querySelectorAll<HTMLElement>("*")];
@@ -286,8 +281,6 @@ function buildSvg({
   svg.style.cssText = backgroundDeclarations;
 
   const frame = document.createElementNS(SVG_NAMESPACE, "foreignObject");
-  frame.setAttribute("x", "0");
-  frame.setAttribute("y", "0");
   frame.setAttribute("width", String(width));
   frame.setAttribute("height", String(height));
 

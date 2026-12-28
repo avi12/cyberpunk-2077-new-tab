@@ -95,16 +95,10 @@ export async function loadMedia(slot: MediaSlot) {
     return null;
   }
 
-  const record = parsed.data;
   // An older record can carry a typeless blob; the type it was saved under is the one to hand back.
-  if (!record.blob.type && record.type) {
-    return {
-      ...record,
-      blob: new Blob([record.blob], { type: record.type })
-    };
-  }
+  const { blob, type } = parsed.data;
 
-  return record;
+  return { blob: !blob.type && type ? new Blob([blob], { type }) : blob };
 }
 
 export async function clearMedia(slot: MediaSlot) {

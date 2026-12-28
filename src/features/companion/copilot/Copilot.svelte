@@ -148,7 +148,7 @@
 {/snippet}
 
 {#if isVisible}
-  <section style:view-transition-name="copilot" class="page-section section" class:glitch={isGlitching}>
+  <section style:view-transition-name="copilot" class="page-section" class:glitch={isGlitching}>
     <div class="section__head">
       <h2 class="cyber-section-title section__title">
         {@html iconBot}
@@ -203,11 +203,6 @@
 {/if}
 
 <style>
-  .section {
-    /* Three lines at the summary's leading, shared by the card and its placeholder. */
-    --cp-card-summary-height: 3.9375rem;
-  }
-
   .section__head {
     display: flex;
     justify-content: space-between;
@@ -254,7 +249,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: var(--cp-card-summary-height);
+    height: 3.9375rem;
   }
 
   .section__bar {

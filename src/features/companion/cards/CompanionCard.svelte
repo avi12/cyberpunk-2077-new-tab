@@ -36,14 +36,6 @@
 
   const siteId = $derived(composeSiteFor(targetId));
 
-  /** Shared with the hand-off, so a middle-click lands where a click would, minus the reader's context. */
-  const destinationUrl = $derived(
-    promptUrl({
-      targetId,
-      prompt
-    })
-  );
-
   /** A refused site permission only costs the auto-send: the prompt still goes by clipboard. */
   async function handOff(site: ComposeSiteId | null) {
     notice = "";
@@ -113,10 +105,11 @@
     {@render meta?.()}
   </ul>
 
-  <!-- `preventDefault` must run before any `await`, or the link opens a tab and the hand-off a second one -->
+  <!-- Built as the hand-off builds it, so a middle-click lands where a click would, minus the reader's context.
+    `preventDefault` must run before any `await`, or the link opens a tab and the hand-off a second one -->
   <a
     class="card__action"
-    href={destinationUrl}
+    href={promptUrl({ targetId, prompt })}
     onclick={e => {
       e.preventDefault();
       void handOff(siteId);

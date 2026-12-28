@@ -5,19 +5,10 @@ import { withViewTransition } from "@/lib/effects/view-transition";
 import type { Bookmark } from "@/lib/storage/schema";
 import { settings } from "@/lib/storage/settings.svelte";
 
-const byCategory = $derived.by(() => {
-  const groups: Record<string, Bookmark[]> = {};
-  for (const bookmark of settings.bookmarks.current) {
-    const key = categoryOf(bookmark);
-    groups[key] ??= [];
-    groups[key].push(bookmark);
-  }
-
-  return groups;
-});
+const byCategory = $derived(Map.groupBy(settings.bookmarks.current, categoryOf));
 
 export function bookmarksIn(category: string) {
-  return byCategory[category] ?? [];
+  return byCategory.get(category) ?? [];
 }
 
 function betterFittingCategory(bookmark: Bookmark) {

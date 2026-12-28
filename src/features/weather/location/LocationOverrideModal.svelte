@@ -29,8 +29,6 @@
     isNightCity: boolean;
   } = $props();
 
-  const COORDINATES_ERROR = "Enter valid coordinates";
-
   const REFUSAL_MESSAGES: Record<LocationRefusal, string> = {
     [LocationRefusal.BLOCKED]: "This page is blocked from reading your location - allow it in your browser's site settings",
     [LocationRefusal.UNAVAILABLE]: "Nothing here could work out where you are - type your coordinates below instead",
@@ -39,21 +37,13 @@
 
   const DEVICE_CAPTION = "Read from this device on every load, and never stored";
 
-  const FOLLOW_LABEL = "Follow my location";
-
-  const NIGHT_CITY_LABEL = "Stay in Night City";
-
-  const NIGHT_CITY_CAPTION = "Stay dark - nothing scanned, traced or sent anywhere";
-
-  const LOCATING_LABEL = "Locating...";
-
   /** Measured on Firefox: a press can finish in 21ms, which reads as a flicker rather than feedback. */
   const LOCATING_FLOOR_MS = 400;
 
   const CONNECTION_CAPTION = "This device wouldn't say, so this is where your connection puts you - type coordinates if it is off";
 
   let draft = $state(emptyDraft());
-  let error = $state("");
+  let error = $state<string>();
   let isEditing = $state(false);
   let deviceAccess = $state<PermissionState | undefined>();
   let isLocating = $state(false);
@@ -110,7 +100,7 @@
     }
 
     draft = emptyDraft();
-    error = "";
+    error = undefined;
     asked = null;
     isLocating = false;
     isEditing = false;
@@ -149,12 +139,12 @@
 
     const parsed = typedCoordinatesSchema.safeParse(draft);
     if (!parsed.success) {
-      error = parsed.error.issues[0]?.message ?? COORDINATES_ERROR;
+      error = parsed.error.issues[0]?.message;
 
       return;
     }
 
-    error = "";
+    error = undefined;
     onSave(
       placeNamed({
         ...parsed.data,
@@ -166,13 +156,11 @@
 </script>
 
 <Modal {isOpen} {onClose}>
-  <header class="location__heading">
-    <h2 class="cyber-dialog__title location__title">Weather location</h2>
-  </header>
+  <h2 class="cyber-dialog__title location__title">Weather location</h2>
 
   <form class="stack" onfocusin={() => (isEditing = true)} onsubmit={confirm}>
     <fieldset class="location__group">
-      <legend class="location__legend">On the grid</legend>
+      <legend class="cyber-row-label location__legend">On the grid</legend>
 
       <LocationModeButton
         analytics={AnalyticsAction.WEATHER_FOLLOW_DEVICE}
@@ -180,7 +168,7 @@
         isActive={isDeviceLit}
         isEnabled={!isLocating}
         isPulsing={isLocating}
-        label={isLocating ? LOCATING_LABEL : FOLLOW_LABEL}
+        label={isLocating ? "Locating..." : "Follow my location"}
         onclick={() => void followDevice()} />
       {#if deviceError}
         <p class="cyber-error" role="alert">{deviceError}</p>
@@ -196,16 +184,16 @@
     </fieldset>
 
     <fieldset class="location__group">
-      <legend class="location__legend">Off the grid</legend>
+      <legend class="cyber-row-label location__legend">Off the grid</legend>
 
       <LocationModeButton
         analytics={AnalyticsAction.WEATHER_NIGHT_CITY_USED}
         icon={iconSparkles}
         isActive={isNightCity}
         isEnabled={!isLocating}
-        label={NIGHT_CITY_LABEL}
+        label="Stay in Night City"
         onclick={onStayDark} />
-      <p class="location__caption">{NIGHT_CITY_CAPTION}</p>
+      <p class="location__caption">Stay dark - nothing scanned, traced or sent anywhere</p>
     </fieldset>
   </form>
 
@@ -215,15 +203,7 @@
 </Modal>
 
 <style>
-  .location__heading {
-    display: flex;
-    gap: 1rem;
-    justify-content: space-between;
-    align-items: center;
-  }
-
   .location__title {
-    margin-bottom: 1rem;
     text-align: left;
   }
 
@@ -239,7 +219,6 @@
   }
 
   .location__caption {
-    display: block;
     color: var(--cp-text-dimmer);
     font-family: var(--cp-mono);
     font-size: 0.75rem;
@@ -248,11 +227,6 @@
 
   .location__legend {
     padding: 0;
-    color: var(--cp-primary);
-    font-family: var(--cp-mono);
-    font-size: 0.75rem;
-    line-height: 1rem;
-    text-transform: uppercase;
   }
 
   .location__actions {

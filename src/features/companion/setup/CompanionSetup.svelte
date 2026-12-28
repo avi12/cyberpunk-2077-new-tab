@@ -15,8 +15,7 @@
     COPILOT_MODE_SETTING,
     COPILOT_SETTINGS_SECTION,
     COPILOT_SETTINGS_URL,
-    JOURNEYS_SETTING,
-    openCopilotSettings
+    JOURNEYS_SETTING
   } from "@/features/companion/copilot/edge-copilot";
   import { IS_COMPANION_REACHABLE } from "./platform";
   import { slide } from "svelte/transition";
@@ -190,7 +189,7 @@
     href={COPILOT_SETTINGS_URL}
     onclick={e => {
       e.preventDefault();
-      void openCopilotSettings();
+      void browser.tabs.create({ url: COPILOT_SETTINGS_URL });
     }}>
     Open Copilot settings
   </a>
@@ -198,7 +197,7 @@
 
 {#if isVisible}
   <!-- An outro rather than the page's view transition, which a permission prompt can skip -->
-  <div class="page-section setup" transition:slide={{ duration: motionDuration(COLLAPSE_MS), easing: cubicOut }}>
+  <div style:view-transition-name="companion" class="page-section" transition:slide={{ duration: motionDuration(COLLAPSE_MS), easing: cubicOut }}>
     {#if companion.state === CompanionState.SETUP_NEEDED}
       <CompanionNotice isTearing={glitch.isActive}>
         Microsoft Edge maps where your browsing is heading once {COPILOT_MODE_SETTING} and {JOURNEYS_SETTING}
@@ -246,31 +245,23 @@
           {@render settingsLink("primary")}
         {/snippet}
       </CompanionNotice>
-    {:else if companion.state === CompanionState.LINKING}
+    {:else}
       <CompanionNotice action={companion.isRowFilled ? undefined : storeLink} isTearing={glitch.isActive}>
         {#if isLinkStalled}
           <!-- The worker predates the permission, and only going idle or a restart replaces it -->
           Still linking the {COMPANION_NAME} - Microsoft Edge picks it up shortly on its own, or
           restart the browser to hurry it along
-        {:else if companion.isRowFilled}
+        {:else if companion.state === CompanionState.LINKING && companion.isRowFilled}
           Listening for the {COMPANION_NAME} - what is below it is the last read, not this one
-        {:else}
+        {:else if companion.state === CompanionState.LINKING}
           Listening for the {COMPANION_NAME} - this fills itself in the moment it answers
-        {/if}
-      </CompanionNotice>
-    {:else if isAppUnreachable}
-      <CompanionNotice action={companion.isRowFilled ? undefined : storeLink} isTearing={glitch.isActive}>
-        {#if hasCompanionAnswered}
+        {:else if isAppUnreachable && hasCompanionAnswered}
           <!-- Installed before, so an update most likely moved the executable Edge points at -->
           Couldn't reach the {COMPANION_NAME} - start it, then choose {RECONNECT_ITEM} in its tray menu
-        {:else}
+        {:else if isAppUnreachable}
           Couldn't reach the {COMPANION_NAME} - get it from the Microsoft Store, or start it if it is
           already installed
-        {/if}
-      </CompanionNotice>
-    {:else}
-      <CompanionNotice action={companion.isRowFilled ? undefined : storeLink} isTearing={glitch.isActive}>
-        {#if companion.isRowFilled}
+        {:else if companion.isRowFilled}
           Can't reach the {COMPANION_NAME} - what is below it is the last read
         {:else}
           {COMPANION_NAME} offline - install it and this fills itself in
@@ -279,9 +270,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  .setup {
-    view-transition-name: companion;
-  }
-</style>
