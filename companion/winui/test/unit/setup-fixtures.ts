@@ -1,8 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { PassThrough } from "node:stream";
 
 import type { IDENTITY } from "#src/core/identity.ts";
 import { VARIANT } from "#src/core/variants.ts";
+import type { HostCommand, HostProcess } from "#src/setup/registered-host.ts";
 import type { Registry } from "#src/setup/registry.ts";
 
 import { createTemporaryDirectory } from "./cleanup.ts";
@@ -61,6 +63,42 @@ export function createMemoryRegistry() {
     calls,
     defaults,
     values
+  };
+}
+
+/** A host that answers whatever it is sent with `answer`, or never */
+export function fakeHost(answer?: Buffer) {
+  const commands: HostCommand[] = [];
+  const written: Buffer[] = [];
+  const state = { isKilled: false };
+  function spawnHost(command: HostCommand) {
+    commands.push(command);
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    stdin.on("data", (chunk: Buffer) => {
+      written.push(chunk);
+
+      if (answer) {
+        stdout.write(answer);
+      }
+    });
+    const host: HostProcess = {
+      stdin,
+      stdout,
+      kill() {
+        state.isKilled = true;
+        stdout.end();
+        return true;
+      },
+      once: () => host
+    };
+    return host;
+  }
+  return {
+    spawnHost,
+    commands,
+    written,
+    state
   };
 }
 

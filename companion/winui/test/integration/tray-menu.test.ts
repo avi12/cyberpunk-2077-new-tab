@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { after, afterEach, describe, test } from "node:test";
+import { afterEach, describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { IDENTITY } from "#src/core/identity.ts";
@@ -20,14 +20,12 @@ const CHILD_SCRIPT = path.join(import.meta.dirname, "tray-child.ts");
 const WAIT_MILLISECONDS = 15_000;
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning"];
 const EXPLORER = "explorer.exe";
-const MANIFEST_NAME = `${IDENTITY.hostName}.json`;
 const MANIFEST_DESCRIPTION = "Reads Edge's local Copilot Journeys and tips for the Cyberpunk 2077 new tab";
 
 type Sandbox = ReturnType<typeof createSandbox>;
 
 const sandboxes: Sandbox[] = [];
 const stops: (() => void)[] = [];
-const keyPrefixes: string[] = [];
 
 function newSandbox(options: Parameters<typeof createSandbox>[0] = {}) {
   const sandbox = createSandbox(options);
@@ -36,10 +34,7 @@ function newSandbox(options: Parameters<typeof createSandbox>[0] = {}) {
 }
 
 function spawned(sandbox: Sandbox) {
-  return sandbox.spawns.map(({ file, args }) => ({
-    file,
-    args
-  }));
+  return sandbox.spawns.map(({ file, args }) => [file, ...args]);
 }
 
 function ignore() {}
@@ -59,7 +54,7 @@ async function runTrayIn({
   let click = ignore;
   const presence = createPresence({ pipeName: sandbox.pipeName });
   const tray = await startTray({
-    ...sandbox.trayOptions(picker ?? {}),
+    ...sandbox.trayOptions(picker),
     presence,
     quit: () => undefined,
     scheduler: {
@@ -118,13 +113,7 @@ afterEach(() => {
 
   for (const sandbox of sandboxes.splice(0)) {
     sandbox.cleanUp();
-    keyPrefixes.push(sandbox.keyPrefix);
-  }
-});
-
-after(() => {
-  for (const keyPrefix of keyPrefixes) {
-    assert.ok(isSandboxKeyGone(keyPrefix), `registry subtree left behind: ${keyPrefix}`);
+    assert.ok(isSandboxKeyGone(sandbox.keyPrefix), `registry subtree left behind: ${sandbox.keyPrefix}`);
   }
 });
 
@@ -143,7 +132,7 @@ function expectedManifest(sandbox: Sandbox) {
 }
 
 function manifestPathOf(sandbox: Sandbox) {
-  return path.join(sandbox.appData, IDENTITY.hostFolder, MANIFEST_NAME);
+  return path.join(sandbox.appData, IDENTITY.hostFolder, `${IDENTITY.hostName}.json`);
 }
 
 describe("Reconnect to Edge", () => {
@@ -273,22 +262,12 @@ describe("Open logs", () => {
     sandbox.spawns.length = 0;
 
     app.pick("logs");
-    assert.deepEqual(spawned(sandbox), [
-      {
-        file: EXPLORER,
-        args: [`/select,"${logPath}"`]
-      }
-    ]);
+    assert.deepEqual(spawned(sandbox), [[EXPLORER, `/select,"${logPath}"`]]);
 
     rmSync(logPath);
     sandbox.spawns.length = 0;
     app.pick("logs");
-    assert.deepEqual(spawned(sandbox), [
-      {
-        file: EXPLORER,
-        args: [sandbox.appData]
-      }
-    ]);
+    assert.deepEqual(spawned(sandbox), [[EXPLORER, sandbox.appData]]);
 
     rmSync(sandbox.appData, {
       recursive: true,
@@ -347,12 +326,7 @@ describe("Start with Windows", () => {
     assert.equal(app.labelOf("startup"), "Start with Windows…");
 
     app.pick("startup");
-    assert.deepEqual(spawned(sandbox), [
-      {
-        file: EXPLORER,
-        args: ["ms-settings:startupapps"]
-      }
-    ]);
+    assert.deepEqual(spawned(sandbox), [[EXPLORER, "ms-settings:startupapps"]]);
     assert.equal(runValue(sandbox), undefined);
   });
 });
@@ -363,12 +337,7 @@ describe("Author, Version and the status line", () => {
     const app = await runTrayIn({ sandbox });
     sandbox.spawns.length = 0;
     app.pick("author");
-    assert.deepEqual(spawned(sandbox), [
-      {
-        file: EXPLORER,
-        args: ["https://avi12.com"]
-      }
-    ]);
+    assert.deepEqual(spawned(sandbox), [[EXPLORER, "https://avi12.com"]]);
   });
 
   test("the status and Version lines are greyed and do nothing", async () => {

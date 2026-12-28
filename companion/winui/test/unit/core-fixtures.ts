@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { setTimeout as sleep } from "node:timers/promises";
 
 import { logFilePath } from "#src/core/log.ts";
 import { createPresence } from "#src/core/presence.ts";
+import { until } from "#test/until.ts";
 
 import { cleanUpLater, createTemporaryDirectory } from "./cleanup.ts";
 
@@ -13,8 +13,6 @@ const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
 const MICROSECONDS_PER_MILLISECOND = 1000n;
 
 const WAIT_MILLISECONDS = 5000;
-
-const POLL_MILLISECONDS = 20;
 
 /** A time_stamp for a Unix time in milliseconds; above 2^53 for any date this century */
 export function timeStampFor(unixMilliseconds: bigint) {
@@ -122,18 +120,12 @@ export function createSandbox() {
   };
 }
 
-/** Polls until `isDone` holds; false when it never did */
-export async function waitFor(isDone: () => boolean) {
-  const deadline = Date.now() + WAIT_MILLISECONDS;
-  while (Date.now() < deadline) {
-    if (isDone()) {
-      return true;
-    }
-
-    await sleep(POLL_MILLISECONDS);
-  }
-
-  return isDone();
+/** Polls until `isDone` holds, and fails the test when it never does */
+export function waitFor(isDone: () => boolean) {
+  return until({
+    probe: isDone,
+    timeoutMilliseconds: WAIT_MILLISECONDS
+  });
 }
 
 /** The framed messages in `bytes`, decoded; throws when the bytes are not exactly whole frames */

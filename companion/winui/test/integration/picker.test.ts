@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -10,6 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { PICKER_PIPE_NAME } from "#src/app/picker-guard.ts";
 import { IDENTITY } from "#src/core/identity.ts";
+import { createPresence } from "#src/core/presence.ts";
 import { PROFILE_CHOICE_FILE_NAME } from "#src/core/profile-choice.ts";
 import { STEP_MILLISECONDS, until } from "#test/until.ts";
 import { runWindowScript, uia } from "#test/windows/support/uia.ts";
@@ -21,29 +21,9 @@ const BUNDLE = path.join(PROJECT_ROOT, "dist-app", "main.js");
 const WINDOW_SCRIPT = path.join(import.meta.dirname, "window-state.ps1");
 const NODE_FLAGS = ["--disable-warning=ExperimentalWarning"];
 const WAIT_MILLISECONDS = 120_000;
-const PIPE_PROBE_MILLISECONDS = 1000;
 
 const sandboxes: string[] = [];
 const started: ReturnType<typeof spawn>[] = [];
-
-function isPipeHeld() {
-  return new Promise<boolean>(resolve => {
-    const socket = net.connect(PICKER_PIPE_NAME);
-    const timer = setTimeout(() => {
-      socket.destroy();
-      resolve(false);
-    }, PIPE_PROBE_MILLISECONDS);
-    socket.on("error", () => {
-      clearTimeout(timer);
-      resolve(false);
-    });
-    socket.on("connect", () => {
-      clearTimeout(timer);
-      socket.destroy();
-      resolve(true);
-    });
-  });
-}
 
 function sandboxWith(profiles: readonly string[]) {
   const root = mkdtempSync(path.join(tmpdir(), "cyber-picker-it-"));
@@ -81,25 +61,29 @@ function startPicker(localAppData: string) {
   const exited = new Promise<number | null>(resolve => child.once("exit", resolve));
   return {
     child,
-    exited
+    windowAction: (action: string) =>
+      runWindowScript({
+        script: WINDOW_SCRIPT,
+        pid: child.pid,
+        action
+      }),
+    uia: (action: Omit<Parameters<typeof uia>[0], "pid">) =>
+      uia({
+        ...action,
+        pid: child.pid
+      }),
+    endsWithin: (milliseconds: number) => Promise.race([exited, sleep(milliseconds, "still running")])
   };
-}
-
-function windowAction({ pid, action }: { pid: number | undefined; action: string }) {
-  return runWindowScript({
-    script: WINDOW_SCRIPT,
-    pid,
-    action
-  });
-}
-
-async function endsWithin({ exited, milliseconds }: { exited: Promise<number | null>; milliseconds: number }) {
-  return await Promise.race([exited, sleep(milliseconds, "still running")]);
 }
 
 describe("the picker as the built bundle", () => {
   before(async () => {
-    assert.equal(await isPipeHeld(), false, "a picker is already open on this machine; close it and run again");
+    const openPicker = createPresence({ pipeName: PICKER_PIPE_NAME });
+    assert.equal(
+      await openPicker.isRunning(),
+      false,
+      "a picker is already open on this machine; close it and run again"
+    );
     execFileSync("bun", ["run", "build"], {
       cwd: PROJECT_ROOT,
       stdio: "ignore"
@@ -122,20 +106,17 @@ describe("the picker as the built bundle", () => {
   test("choosing writes the profile file, the first row removes it, a second launch focuses the first", async () => {
     const { localAppData, choiceFile } = sandboxWith(["Default", "Profile 1"]);
     const first = startPicker(localAppData);
-    const pid = first.child.pid;
     await until({
       describe: "the list",
       probe: () =>
-        uia({
-          pid,
+        first.uia({
           action: "exists",
           id: "profile-automatic"
         }) === true,
       timeoutMilliseconds: WAIT_MILLISECONDS
     });
 
-    uia({
-      pid,
+    first.uia({
       action: "select",
       id: "profile-Profile 1"
     });
@@ -145,8 +126,7 @@ describe("the picker as the built bundle", () => {
     });
     assert.equal(readFileSync(choiceFile, "utf8").trim(), "Profile 1");
 
-    uia({
-      pid,
+    first.uia({
       action: "select",
       id: "profile-automatic"
     });
@@ -155,70 +135,24 @@ describe("the picker as the built bundle", () => {
       probe: () => !existsSync(choiceFile)
     });
 
-    windowAction({
-      pid,
-      action: "minimize"
-    });
-    assert.equal(
-      windowAction({
-        pid,
-        action: "read"
-      }),
-      "Minimized"
-    );
+    first.windowAction("minimize");
+    assert.equal(first.windowAction("read"), "Minimized");
     const second = startPicker(localAppData);
-    assert.equal(
-      await endsWithin({
-        exited: second.exited,
-        milliseconds: STEP_MILLISECONDS
-      }),
-      0
-    );
-    assert.equal(
-      windowAction({
-        pid: second.child.pid,
-        action: "count"
-      }),
-      "0"
-    );
+    assert.equal(await second.endsWithin(STEP_MILLISECONDS), 0);
+    assert.equal(second.windowAction("count"), "0");
     await until({
       describe: "the first window to come forward",
-      probe: () =>
-        windowAction({
-          pid,
-          action: "read"
-        }) !== "Minimized"
+      probe: () => first.windowAction("read") !== "Minimized"
     });
-    assert.equal(
-      windowAction({
-        pid,
-        action: "count"
-      }),
-      "1"
-    );
+    assert.equal(first.windowAction("count"), "1");
     assert.equal(first.child.exitCode, null);
 
-    windowAction({
-      pid,
-      action: "close"
-    });
-    assert.equal(
-      await endsWithin({
-        exited: first.exited,
-        milliseconds: STEP_MILLISECONDS
-      }),
-      0
-    );
+    first.windowAction("close");
+    assert.equal(await first.endsWithin(STEP_MILLISECONDS), 0);
   });
 
   test("with one profile the process exits without a window", async () => {
     const only = startPicker(sandboxWith(["Default"]).localAppData);
-    assert.equal(
-      await endsWithin({
-        exited: only.exited,
-        milliseconds: WAIT_MILLISECONDS
-      }),
-      0
-    );
+    assert.equal(await only.endsWithin(WAIT_MILLISECONDS), 0);
   });
 });

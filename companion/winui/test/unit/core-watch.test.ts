@@ -165,7 +165,7 @@ describe("the watch session", () => {
       seconds: 1_700_000_500
     });
 
-    assert.equal(await watch.hasMessages(1), true);
+    await watch.hasMessages(1);
     assert.deepEqual(watch.messages(), [CHANGED_TIPS]);
     assert.ok(watch.log.includes("watch: holding - journeys, tips"));
     assert.ok(watch.log.some(line => line.startsWith("watch: tips changed - ")));
@@ -175,7 +175,7 @@ describe("the watch session", () => {
     const watch = await start();
     watch.sandbox.writeJourneys({ rows: [[timeStampFor(1_700_000_900_000n), "{}"]] });
 
-    assert.equal(await watch.hasMessages(1), true);
+    await watch.hasMessages(1);
     assert.deepEqual(watch.messages(), [CHANGED_JOURNEYS]);
   });
 
@@ -208,7 +208,7 @@ describe("the watch session", () => {
       await sleep(10);
     }
 
-    assert.equal(await waitFor(() => watch.messages().length >= 1), true);
+    await waitFor(() => watch.messages().length >= 1);
     await sleep(400);
 
     assert.deepEqual(watch.messages(), [CHANGED_TIPS]);
@@ -242,7 +242,7 @@ describe("the watch session", () => {
     });
     writeFileSync(path.join(watch.sandbox.appData, "profile"), "Profile 1");
 
-    assert.equal(await waitFor(() => watch.messages().length > 0), true);
+    await waitFor(() => watch.messages().length > 0);
     assert.deepEqual(watch.messages(), [CHANGED_TIPS]);
     assert.ok(watch.log.some(line => line.startsWith("watch: following the profile")));
     rewriteTips({
@@ -251,14 +251,14 @@ describe("the watch session", () => {
       seconds: 1_700_003_900
     });
 
-    assert.equal(await watch.hasMessages(2), true);
+    await watch.hasMessages(2);
   });
 
   test("the app being quit ends the watch with the not-running answer and the process waits for the app", async () => {
     const watch = await start();
     watch.presence.release();
 
-    assert.equal(await watch.hasMessages(1), true);
+    await watch.hasMessages(1);
     assert.deepEqual(watch.messages(), [
       '{"version":"1","ok":false,"isRunning":false,"error":"the companion app is not running"}'
     ]);

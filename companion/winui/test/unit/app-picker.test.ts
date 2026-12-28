@@ -7,10 +7,10 @@ import { createPickerGuard, FOCUS_WORD, PICKER_PIPE_NAME } from "#src/app/picker
 import { isPickerOffered, runPicker } from "#src/app/picker-session.ts";
 import { createShell, entryArguments } from "#src/app/shell.ts";
 import type { SpawnProcess } from "#src/app/shell.ts";
-import type { ProfilesPort } from "#src/tray/ports.ts";
 
 import { cleanUpLater } from "./cleanup.ts";
 import { uniquePipeName, waitFor } from "./core-fixtures.ts";
+import { setUpTray } from "./tray-fixtures.ts";
 
 function doNothing() {}
 
@@ -20,20 +20,8 @@ function createGuard(pipeName: string) {
   return guard;
 }
 
-function profilesWith(count: number) {
-  const port: ProfilesPort = {
-    list: () =>
-      Array.from({ length: count }, (_, index) => ({
-        directory: `P${index}`,
-        name: `N${index}`
-      })),
-    isChoosable: list => list.length > 1,
-    settle: () => "",
-    write: () => undefined,
-    clear: () => undefined,
-    watch: () => undefined
-  };
-  return port;
+function profilesWith(profileCount: number) {
+  return setUpTray({ profileCount }).options.profiles;
 }
 
 describe("picker guard (EP-13, EP-14)", () => {
@@ -50,7 +38,7 @@ describe("picker guard (EP-13, EP-14)", () => {
     assert.equal(await first.claim(() => focusCount++), true);
     assert.equal(await second.claim(() => undefined), false);
     assert.equal(await second.askFocus(), true);
-    assert.equal(await waitFor(() => focusCount > 0), true);
+    await waitFor(() => focusCount > 0);
     assert.equal(focusCount, 1);
   });
 

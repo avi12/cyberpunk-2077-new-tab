@@ -1,12 +1,14 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { createShell } from "#src/app/shell.ts";
 import type { SpawnProcess } from "#src/app/shell.ts";
-import { isChoosable, profilesWithJourneys } from "#src/core/edge-profiles.ts";
+import { isDirectory, journeysDatabasePath, LOCAL_STATE_FILE_NAME } from "#src/core/edge-paths.ts";
+import { isChoosable } from "#src/core/edge-profile.ts";
+import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
 import { IDENTITY } from "#src/core/identity.ts";
 import { logFilePath, writeLog } from "#src/core/log.ts";
 import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
@@ -145,6 +147,10 @@ export function createSandbox({
   const executablePath = path.join(binDirectory, "cyber-journeys.exe");
   writeFileSync(executablePath, "");
   const pipeName = existing?.pipeName ?? `\\\\.\\pipe\\cyber-it-${randomBytes(RANDOM_BYTES).toString("hex")}`;
+  const location = {
+    userData,
+    appDataDirectory: appData
+  };
   const setupOptions = {
     env: {
       LOCALAPPDATA: localAppData
@@ -158,12 +164,14 @@ export function createSandbox({
   const profileNames: Record<string, { name: string }> = {};
 
   function addProfile({ directory, name }: { directory: string; name: string }) {
-    const database = path.join(userData, directory, "EdgeJourneys", "EdgeJourneys.db");
+    const database = journeysDatabasePath({
+      profile: directory,
+      userData
+    });
     mkdirSync(path.dirname(database), { recursive: true });
     writeFileSync(database, "");
-    const statePath = path.join(userData, "Local State");
     profileNames[directory] = { name };
-    writeFileSync(statePath, localState(profileNames));
+    writeFileSync(path.join(userData, LOCAL_STATE_FILE_NAME), localState(profileNames));
   }
 
   function spawnProcess({ file, args, spawnOptions }: Parameters<SpawnProcess>[0]) {
@@ -221,11 +229,7 @@ export function createSandbox({
   };
 
   const profilesPort: ProfilesPort = {
-    list: () =>
-      profilesWithJourneys({
-        userData,
-        appDataDirectory: appData
-      }),
+    list: () => profilesWithJourneys(location),
     isChoosable,
     settle: profiles =>
       settleProfileChoice({
@@ -241,8 +245,7 @@ export function createSandbox({
     watch: onChanged =>
       watchProfiles({
         onChanged,
-        userData,
-        appDataDirectory: appData
+        ...location
       })
   };
 
@@ -255,7 +258,7 @@ export function createSandbox({
     installedVersion: () => installedVersion(setupOptions),
     takeOverFromPackage: () => takeOverFromPackage(setupOptions),
     fileExists: existsSync,
-    directoryExists: directory => statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true
+    directoryExists: isDirectory
   };
 
   function trayOptions({

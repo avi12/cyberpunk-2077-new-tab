@@ -84,7 +84,7 @@ describe("the presence pipe", () => {
     const { presence, stopRequests } = await started();
 
     assert.equal(await presence.requestStop(), true);
-    assert.equal(await waitFor(() => stopRequests() === 1), true);
+    await waitFor(() => stopRequests() === 1);
   });
 
   test("any other word, a probe that says nothing, and a longer-than-64-byte word get no answer and no stop", async () => {
@@ -176,7 +176,7 @@ describe("the presence pipe", () => {
     assert.equal(stops, 0);
     presence.release();
 
-    assert.equal(await waitFor(() => stops === 1), true);
+    await waitFor(() => stops === 1);
     watching?.close();
   });
 

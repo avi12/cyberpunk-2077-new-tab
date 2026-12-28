@@ -233,12 +233,12 @@ describe("watching for profiles to change", () => {
   test("a profile directory created, a database created and Local State written each call back", async () => {
     const { userData, calls, writeJourneys } = watchSandbox();
     mkdirSync(path.join(userData, "Profile 4"));
-    assert.equal(await waitFor(() => calls() === 1), true);
+    await waitFor(() => calls() === 1);
     writeJourneys({ profile: "Profile 4" });
-    assert.equal(await waitFor(() => calls() === 2), true);
+    await waitFor(() => calls() === 2);
     writeFileSync(path.join(userData, "Local State"), "{}");
     writeFileSync(path.join(userData, "Local State"), "{ }");
-    assert.equal(await waitFor(() => calls() >= 3), true);
+    await waitFor(() => calls() >= 3);
   });
 
   test("a burst of events is one call after the quiet spell", async () => {
@@ -249,7 +249,7 @@ describe("watching for profiles to change", () => {
     }
 
     assert.equal(calls(), 0);
-    assert.equal(await waitFor(() => calls() === 1), true);
+    await waitFor(() => calls() === 1);
     await sleep(300);
 
     assert.equal(calls(), 1);

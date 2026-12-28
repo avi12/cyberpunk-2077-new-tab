@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
 import { frame } from "#src/core/native-message.ts";
 import { resolveContext } from "#src/setup/context.ts";
 import { perform } from "#src/setup/install.ts";
 import { handOver, installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
-import type { RuntimePresence } from "#src/setup/runtime.ts";
 
-import { createSandbox } from "./setup-fixtures.ts";
+import { createSandbox, fakeHost } from "./setup-fixtures.ts";
 
 function setup() {
   const sandbox = createSandbox();
@@ -24,49 +22,42 @@ function setup() {
     argument: string;
   }[] = [];
   const logs: string[] = [];
+  const options = {
+    ...setupOptions,
+    executablePath,
+    startDetached: (command: { file: string; argument: string }) => started.push(command),
+    log: (message: string) => logs.push(message)
+  };
+  const presenceCalls: string[] = [];
   return {
     ...sandbox,
-    options: {
-      ...setupOptions,
-      executablePath,
-      startDetached: (command: { file: string; argument: string }) => started.push(command),
-      log: (message: string) => logs.push(message)
-    },
+    options,
     started,
     logs,
-    appRoot: join(installRoot, "app")
-  };
-}
-
-function presenceFor({ version, isStopping = true }: { version: string; isStopping?: boolean }) {
-  const calls: string[] = [];
-  const presence: RuntimePresence = {
-    ask: async () => version,
-    async requestStop() {
-      calls.push("requestStop");
-      return isStopping;
-    },
-    async waitUntilRunning(isRunning) {
-      calls.push(`waitUntilRunning ${isRunning}`);
-      return true;
-    }
-  };
-  return {
-    presence,
-    calls
+    presenceCalls,
+    appRoot: join(installRoot, "app"),
+    /** Hands over while a tray of `runningVersion` runs, none by default */
+    handOver: ({ runningVersion = "", isStopping = true } = {}) =>
+      handOver({
+        ...options,
+        presence: {
+          ask: async () => runningVersion,
+          async requestStop() {
+            presenceCalls.push("requestStop");
+            return isStopping;
+          },
+          async waitUntilRunning(isRunning) {
+            presenceCalls.push(`waitUntilRunning ${isRunning}`);
+            return true;
+          }
+        }
+      })
   };
 }
 
 test("ID-6 hand-over copies the tree under app\\<version>, writes the marker last and starts the copy with tray", async () => {
-  const { options, started, appRoot, logs } = setup();
-  const { presence, calls } = presenceFor({ version: "" });
-  assert.equal(
-    await handOver({
-      ...options,
-      presence
-    }),
-    0
-  );
+  const { started, appRoot, logs, presenceCalls, handOver } = setup();
+  assert.equal(await handOver(), 0);
   const copy = join(appRoot, "1.2.3");
   assert.equal(readFileSync(join(copy, ".complete"), "utf8"), "1.2.3");
   assert.equal(readFileSync(join(copy, "lib", "runtime.dll"), "utf8"), "dll");
@@ -76,62 +67,42 @@ test("ID-6 hand-over copies the tree under app\\<version>, writes the marker las
       argument: "tray"
     }
   ]);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(presenceCalls, []);
   assert.deepEqual(logs, [`handing the tray over to ${join(copy, "cyber-journeys.exe")}`]);
 });
 
 test("ID-6 the same version already running does nothing", async () => {
-  const { options, started, appRoot } = setup();
-  assert.equal(
-    await handOver({
-      ...options,
-      presence: presenceFor({ version: "1.2.3" }).presence
-    }),
-    0
-  );
+  const { started, appRoot, handOver } = setup();
+  assert.equal(await handOver({ runningVersion: "1.2.3" }), 0);
   assert.deepEqual(started, []);
   assert.equal(existsSync(appRoot), false);
 });
 
 test("ID-6 a half copy is deleted first and a finished copy is not rewritten", async () => {
-  const { writeFile, options, appRoot } = setup();
+  const { writeFile, appRoot, handOver } = setup();
   const half = join(appRoot, "1.2.3");
   writeFile(join(half, "stale.bin"), "x");
-  await handOver({
-    ...options,
-    presence: presenceFor({ version: "" }).presence
-  });
+  await handOver();
   assert.equal(existsSync(join(half, "stale.bin")), false);
   assert.ok(existsSync(join(half, ".complete")));
   writeFile(join(half, "marker-check"), "kept");
-  await handOver({
-    ...options,
-    presence: presenceFor({ version: "" }).presence
-  });
+  await handOver();
   assert.ok(existsSync(join(half, "marker-check")));
 });
 
 test("ID-6 an older running tray is asked to stop and waited on before the copy starts", async () => {
-  const { options, started } = setup();
-  const { presence, calls } = presenceFor({ version: "1.0.0" });
-  await handOver({
-    ...options,
-    presence
-  });
-  assert.deepEqual(calls, ["requestStop", "waitUntilRunning false"]);
+  const { started, presenceCalls, handOver } = setup();
+  await handOver({ runningVersion: "1.0.0" });
+  assert.deepEqual(presenceCalls, ["requestStop", "waitUntilRunning false"]);
   assert.equal(started.length, 1);
 });
 
 test("ID-6 an older tray that will not stop throws and starts nothing", async () => {
-  const { options, started } = setup();
-  const { presence } = presenceFor({
-    version: "1.0.0",
-    isStopping: false
-  });
+  const { started, handOver } = setup();
   await assert.rejects(
     handOver({
-      ...options,
-      presence
+      runningVersion: "1.0.0",
+      isStopping: false
     }),
     {
       message: "cyber-journeys 1.0.0 is running and would not stop"
@@ -141,13 +112,10 @@ test("ID-6 an older tray that will not stop throws and starts nothing", async ()
 });
 
 test("ID-6 other versions are removed after the start", async () => {
-  const { writeFile, options, appRoot } = setup();
+  const { writeFile, appRoot, handOver } = setup();
   writeFile(join(appRoot, "0.9.0", "old.exe"), "old");
   mkdirSync(join(appRoot, "0.8.0"), { recursive: true });
-  await handOver({
-    ...options,
-    presence: presenceFor({ version: "" }).presence
-  });
+  await handOver();
   assert.equal(existsSync(join(appRoot, "0.9.0")), false);
   assert.equal(existsSync(join(appRoot, "0.8.0")), false);
   assert.ok(existsSync(join(appRoot, "1.2.3")));
@@ -173,24 +141,7 @@ test("ID-7 installedVersion asks the registered host, and is empty when nothing 
   const { options } = setup();
   assert.equal(await installedVersion(options), "");
   perform(options);
-  const written: Buffer[] = [];
-  function spawnHost() {
-    const stdin = new PassThrough();
-    const stdout = new PassThrough();
-    stdin.on("data", (chunk: Buffer) => {
-      written.push(chunk);
-      stdout.write(frame(JSON.stringify({ version: "4.5.6" })));
-    });
-    return {
-      stdin,
-      stdout,
-      kill() {
-        stdout.end();
-        return true;
-      },
-      once: () => undefined
-    };
-  }
+  const { spawnHost, written } = fakeHost(frame(JSON.stringify({ version: "4.5.6" })));
   assert.equal(
     await installedVersion({
       ...options,

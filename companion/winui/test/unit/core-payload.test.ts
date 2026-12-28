@@ -175,20 +175,22 @@ describe("JS raw member scanning", () => {
   test("textMember unescapes; objectMember and isTrueMember read their kinds", () => {
     const members = readRootObject('{"t":"a\\nb","o":{"x":true},"f":"true"}');
 
-    assert.equal(
-      textMember({
-        members,
-        name: "t"
-      }),
-      "a\nb"
-    );
-    assert.equal(
-      textMember({
-        members,
-        name: "o"
-      }),
-      undefined
-    );
+    for (const { name, text } of [
+      {
+        name: "t",
+        text: "a\nb"
+      },
+      { name: "o" }
+    ]) {
+      assert.equal(
+        textMember({
+          members,
+          name
+        }),
+        text
+      );
+    }
+
     assert.equal(
       isTrueMember({
         members: objectMember({

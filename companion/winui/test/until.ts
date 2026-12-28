@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 export const STEP_MILLISECONDS = 20_000;
-const POLL_MILLISECONDS = 200;
+const POLL_MILLISECONDS = 20;
 
 /** Polls until `probe` answers something but false, reading a throw as "not yet"; the last throw is the timeout's cause */
 export async function until<Value>({

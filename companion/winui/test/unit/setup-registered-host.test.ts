@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
 import { frame } from "#src/core/native-message.ts";
 import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
-import type { AskOptions, HostCommand, HostProcess } from "#src/setup/registered-host.ts";
+import type { AskOptions } from "#src/setup/registered-host.ts";
 
-import { createSandbox } from "./setup-fixtures.ts";
+import { createSandbox, fakeHost } from "./setup-fixtures.ts";
 
 function setup(launcherName = "host.exe") {
   const { root, setupOptions, writeFile } = createSandbox();
@@ -29,42 +28,6 @@ function setup(launcherName = "host.exe") {
           ...options
         }
       })
-  };
-}
-
-/** A host that answers whatever it is sent with `answer`, or never */
-function fakeHost(answer?: Buffer) {
-  const commands: HostCommand[] = [];
-  const written: Buffer[] = [];
-  const state = { isKilled: false };
-  function spawnHost(command: HostCommand) {
-    commands.push(command);
-    const stdin = new PassThrough();
-    const stdout = new PassThrough();
-    stdin.on("data", (chunk: Buffer) => {
-      written.push(chunk);
-
-      if (answer) {
-        stdout.write(answer);
-      }
-    });
-    const host: HostProcess = {
-      stdin,
-      stdout,
-      kill() {
-        state.isKilled = true;
-        stdout.end();
-        return true;
-      },
-      once: () => host
-    };
-    return host;
-  }
-  return {
-    spawnHost,
-    commands,
-    written,
-    state
   };
 }
 
