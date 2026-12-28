@@ -10,11 +10,9 @@
  * it from a sharp image rather than from one this script has already blown up.
  */
 
-import { encodePng, ICON_ARTWORK_RATIO, readLogo, renderLogo } from "../../scripts/lib/logo.mjs";
+import { encodePng, ICON_ARTWORK_RATIO, LOGO_ICO, readLogo, renderLogo } from "../../scripts/lib/logo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-
-const LOGO_ICO = join(import.meta.dirname, "..", "..", "scripts", "cyberpunk-logo.ico");
 
 const TILE_ARTWORK_RATIO = 1;
 

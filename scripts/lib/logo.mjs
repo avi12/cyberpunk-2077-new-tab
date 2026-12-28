@@ -4,7 +4,10 @@
  */
 
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
+
+export const LOGO_ICO = join(import.meta.dirname, "..", "cyberpunk-logo.ico");
 
 const CHANNELS = 4;
 const ALPHA = 3;

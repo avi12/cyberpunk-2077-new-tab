@@ -17,7 +17,7 @@ bun run journeys:package --sign      # ...and sign it with a self-signed certifi
 bun run journeys:package --register  # ...or register the staged files in place, unsigned
 ```
 
-Everything lands in `.output/companion-winui/`. `companion/packaging/build.mjs` hands the flags to
+Everything lands in `.output/companion-winui/`. It runs
 `winui/scripts/package-msix.ts`, which builds the launcher and the bundle, stages them, generates
 `AppxManifest.xml` and the tile images, and calls the Windows SDK's `makeappx` and `signtool` (it finds
 the newest SDK under `C:\Program Files (x86)\Windows Kits\10\bin`). The step by step is in

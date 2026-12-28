@@ -8,7 +8,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build": "node packaging/companion.mjs status",
-    "package": "node packaging/build.mjs",
+    "package": "cd winui && node --disable-warning=ExperimentalWarning scripts/package-msix.ts",
     "lint": "bun run --cwd winui lint",
     "test": "bun run --cwd winui test"
   }

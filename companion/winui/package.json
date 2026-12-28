@@ -24,7 +24,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
     "package:standalone": "node --disable-warning=ExperimentalWarning scripts/release-standalone.ts",
     "package:steam": "node --disable-warning=ExperimentalWarning scripts/package-steam.ts",
-    "test:integration": "node --disable-warning=ExperimentalWarning scripts/test-integration.ts",
+    "test:integration": "node --disable-warning=ExperimentalWarning --test test/integration/*.test.ts",
     "hooks:install": "simple-git-hooks",
     "lint:staged": "lint-staged",
     "lint:verify": "avi12-lint && bun run check && bun run fallow"
