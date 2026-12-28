@@ -2,7 +2,7 @@ import type { ProfilesPort } from "#src/tray/ports.ts";
 
 import type { PickerGuard } from "./picker-guard.ts";
 
-export interface PickerWindowHandle {
+interface PickerWindowHandle {
   focus(): void;
   readonly closed: Promise<number>;
 }

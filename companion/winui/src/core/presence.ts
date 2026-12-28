@@ -1,7 +1,7 @@
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { isPermissionDenied } from "./errors.ts";
+import { isProcessAlive } from "./errors.ts";
 import { IDENTITY } from "./identity.ts";
 
 export const PIPE_PREFIX = "\\\\.\\pipe\\";
@@ -33,13 +33,13 @@ const REQUEST_BUFFER_BYTES = 64;
 
 const DIGITS_ONLY = /^[0-9]+$/;
 
-function connect({ pipeName, timeoutMilliseconds }: { pipeName: string; timeoutMilliseconds: number }) {
+function connect(pipeName: string) {
   return new Promise<net.Socket | undefined>(resolve => {
     const socket = net.connect(pipeName);
     const timer = setTimeout(() => {
       socket.destroy();
       resolve(undefined);
-    }, timeoutMilliseconds);
+    }, ANSWER_TIMEOUT_MILLISECONDS);
     socket.once("connect", () => {
       clearTimeout(timer);
       socket.on("error", () => {});
@@ -52,10 +52,10 @@ function connect({ pipeName, timeoutMilliseconds }: { pipeName: string; timeoutM
   });
 }
 
-/** The first thing the socket says, or "" when it closes without saying anything or after `timeoutMilliseconds` */
-function readWord({ socket, timeoutMilliseconds }: { socket: net.Socket; timeoutMilliseconds: number }) {
+/** The first thing the socket says, or "" when it closes or stays silent past the deadline */
+function readWord(socket: net.Socket) {
   return new Promise<string>(resolve => {
-    const timer = setTimeout(() => resolve(""), timeoutMilliseconds);
+    const timer = setTimeout(() => resolve(""), SETTLE_TIMEOUT_MILLISECONDS);
     socket.once("data", chunk => {
       clearTimeout(timer);
       resolve(decodeWord(chunk));
@@ -71,28 +71,16 @@ function decodeWord(chunk: string | Buffer) {
   return Buffer.from(chunk).subarray(0, REQUEST_BUFFER_BYTES).toString("utf8");
 }
 
-function isProcessAlive(processId: number) {
-  try {
-    process.kill(processId, 0);
-
-    return true;
-  } catch (error) {
-    return isPermissionDenied(error);
-  }
-}
-
 /**
  * Whether the app is running, answered by a named pipe, which Windows destroys with the process
  * that owns it; the same connection carries version, pid and stop requests
  */
 export function createPresence({
   pipeName = PRESENCE_PIPE_NAME,
-  version = IDENTITY.version,
-  processId = process.pid
+  version = IDENTITY.version
 }: {
   pipeName?: string;
   version?: string;
-  processId?: number;
 } = {}) {
   let server: net.Server | undefined;
   let onStopRequested: (() => void) | undefined;
@@ -103,48 +91,31 @@ export function createPresence({
     socket.on("error", () => {});
     socket.on("close", () => sockets.delete(socket));
     socket.once("data", chunk => {
-      const request = decodeWord(chunk);
-      const isRequestIsPresenceWordVersion = request === PresenceWord.VERSION;
-      if (isRequestIsPresenceWordVersion) {
-        socket.end(version);
-
-        return;
+      switch (decodeWord(chunk)) {
+        case PresenceWord.VERSION:
+          socket.end(version);
+          break;
+        case PresenceWord.PID:
+          socket.end(String(process.pid));
+          break;
+        case PresenceWord.STOP:
+          // Acknowledged first and quit second, or an app that exits on the spot takes the answer with it
+          socket.end(STOP_ACKNOWLEDGED, () => onStopRequested?.());
+          break;
+        default:
+          socket.end();
       }
-
-      const isRequestIsPresenceWordPid = request === PresenceWord.PID;
-      if (isRequestIsPresenceWordPid) {
-        socket.end(String(processId));
-
-        return;
-      }
-
-      const isRequestIsnotPresenceWordStop = request !== PresenceWord.STOP;
-      if (isRequestIsnotPresenceWordStop) {
-        socket.end();
-
-        return;
-      }
-
-      // Acknowledged first and quit second, or an app that exits on the spot takes the answer with it
-      socket.end(STOP_ACKNOWLEDGED, () => onStopRequested?.());
     });
   }
 
   /** One question, one connection, one answer, and "" for every way of failing */
   async function ask(word: PresenceWord) {
-    const socket = await connect({
-      pipeName,
-      timeoutMilliseconds: ANSWER_TIMEOUT_MILLISECONDS
-    });
-    const isSocketIsMissing2 = socket === undefined;
-    if (isSocketIsMissing2) {
+    const socket = await connect(pipeName);
+    if (!socket) {
       return "";
     }
 
-    const answer = readWord({
-      socket,
-      timeoutMilliseconds: SETTLE_TIMEOUT_MILLISECONDS
-    });
+    const answer = readWord(socket);
     socket.write(word);
     const text = await answer;
     socket.destroy();
@@ -154,10 +125,7 @@ export function createPresence({
 
   /** Every way of not being answered is false, because none of them is an app that is running */
   async function isRunning() {
-    const socket = await connect({
-      pipeName,
-      timeoutMilliseconds: ANSWER_TIMEOUT_MILLISECONDS
-    });
+    const socket = await connect(pipeName);
     socket?.destroy();
 
     return socket !== undefined;
@@ -190,8 +158,8 @@ export function createPresence({
   async function waitUntilRunning(isRunningWanted: boolean) {
     const deadline = Date.now() + SETTLE_TIMEOUT_MILLISECONDS;
     while (Date.now() < deadline) {
-      const isAwaitIsRunningIsIsRunningWanted = (await isRunning()) === isRunningWanted;
-      if (isAwaitIsRunningIsIsRunningWanted) {
+      const hasSettled = (await isRunning()) === isRunningWanted;
+      if (hasSettled) {
         return true;
       }
 
@@ -222,14 +190,9 @@ export function createPresence({
   /** The process holding presence, or undefined when nothing answers or it is already gone */
   async function runningProcess() {
     const answer = await ask(PresenceWord.PID);
-    const isProcessId = DIGITS_ONLY.test(answer);
-    const processIdentifier = isProcessId ? Number(answer) : undefined;
-    const isUnknown = processIdentifier === undefined;
-    if (isUnknown) {
-      return undefined;
-    }
+    const isAlive = DIGITS_ONLY.test(answer) && isProcessAlive(Number(answer));
 
-    return isProcessAlive(processIdentifier) ? processIdentifier : undefined;
+    return isAlive ? Number(answer) : undefined;
   }
 
   /**
@@ -238,12 +201,8 @@ export function createPresence({
    * caller's next check rather than taken as a stop
    */
   async function watchApp(onStopped: () => void) {
-    const socket = await connect({
-      pipeName,
-      timeoutMilliseconds: ANSWER_TIMEOUT_MILLISECONDS
-    });
-    const isSocketIsMissing = socket === undefined;
-    if (isSocketIsMissing) {
+    const socket = await connect(pipeName);
+    if (!socket) {
       return undefined;
     }
 
@@ -262,11 +221,6 @@ export function createPresence({
     };
   }
 
-  /** The version of the app that holds the pipe, or "" when nothing does */
-  function runningVersion() {
-    return ask(PresenceWord.VERSION);
-  }
-
   return {
     hold,
     release,
@@ -276,7 +230,6 @@ export function createPresence({
     waitUntilRunning,
     waitUntilStarted,
     runningProcess,
-    runningVersion,
     watchApp
   };
 }

@@ -7,12 +7,10 @@
 use std::process::ExitCode;
 use winui_svelte_setup::{embedded, run, SetupApp};
 
-/// Must equal `appDataFolder` in `winui/src/core/identity.ts`; a test compares them.
-const INSTALL_FOLDER: &str = "Cyber Journeys";
-
 const APP: SetupApp = SetupApp {
     product_name: "Cyber Journeys",
-    install_folder: INSTALL_FOLDER,
+    // Must equal `appDataFolder` in `winui/src/core/identity.ts`; a test compares them
+    install_folder: "Cyber Journeys",
     launcher_name: "cyber-journeys.exe",
     register_arguments: &["install"],
     start_arguments: Some(&["start"]),
@@ -29,7 +27,7 @@ mod tests {
     #[test]
     fn install_folder_matches_the_typescript_source() {
         let identity = include_str!("../../../src/core/identity.ts");
-        let expected = format!("appDataFolder: \"{INSTALL_FOLDER}\",");
+        let expected = format!("appDataFolder: \"{}\",", APP.install_folder);
         assert!(identity.contains(&expected));
     }
 }

@@ -19,14 +19,10 @@
 
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const PACKAGING_DIR = dirname(fileURLToPath(import.meta.url));
-const COMPANION_DIR = join(PACKAGING_DIR, "..");
-const STAGE_SCRIPT = join(COMPANION_DIR, "winui", "scripts", "stage-checkout.ts");
-const WINUI_DIR = join(COMPANION_DIR, "winui");
+const COMPANION_DIR = join(import.meta.dirname, "..");
 
 /** Where a checkout keeps the staged app, beside the project rather than deep inside its output. */
 const BIN_DIR = join(COMPANION_DIR, "bin");
@@ -34,12 +30,10 @@ const BIN_DIR = join(COMPANION_DIR, "bin");
 /** Where files a running host still has open are moved, so a build can take their place. */
 const HELD_DIR = join(COMPANION_DIR, ".held");
 
-const EXECUTABLE = "cyber-journeys.exe";
-
 /** Setting it up from nothing, which is what someone with a fresh checkout means by "run it". */
-const SET_UP = ["install", "start"];
+const SET_UP = [["install"], ["start"]];
 
-const EXECUTABLE_PATH = join(BIN_DIR, EXECUTABLE);
+const EXECUTABLE_PATH = join(BIN_DIR, "cyber-journeys.exe");
 
 /**
  * A running app holds its own files open, so a build cannot replace them underneath it.
@@ -50,16 +44,10 @@ const EXECUTABLE_PATH = join(BIN_DIR, EXECUTABLE);
 function stage() {
   mkdirSync(BIN_DIR, { recursive: true });
   moveHeldFilesAside();
-  execFileSync(process.execPath, [STAGE_SCRIPT, BIN_DIR], {
-    cwd: WINUI_DIR,
+  execFileSync(process.execPath, [join("scripts", "stage-checkout.ts"), BIN_DIR], {
+    cwd: join(COMPANION_DIR, "winui"),
     stdio: "inherit"
   });
-
-  if (!existsSync(EXECUTABLE_PATH)) {
-    throw new Error(`the build produced no ${EXECUTABLE} - looked in ${BIN_DIR}`);
-  }
-
-  return EXECUTABLE_PATH;
 }
 
 /**
@@ -111,8 +99,8 @@ function isWritable(path) {
  * The launcher is a windowed binary, so it writes to the console it was started from rather than to
  * a pipe - which is exactly what is wanted here, and why nothing tries to capture its output.
  */
-function run(executablePath, args) {
-  execFileSync(executablePath, args, { stdio: "inherit" });
+function run(args) {
+  execFileSync(EXECUTABLE_PATH, args, { stdio: "inherit" });
 }
 
 const args = process.argv.slice(2);
@@ -120,11 +108,11 @@ const isSettingUp = args.length === 0;
 // Stopped with the executable that is there, before the build replaces it. An app that is not
 // running says so and nothing else happens, which is the honest thing for it to say.
 if (isSettingUp && existsSync(EXECUTABLE_PATH)) {
-  run(EXECUTABLE_PATH, ["stop"]);
+  run(["stop"]);
 }
 
-const executablePath = stage();
+stage();
 
-for (const command of isSettingUp ? SET_UP.map(command => [command]) : [args]) {
-  run(executablePath, command);
+for (const command of isSettingUp ? SET_UP : [args]) {
+  run(command);
 }

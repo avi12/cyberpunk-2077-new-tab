@@ -19,13 +19,13 @@ import { createAppReport } from "./report.ts";
 export async function runProgram({ args, directory }: { args: readonly string[]; directory: string }) {
   const { report, settled } = createAppReport();
   const isLifecycle = await handleLifecycle({
-    argv: [...args],
+    argv: args,
     handlers: createLifecycleHandlers()
   });
   const exitCode = isLifecycle
     ? 0
     : await dispatch({
-        args: [...args],
+        args,
         handlers: createHandlers({
           output: report,
           iconPath: path.join(directory, "..", "assets", "companion.ico"),

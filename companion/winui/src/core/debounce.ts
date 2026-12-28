@@ -2,18 +2,13 @@
 export function createDebounce({ milliseconds, action }: { milliseconds: number; action: () => void }) {
   let timer: NodeJS.Timeout | undefined;
 
-  function cancel() {
-    clearTimeout(timer);
-    timer = undefined;
-  }
-
-  function restart() {
-    clearTimeout(timer);
-    timer = setTimeout(action, milliseconds);
-  }
-
   return {
-    restart,
-    cancel
+    restart() {
+      clearTimeout(timer);
+      timer = setTimeout(action, milliseconds);
+    },
+    cancel() {
+      clearTimeout(timer);
+    }
   };
 }

@@ -1,7 +1,7 @@
 import { COMMAND } from "./command.ts";
 import type { CliIdentity, CliOutput } from "./environment.ts";
 
-export interface LifecyclePresence {
+interface LifecyclePresence {
   isRunning(): Promise<boolean>;
   requestStop(): Promise<boolean>;
   waitUntilRunning(isRunning: boolean): Promise<boolean>;
@@ -9,7 +9,7 @@ export interface LifecyclePresence {
   release(): void;
 }
 
-export interface LifecycleOptions {
+interface LifecycleOptions {
   output: CliOutput;
   identity: CliIdentity;
   presence: LifecyclePresence;

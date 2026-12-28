@@ -3,7 +3,17 @@ import { z } from "zod";
 import { createGuard } from "./shared.ts";
 
 /** A failure that says the process exists but belongs to someone this one may not signal */
-export const isPermissionDenied = createGuard(z.object({ code: z.literal("EPERM") }));
+const isPermissionDenied = createGuard(z.object({ code: z.literal("EPERM") }));
+
+export function isProcessAlive(processId: number) {
+  try {
+    process.kill(processId, 0);
+
+    return true;
+  } catch (error) {
+    return isPermissionDenied(error);
+  }
+}
 
 /** The one line a log or a report shows for anything thrown: an error's message, else the value as text */
 export function describeError(error: unknown) {

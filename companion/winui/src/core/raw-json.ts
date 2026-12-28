@@ -1,32 +1,15 @@
 const MAXIMUM_DEPTH = 64;
 
-const EMPTY_ARRAY_LITERAL = "[]";
-
-const NULL_LITERAL = "null";
-
-const TRUE_LITERAL = "true";
-
-const LITERAL_PUNCTUATION = "-+.E";
-
 const ERROR_EXCERPT_LENGTH = 32;
+
+/** The characters of a number, `true`, `false` or `null` */
+const LITERAL = /[-+.E0-9a-z]+/y;
 
 /** The members of a JSON object, each as the exact text it had in the source */
 export type RawMembers = ReadonlyMap<string, string>;
 
 function isWhitespace(character: string | undefined) {
   return character === " " || character === "\t" || character === "\n" || character === "\r";
-}
-
-function isLiteral(character: string | undefined) {
-  const isCharacterIsMissing2 = character === undefined;
-  if (isCharacterIsMissing2) {
-    return false;
-  }
-
-  const isDigit = character >= "0" && character <= "9";
-  const isLowercase = character >= "a" && character <= "z";
-
-  return isDigit || isLowercase || LITERAL_PUNCTUATION.includes(character);
 }
 
 function unescape(rawString: string) {
@@ -55,63 +38,58 @@ class Cursor {
   expectEnd() {
     this.skipWhitespace();
 
-    const isIndexBelowTextLength = this.index < this.text.length;
-    if (isIndexBelowTextLength) {
+    const hasMore = this.index < this.text.length;
+    if (hasMore) {
       throw this.malformed();
     }
   }
 
   readObjectMembers() {
-    this.expect("{");
     const members = new Map<string, string>();
-    if (this.isNext("}")) {
-      this.take();
-
-      return members;
-    }
-
-    while (true) {
-      const name = unescape(this.readStringSpan());
-      this.expect(":");
-      members.set(name, this.readValue());
-
-      const isTakeSeparatorIs3 = this.takeSeparator("}") === "}";
-      if (isTakeSeparatorIs3) {
-        return members;
+    this.readItems({
+      opening: "{",
+      closing: "}",
+      readItem: () => {
+        const name = unescape(this.readStringSpan());
+        this.expect(":");
+        members.set(name, this.readValue());
       }
-    }
+    });
+
+    return members;
   }
 
   skipValue() {
     this.skipWhitespace();
-    const first = this.text[this.index];
-    const isFirstIsMissing = first === undefined;
-    if (isFirstIsMissing) {
-      throw this.malformed();
+    switch (this.text[this.index]) {
+      case '"':
+        this.readStringSpan();
+        break;
+      case "{":
+        this.enter();
+        this.readItems({
+          opening: "{",
+          closing: "}",
+          readItem: () => {
+            this.readStringSpan();
+            this.expect(":");
+            this.skipValue();
+          }
+        });
+        this.depth--;
+        break;
+      case "[":
+        this.enter();
+        this.readItems({
+          opening: "[",
+          closing: "]",
+          readItem: () => this.skipValue()
+        });
+        this.depth--;
+        break;
+      default:
+        this.skipLiteral();
     }
-
-    const isFirstIs3 = first === '"';
-    if (isFirstIs3) {
-      this.readStringSpan();
-
-      return;
-    }
-
-    const isFirstIs2 = first === "{";
-    if (isFirstIs2) {
-      this.skipObject();
-
-      return;
-    }
-
-    const isFirstIs = first === "[";
-    if (isFirstIs) {
-      this.skipArray();
-
-      return;
-    }
-
-    this.skipLiteral();
   }
 
   private readValue() {
@@ -122,52 +100,18 @@ class Cursor {
     return this.text.slice(start, this.index);
   }
 
-  private skipObject() {
-    this.enter();
-    this.expect("{");
+  private readItems({ opening, closing, readItem }: { opening: string; closing: string; readItem: () => void }) {
+    this.expect(opening);
 
-    if (this.isNext("}")) {
+    if (this.isNext(closing)) {
       this.take();
-      this.depth--;
 
       return;
     }
 
-    while (true) {
-      this.readStringSpan();
-      this.expect(":");
-      this.skipValue();
-
-      const isTakeSeparatorIs2 = this.takeSeparator("}") === "}";
-      if (isTakeSeparatorIs2) {
-        this.depth--;
-
-        return;
-      }
-    }
-  }
-
-  private skipArray() {
-    this.enter();
-    this.expect("[");
-
-    if (this.isNext("]")) {
-      this.take();
-      this.depth--;
-
-      return;
-    }
-
-    while (true) {
-      this.skipValue();
-
-      const isTakeSeparatorIs = this.takeSeparator("]") === "]";
-      if (isTakeSeparatorIs) {
-        this.depth--;
-
-        return;
-      }
-    }
+    do {
+      readItem();
+    } while (this.takeSeparator(closing) === ",");
   }
 
   private takeSeparator(closing: string) {
@@ -186,30 +130,24 @@ class Cursor {
     const start = this.index;
     this.expect('"');
     while (true) {
-      const character = this.take();
-      const isCharacterIs2 = character === "\\";
-      if (isCharacterIs2) {
-        this.take();
-        continue;
-      }
-
-      const isCharacterIs = character === '"';
-      if (isCharacterIs) {
-        return this.text.slice(start, this.index);
+      switch (this.take()) {
+        case "\\":
+          this.take();
+          break;
+        case '"':
+          return this.text.slice(start, this.index);
       }
     }
   }
 
   private skipLiteral() {
-    const start = this.index;
-    while (isLiteral(this.text[this.index])) {
-      this.index++;
-    }
+    LITERAL.lastIndex = this.index;
 
-    const isIndexIsStart = this.index === start;
-    if (isIndexIsStart) {
+    if (!LITERAL.test(this.text)) {
       throw this.malformed();
     }
+
+    this.index = LITERAL.lastIndex;
   }
 
   private skipWhitespace() {
@@ -220,8 +158,7 @@ class Cursor {
 
   private take() {
     const character = this.text[this.index];
-    const isCharacterIsMissing = character === undefined;
-    if (isCharacterIsMissing) {
+    if (!character) {
       throw this.malformed();
     }
 
@@ -233,8 +170,8 @@ class Cursor {
   private expect(expected: string) {
     this.skipWhitespace();
 
-    const isTakeIsnotExpected = this.take() !== expected;
-    if (isTakeIsnotExpected) {
+    const isExpected = this.take() === expected;
+    if (!isExpected) {
       throw this.malformed();
     }
   }
@@ -242,8 +179,8 @@ class Cursor {
   private enter() {
     this.depth++;
 
-    const isDepthAboveMAXIMUMDEPTH = this.depth > MAXIMUM_DEPTH;
-    if (isDepthAboveMAXIMUMDEPTH) {
+    const isTooDeep = this.depth > MAXIMUM_DEPTH;
+    if (isTooDeep) {
       throw new Error(`JSON nested deeper than ${MAXIMUM_DEPTH} levels`);
     }
   }
@@ -260,7 +197,7 @@ export function readRootObject(text: string) {
     cursor.skipValue();
     cursor.expectEnd();
 
-    return new Map();
+    return new Map<string, string>();
   }
 
   const members = cursor.readObjectMembers();
@@ -269,54 +206,33 @@ export function readRootObject(text: string) {
   return members;
 }
 
-function rawMember({ members, name }: { members: RawMembers; name: string }) {
-  return members.get(name) ?? "";
-}
-
 /** A string member, unescaped, or undefined when the member is absent or not a string */
 export function textMember({ members, name }: { members: RawMembers; name: string }) {
-  const raw = rawMember({
-    members,
-    name
-  });
+  const raw = members.get(name);
 
-  return raw.startsWith('"') ? unescape(raw) : undefined;
+  return raw?.startsWith('"') ? unescape(raw) : undefined;
 }
 
 /** A string member as the exact source text, or `null` */
 export function rawTextMember({ members, name }: { members: RawMembers; name: string }) {
-  const raw = rawMember({
-    members,
-    name
-  });
+  const raw = members.get(name);
 
-  return raw.startsWith('"') ? raw : NULL_LITERAL;
+  return raw?.startsWith('"') ? raw : "null";
 }
 
 /** An array member as the exact source text, or `[]` */
 export function rawArrayMember({ members, name }: { members: RawMembers; name: string }) {
-  const raw = rawMember({
-    members,
-    name
-  });
+  const raw = members.get(name);
 
-  return raw.startsWith("[") ? raw : EMPTY_ARRAY_LITERAL;
+  return raw?.startsWith("[") ? raw : "[]";
 }
 
 export function objectMember({ members, name }: { members: RawMembers; name: string }) {
-  const raw = rawMember({
-    members,
-    name
-  });
+  const raw = members.get(name);
 
-  return raw.startsWith("{") ? readRootObject(raw) : new Map<string, string>();
+  return raw?.startsWith("{") ? readRootObject(raw) : new Map<string, string>();
 }
 
 export function isTrueMember({ members, name }: { members: RawMembers; name: string }) {
-  return (
-    rawMember({
-      members,
-      name
-    }) === TRUE_LITERAL
-  );
+  return members.get(name) === "true";
 }

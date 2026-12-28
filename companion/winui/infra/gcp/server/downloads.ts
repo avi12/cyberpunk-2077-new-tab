@@ -8,6 +8,7 @@ const INSTALLER_EXTENSION = ".exe";
 const SETUP_SUFFIX = "setup";
 
 interface ParsedVersion {
+  version: string;
   numbers: number[];
   prerelease: string | null;
 }
@@ -20,6 +21,7 @@ function parseVersion(version: string) {
 
   const [, numbersText = "", prerelease] = match;
   return {
+    version,
     numbers: numbersText.split(".").map(Number),
     prerelease: prerelease ?? null
   };
@@ -67,30 +69,14 @@ function versionsOf(feed: unknown) {
  * image has no dependencies, so this reads the feed by hand rather than through zod
  */
 export function findNewestVersion(feed: unknown) {
-  let newest: {
-    version: string;
-    parsed: ParsedVersion;
-  } | null = null;
-  for (const version of versionsOf(feed)) {
-    const parsed = parseVersion(version);
-    if (parsed === null) {
-      continue;
-    }
-
-    const isNewer =
-      newest === null ||
+  const [newest] = versionsOf(feed)
+    .flatMap(version => parseVersion(version) ?? [])
+    .toSorted((first, second) =>
       compareParsed({
-        left: parsed,
-        right: newest.parsed
-      }) > 0;
-    if (isNewer) {
-      newest = {
-        version,
-        parsed
-      };
-    }
-  }
-
+        left: second,
+        right: first
+      })
+    );
   return newest?.version ?? null;
 }
 

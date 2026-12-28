@@ -30,16 +30,10 @@ export const storeIdentitySchema = z.object({ displayName: z.string() });
 
 export const extensionIdentitySchema = z.object({ extensionId: z.string() });
 
-export type IdentityOverride = z.infer<typeof overrideSchema>;
-
 const SOURCE_TO_COMPANION_ROOT = "../../../";
 const BUNDLE_TO_COMPANION_ROOT = "../../";
 const IS_BUNDLED = !import.meta.url.endsWith(".ts");
 const companionRoot = new URL(IS_BUNDLED ? BUNDLE_TO_COMPANION_ROOT : SOURCE_TO_COMPANION_ROOT, import.meta.url);
-
-function readJson({ root, relativePath }: { root: URL; relativePath: string }) {
-  return JSON.parse(readFileSync(new URL(relativePath, root), "utf8"));
-}
 
 /**
  * Builds the identity from the repository files; `override` supplies any member a packaged build
@@ -51,40 +45,17 @@ export function loadIdentity({
   variant = VARIANT.STORE
 }: {
   root?: URL;
-  override?: IdentityOverride;
+  override?: z.infer<typeof overrideSchema>;
   variant?: Variant;
 } = {}) {
-  const hasAppIdentity = override.appName !== undefined && override.version !== undefined;
-  const app = hasAppIdentity
-    ? undefined
-    : packageSchema.parse(
-        readJson({
-          root,
-          relativePath: "package.json"
-        })
-      );
-  const store =
-    override.displayName === undefined
-      ? storeIdentitySchema.parse(
-          readJson({
-            root,
-            relativePath: "packaging/store-identity.json"
-          })
-        )
-      : undefined;
-  const extension =
-    override.extensionId === undefined
-      ? extensionIdentitySchema.parse(
-          readJson({
-            root,
-            relativePath: "../extension-identity.json"
-          })
-        )
-      : undefined;
+  function readJson(relativePath: string) {
+    return JSON.parse(readFileSync(new URL(relativePath, root), "utf8"));
+  }
 
   return {
-    appName: override.appName ?? app?.name ?? "",
-    displayName: override.displayName ?? store?.displayName ?? "",
+    appName: override.appName ?? packageSchema.parse(readJson("package.json")).name,
+    displayName:
+      override.displayName ?? storeIdentitySchema.parse(readJson("packaging/store-identity.json")).displayName,
     hostName: COMPANION_HOST_NAME,
     hostAlias: STORE_PACKAGE.HOST_ALIAS,
     variant,
@@ -92,46 +63,50 @@ export function loadIdentity({
     appDataFolder: "Cyber Journeys",
     hostFolder: "host",
     authorUrl: "https://avi12.com",
-    version: override.version ?? app?.version ?? "",
-    extensionId: override.extensionId ?? extension?.extensionId ?? "",
+    version: override.version ?? packageSchema.parse(readJson("package.json")).version,
+    extensionId:
+      override.extensionId ?? extensionIdentitySchema.parse(readJson("../extension-identity.json")).extensionId,
     isStoreBuild: override.isStoreBuild ?? false
   };
 }
 
+/** A file the build wrote beside the launcher, in the app folder `env` names; a dev run has neither */
+function readBuildFile({ env, name, fallback }: { env: NodeJS.ProcessEnv; name: string; fallback: unknown }) {
+  const appDirectory = env[APP_DIRECTORY_ENV];
+  const isPresent = appDirectory !== undefined && existsSync(path.join(appDirectory, name));
+
+  return isPresent ? JSON.parse(readFileSync(path.join(appDirectory, name), "utf8")) : fallback;
+}
+
 /** What the payload in the app folder `env` names says about itself; nothing for a run with no such folder */
 export function readPayloadIdentity(env: NodeJS.ProcessEnv) {
-  const appDirectory = env[APP_DIRECTORY_ENV];
-  const identityFile = appDirectory === undefined ? "" : path.join(appDirectory, IDENTITY_FILE_NAME);
-  const isUnpackaged = identityFile.length === 0 || !existsSync(identityFile);
-  if (isUnpackaged) {
-    return {};
-  }
-
-  return overrideSchema.parse(JSON.parse(readFileSync(identityFile, "utf8")));
+  return overrideSchema.parse(
+    readBuildFile({
+      env,
+      name: IDENTITY_FILE_NAME,
+      fallback: {}
+    })
+  );
 }
 
 function readOverride(env: NodeJS.ProcessEnv) {
-  const text = env[IDENTITY_OVERRIDE_VARIABLE];
-  const isTextIsMissing = text === undefined;
-  if (isTextIsMissing) {
-    return readPayloadIdentity(env);
-  }
-
   return {
     ...readPayloadIdentity(env),
-    ...overrideSchema.parse(JSON.parse(text))
+    ...overrideSchema.parse(JSON.parse(env[IDENTITY_OVERRIDE_VARIABLE] ?? "{}"))
   };
 }
 
 /** The variant the build wrote beside the launcher; a run without that file (a dev run) is the store variant */
 export function readVariant(env: NodeJS.ProcessEnv = process.env) {
-  const appDirectory = env[APP_DIRECTORY_ENV];
-  const isUnpackaged = appDirectory === undefined || !existsSync(path.join(appDirectory, VARIANT_FILE_NAME));
-  if (isUnpackaged) {
-    return VARIANT.STORE;
-  }
-
-  return variantSchema.parse(JSON.parse(readFileSync(path.join(appDirectory, VARIANT_FILE_NAME), "utf8"))).variant;
+  return variantSchema.parse(
+    readBuildFile({
+      env,
+      name: VARIANT_FILE_NAME,
+      fallback: {
+        variant: VARIANT.STORE
+      }
+    })
+  ).variant;
 }
 
 export const IDENTITY = loadIdentity({

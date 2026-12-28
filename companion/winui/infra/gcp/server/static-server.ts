@@ -17,21 +17,21 @@ const STATUS = {
   unavailable: 503
 } as const;
 
+const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
+const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const CONTENT_TYPES: Record<string, string> = {
-  ".json": "application/json; charset=utf-8",
-  ".ps1": "text/plain; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
+  ".json": JSON_CONTENT_TYPE,
+  ".ps1": TEXT_CONTENT_TYPE,
+  ".txt": TEXT_CONTENT_TYPE,
   ".zip": "application/zip",
   ".exe": "application/vnd.microsoft.portable-executable"
 };
 const DEFAULT_CONTENT_TYPE = "application/octet-stream";
-const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const REVALIDATED_CACHE_CONTROL = "no-cache";
 const UNSTORED_CACHE_CONTROL = "no-store";
 const COUNT_CACHE_CONTROL = "public, max-age=60";
 const COUNT_ALLOWED_ORIGIN = "https://avi12.com";
-const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const ROUTE = {
   LATEST: "latest",
   DOWNLOADS: "downloads"
@@ -47,23 +47,11 @@ const BASE_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow"
 };
 
-const RANGE = {
-  FULL: "full",
-  PARTIAL: "partial",
-  UNSATISFIABLE: "unsatisfiable"
-} as const;
-
-const UNSATISFIABLE_RANGE = {
-  kind: RANGE.UNSATISFIABLE,
-  start: 0,
-  end: 0
-};
-
 function decodePathname(pathname: string) {
   try {
     return decodeURIComponent(pathname);
   } catch {
-    return null;
+    return "";
   }
 }
 
@@ -76,68 +64,57 @@ async function findFile(filePath: string) {
   }
 }
 
-function suffixRange({ suffix, size }: { suffix: number; size: number }) {
-  const isEmpty = suffix === 0 || size === 0;
-  if (isEmpty) {
-    return UNSATISFIABLE_RANGE;
-  }
-
-  return {
-    kind: RANGE.PARTIAL,
-    start: Math.max(0, size - suffix),
-    end: size - 1
-  };
-}
-
-function boundedRange({ first, last, size }: { first: string; last: string; size: number }) {
-  const start = Number(first);
-  const requestedEnd = last === "" ? size - 1 : Number(last);
-  const isOutside = start >= size || requestedEnd < start;
-  if (isOutside) {
-    return UNSATISFIABLE_RANGE;
-  }
-
-  return {
-    kind: RANGE.PARTIAL,
-    start,
-    end: Math.min(requestedEnd, size - 1)
-  };
-}
-
 /**
  * Reads one `Range: bytes=` header: a header in another unit, or with several ranges, is ignored (the whole
- * file is served); a malformed or unsatisfiable one is refused
+ * file is served); a malformed or unsatisfiable one is refused with null
  */
 function parseRange({ header, size }: { header: string | undefined; size: number }) {
   const isIgnored = header === undefined || !header.startsWith(RANGE_UNIT) || header.includes(",");
   if (isIgnored) {
     return {
-      kind: RANGE.FULL,
+      isPartial: false,
       start: 0,
       end: size - 1
     };
   }
 
   const match = RANGE_PATTERN.exec(header);
-  const [, first = "", last = ""] = match ?? [];
-  const isMalformed = match === null || (first === "" && last === "");
-  if (isMalformed) {
-    return UNSATISFIABLE_RANGE;
+  if (!match) {
+    return null;
   }
 
+  // `bytes=-N` asks for the last N bytes, so a header with neither number asks for none and is refused below
+  const [, first = "", last = ""] = match;
   const isSuffix = first === "";
-  if (isSuffix) {
-    return suffixRange({
-      suffix: Number(last),
-      size
-    });
-  }
+  const isToEnd = isSuffix || last === "";
+  const start = isSuffix ? Math.max(0, size - Number(last)) : Number(first);
+  const end = isToEnd ? size - 1 : Math.min(Number(last), size - 1);
+  const isUnsatisfiable = start >= size || end < start;
+  return isUnsatisfiable
+    ? null
+    : {
+        isPartial: true,
+        start,
+        end
+      };
+}
 
-  return boundedRange({
-    first,
-    last,
-    size
+function send({
+  response,
+  status,
+  headers,
+  body = ""
+}: {
+  response: ServerResponse;
+  status: number;
+  headers: Record<string, string>;
+  body?: string;
+}) {
+  response.writeHead(status, {
+    ...BASE_HEADERS,
+    ...headers
   });
+  response.end(body);
 }
 
 function sendText({
@@ -151,12 +128,15 @@ function sendText({
   headers?: Record<string, string>;
   body?: string;
 }) {
-  response.writeHead(status, {
-    ...BASE_HEADERS,
-    "Content-Type": TEXT_CONTENT_TYPE,
-    ...headers
+  send({
+    response,
+    status,
+    headers: {
+      "Content-Type": TEXT_CONTENT_TYPE,
+      ...headers
+    },
+    body
   });
-  response.end(body);
 }
 
 function cacheControlOf(filePath: string) {
@@ -176,28 +156,29 @@ interface FeedLocation {
   counter: DownloadCounter | undefined;
 }
 
-async function readNewestVersion(feedPath: string) {
+/** The file name of the newest setup exe in the feed folder; null when the feed or the exe is missing */
+async function findNewestInstaller({ rootDirectory, prefix, releaseName }: FeedLocation) {
+  const feedDirectory = resolve(rootDirectory, `.${prefix}`);
   try {
-    const feed: unknown = JSON.parse(await readFile(feedPath, "utf8"));
-    return findNewestVersion(feed);
+    const feed: unknown = JSON.parse(await readFile(resolve(feedDirectory, FEED_FILE), "utf8"));
+    const version = findNewestVersion(feed);
+    if (version === null) {
+      return null;
+    }
+
+    const installer = installerFileName({
+      releaseName,
+      version
+    });
+    return (await findFile(resolve(feedDirectory, installer))) && installer;
   } catch {
     return null;
   }
 }
 
 async function redirectToNewestInstaller({ response, feed }: { response: ServerResponse; feed: FeedLocation }) {
-  const feedDirectory = resolve(feed.rootDirectory, `.${feed.prefix}`);
-  const version = await readNewestVersion(resolve(feedDirectory, FEED_FILE));
-  const installer =
-    version === null
-      ? null
-      : installerFileName({
-          releaseName: feed.releaseName,
-          version
-        });
-  const installerStats = installer === null ? null : await findFile(resolve(feedDirectory, installer));
-  const isMissing = installer === null || installerStats === null;
-  if (isMissing) {
+  const installer = await findNewestInstaller(feed);
+  if (installer === null) {
     sendText({
       response,
       status: STATUS.notFound,
@@ -206,22 +187,26 @@ async function redirectToNewestInstaller({ response, feed }: { response: ServerR
     return;
   }
 
-  response.writeHead(STATUS.found, {
-    ...BASE_HEADERS,
-    Location: `${feed.prefix}${installer}`,
-    "Cache-Control": UNSTORED_CACHE_CONTROL
+  send({
+    response,
+    status: STATUS.found,
+    headers: {
+      Location: `${feed.prefix}${installer}`,
+      "Cache-Control": UNSTORED_CACHE_CONTROL
+    }
   });
-  response.end();
 }
 
 async function sendCount({ response, counter }: { response: ServerResponse; counter: DownloadCounter | undefined }) {
   const headers = {
-    ...BASE_HEADERS,
     "Access-Control-Allow-Origin": COUNT_ALLOWED_ORIGIN
   };
   if (!counter) {
-    response.writeHead(STATUS.unavailable, headers);
-    response.end();
+    send({
+      response,
+      status: STATUS.unavailable,
+      headers
+    });
     return;
   }
 
@@ -230,25 +215,26 @@ async function sendCount({ response, counter }: { response: ServerResponse; coun
     return null;
   });
   if (count === null) {
-    response.writeHead(STATUS.unavailable, {
-      ...headers,
-      "Cache-Control": UNSTORED_CACHE_CONTROL
+    send({
+      response,
+      status: STATUS.unavailable,
+      headers: {
+        ...headers,
+        "Cache-Control": UNSTORED_CACHE_CONTROL
+      }
     });
-    response.end();
     return;
   }
 
-  response.writeHead(STATUS.ok, {
-    ...headers,
-    "Content-Type": JSON_CONTENT_TYPE,
-    "Cache-Control": COUNT_CACHE_CONTROL
-  });
-  response.end(JSON.stringify({ count }));
-}
-
-function countDownload(counter: DownloadCounter | undefined) {
-  counter?.increment().catch((error: unknown) => {
-    console.error("Download count failed", error);
+  send({
+    response,
+    status: STATUS.ok,
+    headers: {
+      ...headers,
+      "Content-Type": JSON_CONTENT_TYPE,
+      "Cache-Control": COUNT_CACHE_CONTROL
+    },
+    body: JSON.stringify({ count })
   });
 }
 
@@ -269,8 +255,7 @@ function streamFile({
     header: request.headers.range,
     size
   });
-  const isUnsatisfiable = range.kind === RANGE.UNSATISFIABLE;
-  if (isUnsatisfiable) {
+  if (!range) {
     sendText({
       response,
       status: STATUS.rangeNotSatisfiable,
@@ -281,9 +266,8 @@ function streamFile({
     return;
   }
 
-  const isPartial = range.kind === RANGE.PARTIAL;
-  const { start, end } = range;
-  const length = isPartial ? end - start + 1 : size;
+  const { isPartial, start, end } = range;
+  const length = end - start + 1;
   const partialHeaders: Record<string, string> = isPartial ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {};
   const fileName = basename(filePath);
   const isInstaller = isInstallerFileName({
@@ -302,9 +286,7 @@ function streamFile({
     "Content-Type": CONTENT_TYPES[extname(filePath)] ?? DEFAULT_CONTENT_TYPE
   });
 
-  const isHead = request.method === "HEAD";
-  const isEmpty = length === 0;
-  const hasNoBody = isHead || isEmpty;
+  const hasNoBody = request.method === "HEAD" || length === 0;
   if (hasNoBody) {
     response.end();
     return;
@@ -317,7 +299,11 @@ function streamFile({
       headers: request.headers
     });
   if (isCounted) {
-    response.once("finish", () => countDownload(feed.counter));
+    response.once("finish", () => {
+      feed.counter?.increment().catch((error: unknown) => {
+        console.error("Download count failed", error);
+      });
+    });
   }
 
   const fileStream = createReadStream(filePath, {
@@ -366,9 +352,8 @@ async function handleRequest({
   }
 
   const decodedPathname = decodePathname(pathname);
-  const isUnderPrefix = decodedPathname !== null && decodedPathname.startsWith(prefix);
-  const route = isUnderPrefix ? decodedPathname.slice(prefix.length) : null;
-  if (route === ROUTE.LATEST) {
+  const isLatest = decodedPathname === `${prefix}${ROUTE.LATEST}`;
+  if (isLatest) {
     await redirectToNewestInstaller({
       response,
       feed
@@ -376,7 +361,8 @@ async function handleRequest({
     return;
   }
 
-  if (route === ROUTE.DOWNLOADS) {
+  const isCount = decodedPathname === `${prefix}${ROUTE.DOWNLOADS}`;
+  if (isCount) {
     await sendCount({
       response,
       counter: feed.counter
@@ -384,11 +370,10 @@ async function handleRequest({
     return;
   }
 
-  const requestedPath = isUnderPrefix ? resolve(rootDirectory, `.${decodedPathname}`) : null;
-  const isInsideRoot = requestedPath !== null && requestedPath.startsWith(rootDirectory + sep);
-  const requestedFile = isInsideRoot ? await findFile(requestedPath) : null;
-  const isMissing = requestedPath === null || requestedFile === null;
-  if (isMissing) {
+  const requestedPath = resolve(rootDirectory, `.${decodedPathname}`);
+  const isInFeed = decodedPathname.startsWith(prefix) && requestedPath.startsWith(rootDirectory + sep);
+  const requestedFile = isInFeed ? await findFile(requestedPath) : null;
+  if (!requestedFile) {
     sendText({
       response,
       status: STATUS.notFound,
@@ -423,7 +408,7 @@ export function createUpdateServer({
   token: string;
   app: string;
   releaseName: string;
-  counter?: DownloadCounter;
+  counter?: DownloadCounter | undefined;
 }) {
   const feed = {
     rootDirectory: resolve(rootDirectory),

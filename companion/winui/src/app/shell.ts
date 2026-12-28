@@ -30,12 +30,7 @@ export function entryArguments({
 } = {}) {
   const isNode = basename(executablePath).toLowerCase() === NODE_EXECUTABLE;
   const script = argv[1];
-  const isScriptMissing = !isNode || script === undefined;
-  if (isScriptMissing) {
-    return [];
-  }
-
-  return [...NODE_FLAGS, script];
+  return isNode && script !== undefined ? [...NODE_FLAGS, script] : [];
 }
 
 /**
@@ -71,8 +66,7 @@ export function createShell({
       child.once("error", error => log(`could not start ${described} - ${error.message}`));
       child.unref();
     } catch (error) {
-      const message = describeError(error);
-      log(`could not start ${described} - ${message}`);
+      log(`could not start ${described} - ${describeError(error)}`);
     }
   }
 

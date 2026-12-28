@@ -28,33 +28,22 @@ const identitySchema = z.object({
   displayName: z.string()
 });
 
-export interface ManifestValues {
-  name: string;
-  trayAlias: string;
-  hostAlias: string;
-  hostName: string;
-  publisher: string;
-  publisherDisplayName: string;
-  displayName: string;
-  version: string;
-  description: string;
-}
+export type ManifestValues = ReturnType<typeof readManifestValues>;
 
 function escapeXml(text: string) {
   return text.replaceAll(/[&<>"]/g, character => XML_ESCAPES.get(character) ?? character);
 }
 
-function readJson(relativePath: string) {
+/** A JSON file of the companion, by its path from `companion/` */
+export function readCompanionJson(relativePath: string) {
   return JSON.parse(readFileSync(new URL(relativePath, COMPANION_ROOT), "utf8"));
 }
 
-/**
- * The values the manifest is built from, read from the files that own them
- */
+/** The values the manifest is built from, read from the files that own them */
 export function readManifestValues() {
-  const { version, description } = packageSchema.parse(readJson("package.json"));
-  const identity = identitySchema.parse(readJson("packaging/store-identity.json"));
-  const values: ManifestValues = {
+  const { version, description } = packageSchema.parse(readCompanionJson("package.json"));
+  const identity = identitySchema.parse(readCompanionJson("packaging/store-identity.json"));
+  return {
     ...identity,
     name: STORE_PACKAGE.PACKAGE_NAME,
     trayAlias: STORE_PACKAGE.TRAY_ALIAS,
@@ -63,7 +52,6 @@ export function readManifestValues() {
     version,
     description
   };
-  return values;
 }
 
 /** The package version: MSIX's four parts, the last reserved for the Store, so it stays 0 */
@@ -86,8 +74,7 @@ export function buildManifest(values: ManifestValues = readManifestValues()) {
   ]);
   return readFileSync(TEMPLATE_URL, "utf8").replaceAll(PLACEHOLDER, (_match, name: string) => {
     const value = replacements.get(name);
-    const isMissing = value === undefined || value.length === 0;
-    if (isMissing) {
+    if (!value) {
       throw new Error(`the manifest template names {{${name}}} and no value is given`);
     }
 

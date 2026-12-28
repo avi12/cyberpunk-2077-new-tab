@@ -24,7 +24,7 @@ import { handOver, isHandingOver, registerSteamCopy, removeSteamCopies, stopRunn
 import { launchPickerWindow } from "#src/window/picker-launch.ts";
 
 import { startActivePings } from "./active-users.ts";
-import { createPickerGuard } from "./picker-guard.ts";
+import { createPickerGuard, FOCUS_WORD } from "./picker-guard.ts";
 import { runPicker } from "./picker-session.ts";
 import {
   createInstallPort,
@@ -55,7 +55,7 @@ const programHooks: LifecycleHandlers = {
   updated() {
     registerProgram();
   },
-  uninstall: () => installCommands.remove()
+  uninstall: installCommands.remove
 };
 
 /** Steam runs `--install` once per version and `--uninstall` right before it deletes the library folder */
@@ -103,12 +103,12 @@ export function createHandlers({
       iconPath
     });
     return {
-      focus: () => worker.postMessage("focus"),
+      focus: () => worker.postMessage(FOCUS_WORD),
       closed: new Promise<number>(resolve => worker.once("exit", resolve))
     };
   }
 
-  const handlers: Record<Command, CommandHandler> = {
+  return {
     [COMMAND.HOST]: () =>
       runHost({
         stdin: process.stdin,
@@ -133,8 +133,8 @@ export function createHandlers({
         output,
         identity,
         status: {
-          readInstall: () => readInstall(),
-          isRunning: () => presence.isRunning(),
+          readInstall,
+          isRunning: presence.isRunning,
           askVersion: manifestPath => askRegisteredHostVersion({ manifestPath })
         }
       }),
@@ -172,9 +172,7 @@ export function createHandlers({
           shell: createRealShell(),
           runtime: createRuntimePort(),
           identity: {
-            displayName: identity.displayName,
-            version: identity.version,
-            authorUrl: identity.authorUrl,
+            ...identity,
             executablePath
           },
           iconPath
@@ -203,6 +201,5 @@ export function createHandlers({
         guard: createPickerGuard(),
         openWindow: openPickerWindow
       })
-  };
-  return handlers;
+  } satisfies Record<Command, CommandHandler>;
 }

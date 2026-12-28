@@ -11,31 +11,20 @@ const MAXIMUM_LOG_KIBIBYTES = 256;
 
 const MAXIMUM_LOG_BYTES = MAXIMUM_LOG_KIBIBYTES * BYTES_PER_KIBIBYTE;
 
-const PAD_WIDTH = 2;
-
-function pad(value: number) {
-  return String(value).padStart(PAD_WIDTH, "0");
-}
-
-function timestamp(now: Date) {
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-
-  return `${date} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-}
+/** Swedish writes a date and time as `yyyy-MM-dd HH:mm:ss` */
+const TIMESTAMP_LOCALE = "sv";
 
 export function logFilePath(directory = appDataDirectory()) {
   return path.join(directory, LOG_FILE_NAME);
 }
 
 function rotateWhenFull(file: string) {
-  const current = statSync(file, { throwIfNoEntry: false });
-  const isFull = current !== undefined && current.size >= MAXIMUM_LOG_BYTES;
-  if (!isFull) {
-    return;
+  const { size = 0 } = statSync(file, { throwIfNoEntry: false }) ?? {};
+  const isFull = size >= MAXIMUM_LOG_BYTES;
+  if (isFull) {
+    rmSync(`${file}.1`, { force: true });
+    renameSync(file, `${file}.1`);
   }
-
-  rmSync(`${file}.1`, { force: true });
-  renameSync(file, `${file}.1`);
 }
 
 /** Appends `yyyy-MM-dd HH:mm:ss  message` in local time; rotates at 256 KiB to `.log.1`; never throws */
@@ -45,14 +34,14 @@ export function writeLog({
   now = () => new Date()
 }: {
   message: string;
-  directory?: string;
+  directory?: string | undefined;
   now?: () => Date;
 }) {
   try {
     mkdirSync(directory, { recursive: true });
     const file = logFilePath(directory);
     rotateWhenFull(file);
-    appendFileSync(file, `${timestamp(now())}  ${message}\n`, "utf8");
+    appendFileSync(file, `${now().toLocaleString(TIMESTAMP_LOCALE)}  ${message}\n`, "utf8");
   } catch {
     // A log is never worth an error the app has to handle
   }

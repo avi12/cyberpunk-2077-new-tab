@@ -2,8 +2,6 @@ import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { z } from "zod";
-
 import { resolveJourneysProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
 import { describeError } from "./errors.ts";
@@ -12,8 +10,7 @@ import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, readRootObject } from "./raw-json.ts";
 import { createScratchCopy } from "./scratch-copy.ts";
-import { CompanionRequest, createGuard } from "./shared.ts";
-import { isText } from "./zod-guard.ts";
+import { CompanionRequest } from "./shared.ts";
 
 /** Edge stores the snapshot time as a Windows filetime; this is its offset from the Unix epoch */
 const FILETIME_UNIX_OFFSET_MILLISECONDS = 11_644_473_600_000n;
@@ -31,57 +28,43 @@ const DATABASE_FILE_SUFFIXES = ["", "-wal", "-shm"];
 
 const NEWEST_SNAPSHOT_QUERY = "SELECT time_stamp, journeys_data FROM journeys_data ORDER BY time_stamp DESC LIMIT 1";
 
-const isBigInteger = createGuard(z.bigint());
-
 interface NewestRow {
   timeStamp: bigint;
   data: string;
 }
 
 function textOf(value: unknown) {
-  if (isText(value)) {
+  if (typeof value === "string") {
     return value;
   }
 
   return value instanceof Uint8Array ? Buffer.from(value).toString("utf8") : "";
 }
 
-function queryNewest({ databasePath, isReadOnly }: { databasePath: string; isReadOnly: boolean }) {
-  let database: DatabaseSync;
+function openDatabase({ databasePath, isReadOnly }: { databasePath: string; isReadOnly: boolean }) {
   try {
-    database = new DatabaseSync(databasePath, { readOnly: isReadOnly });
+    return new DatabaseSync(databasePath, { readOnly: isReadOnly });
   } catch (error) {
-    return {
-      isOk: false as const,
-      error: `could not open ${databasePath} - ${describeError(error)}`
-    };
+    throw new Error(`could not open ${databasePath} - ${describeError(error)}`, { cause: error });
   }
+}
 
+/** The newest snapshot, or undefined for a database without one; throws when the file will not open or read */
+function queryNewest(options: { databasePath: string; isReadOnly: boolean }) {
+  const database = openDatabase(options);
   try {
     const statement = database.prepare(NEWEST_SNAPSHOT_QUERY);
     statement.setReadBigInts(true);
     const row = statement.get();
-    const isRowIsMissing2 = row === undefined;
-    if (isRowIsMissing2) {
-      return {
-        isOk: true as const,
-        row: undefined
-      };
+    if (!row) {
+      return undefined;
     }
 
     const timeStamp = row["time_stamp"];
 
     return {
-      isOk: true as const,
-      row: {
-        timeStamp: isBigInteger(timeStamp) ? timeStamp : NO_SNAPSHOT_TIME,
-        data: textOf(row["journeys_data"])
-      }
-    };
-  } catch (error) {
-    return {
-      isOk: false as const,
-      error: describeError(error)
+      timeStamp: typeof timeStamp === "bigint" ? timeStamp : NO_SNAPSHOT_TIME,
+      data: textOf(row["journeys_data"])
     };
   } finally {
     database.close();
@@ -98,36 +81,21 @@ function isoTime(milliseconds: bigint) {
   return new Date(Number(milliseconds)).toISOString();
 }
 
-/** Parsing is not reading: a malformed snapshot is refused as it is, and copying the file would not help */
 function interpret(row: NewestRow | undefined) {
-  const isRowIsMissing = row === undefined;
-  if (isRowIsMissing) {
+  if (!row) {
     return {
-      snapshot: undefined,
-      error: ""
+      journeys: "[]",
+      snapshotTime: null
     };
   }
 
-  try {
-    const milliseconds = row.timeStamp / MICROSECONDS_PER_MILLISECOND - FILETIME_UNIX_OFFSET_MILLISECONDS;
-    const stored = readRootObject(row.data);
-
-    return {
-      snapshot: {
-        journeys: rawArrayMember({
-          members: stored,
-          name: "journeys"
-        }),
-        snapshotTime: isoTime(milliseconds)
-      },
-      error: ""
-    };
-  } catch (error) {
-    return {
-      snapshot: undefined,
-      error: describeError(error)
-    };
-  }
+  return {
+    journeys: rawArrayMember({
+      members: readRootObject(row.data),
+      name: "journeys"
+    }),
+    snapshotTime: isoTime(row.timeStamp / MICROSECONDS_PER_MILLISECOND - FILETIME_UNIX_OFFSET_MILLISECONDS)
+  };
 }
 
 /** The copy keeps the original's name, because SQLite finds the write-ahead log by deriving it from that */
@@ -142,52 +110,36 @@ function copyDatabase({ databasePath, temporaryDirectory }: { databasePath: stri
   return copyPath;
 }
 
-function readCopy({ databasePath, directory }: { databasePath: string; directory: string }) {
+function queryCopy({ databasePath, directory }: { databasePath: string; directory: string }) {
+  const scratch = createScratchCopy(directory);
   try {
-    const scratch = createScratchCopy(directory);
-    try {
-      const copyPath = copyDatabase({
+    return queryNewest({
+      databasePath: copyDatabase({
         databasePath,
         temporaryDirectory: scratch.directory
-      });
-      const queried = queryNewest({
-        databasePath: copyPath,
-        isReadOnly: false
-      });
-
-      return queried.isOk
-        ? interpret(queried.row)
-        : {
-            snapshot: undefined,
-            error: queried.error
-          };
-    } finally {
-      scratch.dispose();
-    }
-  } catch (error) {
-    return {
-      snapshot: undefined,
-      error: describeError(error)
-    };
+      }),
+      isReadOnly: false
+    });
+  } finally {
+    scratch.dispose();
   }
 }
 
 /** The live file read-only first; a copy only when it will not open or read */
-function readNewestSnapshot({ databasePath, directory }: { databasePath: string; directory: string }) {
-  const live = queryNewest({
-    databasePath,
-    isReadOnly: true
-  });
-  if (live.isOk) {
-    return interpret(live.row);
+function queryLiveOrCopy({ databasePath, directory }: { databasePath: string; directory: string }) {
+  try {
+    return queryNewest({
+      databasePath,
+      isReadOnly: true
+    });
+  } catch (error) {
+    writeLog({
+      message: `journeys: the live database would not open, reading a copy - ${describeError(error)}`,
+      directory
+    });
   }
 
-  writeLog({
-    message: `journeys: the live database would not open, reading a copy - ${live.error}`,
-    directory
-  });
-
-  return readCopy({
+  return queryCopy({
     databasePath,
     directory
   });
@@ -200,38 +152,41 @@ export function readJourneys({ profile, location = {} }: { profile: string; loca
     profile,
     location
   });
-  const isCandidateIsMissing2 = candidate === undefined;
-  if (isCandidateIsMissing2) {
+  if (!candidate) {
     return Answer.nothingToRead("No Edge profile on this machine has generated any journeys yet");
   }
 
-  const { snapshot, error } = readNewestSnapshot({
-    databasePath: candidate.path,
-    directory
-  });
-  const isErrorLengthAbove0 = error.length > 0;
-  if (isErrorLengthAbove0) {
+  try {
+    // Parsing is not reading: a malformed snapshot is refused as it is, and copying the file would not help
+    const { journeys, snapshotTime } = interpret(
+      queryLiveOrCopy({
+        databasePath: candidate.path,
+        directory
+      })
+    );
+
+    return Answer.success()
+      .addText({
+        name: "profile",
+        value: candidate.profile
+      })
+      .addRaw({
+        name: CompanionRequest.JOURNEYS,
+        rawJson: journeys
+      })
+      .addText({
+        name: "snapshotTime",
+        value: snapshotTime
+      });
+  } catch (error) {
+    const message = describeError(error);
     writeLog({
-      message: `journeys: could not be read - ${error}`,
+      message: `journeys: could not be read - ${message}`,
       directory
     });
 
-    return Answer.refusal(`Edge's journeys database could not be read - ${error}`);
+    return Answer.refusal(`Edge's journeys database could not be read - ${message}`);
   }
-
-  return Answer.success()
-    .addText({
-      name: "profile",
-      value: candidate.profile
-    })
-    .addRaw({
-      name: CompanionRequest.JOURNEYS,
-      rawJson: snapshot?.journeys ?? "[]"
-    })
-    .addText({
-      name: "snapshotTime",
-      value: snapshot?.snapshotTime ?? null
-    });
 }
 
 /**
@@ -243,15 +198,18 @@ export function newestSnapshotTime({ profile, location = {} }: { profile: string
     profile,
     location
   });
-  const isCandidateIsMissing = candidate === undefined;
-  if (isCandidateIsMissing) {
+  if (!candidate) {
     return NO_SNAPSHOT_TIME;
   }
 
-  const queried = queryNewest({
-    databasePath: candidate.path,
-    isReadOnly: true
-  });
+  try {
+    const newest = queryNewest({
+      databasePath: candidate.path,
+      isReadOnly: true
+    });
 
-  return queried.isOk ? (queried.row?.timeStamp ?? NO_SNAPSHOT_TIME) : NO_SNAPSHOT_TIME;
+    return newest?.timeStamp ?? NO_SNAPSHOT_TIME;
+  } catch {
+    return NO_SNAPSHOT_TIME;
+  }
 }

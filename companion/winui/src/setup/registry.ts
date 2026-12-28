@@ -20,8 +20,6 @@ export interface Registry {
   deleteValue(key: string, name: string): void;
 }
 
-export type RegistryRunner = (args: string[]) => string;
-
 function runRegistryTool(args: string[]) {
   return execFileSync("reg.exe", args, {
     encoding: "utf8",
@@ -35,80 +33,49 @@ function escapePattern(text: string) {
   return text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
 
-function tryRun({ run, args }: { run: RegistryRunner; args: string[] }) {
-  try {
-    return run(args);
-  } catch {
-    return undefined;
-  }
-}
-
-function textOf({ output, pattern }: { output: string | undefined; pattern: RegExp }) {
-  const hasNoOutput = output === undefined;
-  if (hasNoOutput) {
-    return undefined;
-  }
-
-  const [, text] = pattern.exec(output) ?? [];
-  return text === undefined ? undefined : text.trim();
-}
-
 /**
  * The registry through `reg.exe`, one short process per call, so no console
  * window appears and nothing native has to load; `run` is injectable so a test
  * never reaches the real registry
  */
-export function createRegistry({ run = runRegistryTool }: { run?: RegistryRunner } = {}) {
+export function createRegistry({ run = runRegistryTool }: { run?: (args: string[]) => string } = {}) {
   function path(key: string) {
     return `${HIVE}\\${key}`;
   }
 
+  function tryRun(args: string[]) {
+    try {
+      return run(args);
+    } catch {
+      return "";
+    }
+  }
+
   const defaultPattern = new RegExp(`^\\s+.*?${COLUMN_GAP}${STRING_TYPES}(?:${COLUMN_GAP}${LINE_END})?$`, "mu");
 
-  const registry: Registry = {
+  return {
     readDefault(key) {
-      const output = tryRun({
-        run,
-        args: ["query", path(key), "/ve"]
-      });
-      const value = textOf({
-        output,
-        pattern: defaultPattern
-      });
+      const value = defaultPattern.exec(tryRun(["query", path(key), "/ve"]))?.[1]?.trim();
       return value === UNSET_DEFAULT ? undefined : value;
     },
     setDefault(key, value) {
       run(["add", path(key), "/ve", "/t", "REG_SZ", "/d", value, "/f"]);
     },
     deleteKey(key) {
-      tryRun({
-        run,
-        args: ["delete", path(key), "/f"]
-      });
+      tryRun(["delete", path(key), "/f"]);
     },
     readValue(key, name) {
-      const output = tryRun({
-        run,
-        args: ["query", path(key), "/v", name]
-      });
       const pattern = new RegExp(
         `^\\s+${escapePattern(name)}${COLUMN_GAP}${STRING_TYPES}(?:${COLUMN_GAP}${LINE_END})?$`,
         "imu"
       );
-      return textOf({
-        output,
-        pattern
-      });
+      return pattern.exec(tryRun(["query", path(key), "/v", name]))?.[1]?.trim();
     },
     setValue(key, name, value) {
       run(["add", path(key), "/v", name, "/t", "REG_SZ", "/d", value, "/f"]);
     },
     deleteValue(key, name) {
-      tryRun({
-        run,
-        args: ["delete", path(key), "/v", name, "/f"]
-      });
+      tryRun(["delete", path(key), "/v", name, "/f"]);
     }
-  };
-  return registry;
+  } satisfies Registry;
 }

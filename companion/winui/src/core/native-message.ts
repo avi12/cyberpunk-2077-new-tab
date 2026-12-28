@@ -13,13 +13,7 @@ const MAXIMUM_MESSAGE_MEBIBYTES = 64;
 
 export const MAXIMUM_MESSAGE_BYTES = MAXIMUM_MESSAGE_MEBIBYTES * BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 
-const REQUEST_KINDS: readonly string[] = Object.values(CompanionRequestKind);
-
 export const isKnownRequestKind = createGuard(z.enum(CompanionRequestKind));
-
-export function requestKindNames() {
-  return REQUEST_KINDS.join(", ");
-}
 
 /** A 4-byte little-endian length, then the UTF-8 bytes */
 export function frame(json: string) {
@@ -78,8 +72,7 @@ export async function readFirstMessage({
     stream,
     byteCount: LENGTH_PREFIX_BYTES
   });
-  const isHeaderIsMissing = header === undefined;
-  if (isHeaderIsMissing) {
+  if (!header) {
     return undefined;
   }
 
@@ -89,8 +82,7 @@ export async function readFirstMessage({
     return undefined;
   }
 
-  const isLengthIs0 = length === 0;
-  if (isLengthIs0) {
+  if (!length) {
     return "";
   }
 

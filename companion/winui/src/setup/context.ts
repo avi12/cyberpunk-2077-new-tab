@@ -39,9 +39,12 @@ export interface SetupOptions {
 export function launcherPath(env: NodeJS.ProcessEnv = process.env) {
   const own = env[LAUNCHER_ENV] ?? process.execPath;
   const installRoot = env[INSTALL_ROOT_ENV];
-  const rootLauncher = installRoot === undefined ? "" : join(installRoot, LAUNCHER_FILE_NAME);
-  const isRootLauncherPresent = rootLauncher.length > 0 && nodeFs.existsSync(rootLauncher);
-  return isRootLauncherPresent ? rootLauncher : own;
+  if (installRoot === undefined) {
+    return own;
+  }
+
+  const rootLauncher = join(installRoot, LAUNCHER_FILE_NAME);
+  return nodeFs.existsSync(rootLauncher) ? rootLauncher : own;
 }
 
 /** The launcher in the Steam library that the last hand-over recorded, while it is still there */
@@ -59,13 +62,14 @@ export function resolveContext(options: SetupOptions = {}) {
   const identity = options.identity ?? IDENTITY;
   const executablePath = options.executablePath ?? launcherPath(env);
   const lowerExecutable = executablePath.toLowerCase();
-  const versionsDirectory = join(appDataDirectory(env), APP_FOLDER);
-  const hostDirectory = join(appDataDirectory(env), identity.hostFolder);
+  const appData = appDataDirectory(env);
+  const versionsDirectory = join(appData, APP_FOLDER);
+  const hostDirectory = join(appData, identity.hostFolder);
   const isInsidePackage = lowerExecutable.includes(PACKAGED_APPS_SEGMENT.toLowerCase());
   const isInsideCopy = lowerExecutable.startsWith(`${versionsDirectory.toLowerCase()}${sep}`);
   const fileSystem = options.fs ?? nodeFs;
   const isSteamBuild = identity.variant === VARIANT.STEAM;
-  const steamLauncherRecordPath = join(appDataDirectory(env), STEAM_LAUNCHER_RECORD);
+  const steamLauncherRecordPath = join(appData, STEAM_LAUNCHER_RECORD);
   const steamLauncher = isSteamBuild
     ? recordedLauncher({
         recordPath: steamLauncherRecordPath,
@@ -96,10 +100,9 @@ export function resolveContext(options: SetupOptions = {}) {
     steamLauncher,
     /** What Windows starts at login: for a Steam copy the library's launcher, which picks up what Steam updated */
     startupPath: steamLauncher ?? executablePath,
-    aliasPathOf: (alias: string) =>
-      aliasPath({
-        alias,
-        env
-      })
+    hostAliasPath: aliasPath({
+      alias: identity.hostAlias,
+      env
+    })
   };
 }

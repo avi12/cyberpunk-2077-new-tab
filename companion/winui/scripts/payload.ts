@@ -1,24 +1,24 @@
 /**
- * The payload both variants ship: the launcher, the pinned `runtime
-ode.exe`, `dist-app\` and `assets\`
+ * The payload both variants ship: the launcher, the pinned `runtime\node.exe`, `dist-app\` and `assets\`
  * (the MSIX adds its manifest, the standalone build its update feed address)
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { readCompanionJson } from "#package/manifest.ts";
 import { extensionIdentitySchema, localAppData, packageSchema, storeIdentitySchema } from "#src/core/identity.ts";
-import { IDENTITY_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
+import { IDENTITY_FILE_NAME, LAUNCHER_FILE_NAME, VARIANT_FILE_NAME } from "#src/core/variants.ts";
 import type { Variant } from "#src/core/variants.ts";
 
 const WINUI_DIRECTORY = fileURLToPath(new URL("../", import.meta.url));
 const COMPANION_DIRECTORY = join(WINUI_DIRECTORY, "..");
 export const OUTPUT_DIRECTORY = join(COMPANION_DIRECTORY, "..", ".output", "companion-winui");
 const LAUNCHER_DIRECTORY = join(WINUI_DIRECTORY, "src-tauri", "launcher");
-const LAUNCHER_BUILT = join(LAUNCHER_DIRECTORY, "target", "release", "cyber-journeys.exe");
+const LAUNCHER_BUILT = join(LAUNCHER_DIRECTORY, "target", "release", LAUNCHER_FILE_NAME);
 const BUNDLE_DIRECTORY = join(WINUI_DIRECTORY, "dist-app");
 
 /** Raise both together: the hash is node-v<version>-win-x64.zip's line in https://nodejs.org/dist/v<version>/SHASUMS256.txt */
@@ -30,10 +30,10 @@ export function localCacheDirectory(name: string) {
 
 const NODE_CACHE = join(localCacheDirectory("node-cache"), `v${NODE_VERSION}`);
 
-export function run({ file, args, cwd }: { file: string; args: string[]; cwd?: string }) {
-  return execFileSync(file, args, {
+export function run({ file, args, cwd = process.cwd() }: { file: string; args: string[]; cwd?: string }) {
+  execFileSync(file, args, {
     stdio: "inherit",
-    ...(cwd === undefined ? {} : { cwd })
+    cwd
   });
 }
 
@@ -60,22 +60,20 @@ async function pinnedNode() {
     return nodePath;
   }
 
-  mkdirSync(NODE_CACHE, { recursive: true });
   const zipName = `node-v${NODE_VERSION}-win-x64.zip`;
   const zip = await downloadPinned({
     url: `https://nodejs.org/dist/v${NODE_VERSION}/${zipName}`,
     sha256: NODE_ZIP_SHA256
   });
-  const zipPath = join(NODE_CACHE, zipName);
   const extractDirectory = join(NODE_CACHE, "extract");
-  writeFileSync(zipPath, zip);
+  const zipPath = join(extractDirectory, zipName);
   mkdirSync(extractDirectory, { recursive: true });
+  writeFileSync(zipPath, zip);
   run({
     file: join(process.env["SystemRoot"] ?? String.raw`C:\Windows`, "System32", "tar.exe"),
     args: ["-xf", zipPath, "-C", extractDirectory]
   });
   cpSync(join(extractDirectory, `node-v${NODE_VERSION}-win-x64`, "node.exe"), nodePath);
-  rmSync(zipPath, { force: true });
   rmSync(extractDirectory, {
     recursive: true,
     force: true
@@ -97,19 +95,9 @@ export function build() {
 }
 
 /** The tile and Store images come from the extension's logo renderer, the one source of the logo files */
-function writeStoreImages(directory: string) {
-  const assetsModule = pathToFileURL(join(COMPANION_DIRECTORY, "packaging", "assets.mjs")).href;
-  run({
-    file: process.execPath,
-    args: [
-      "-e",
-      `import(${JSON.stringify(assetsModule)}).then(module => module.writeAssets(${JSON.stringify(directory)}))`
-    ]
-  });
-}
-
-function readCompanionJson(relativePath: string) {
-  return JSON.parse(readFileSync(join(COMPANION_DIRECTORY, relativePath), "utf8"));
+async function writeStoreImages(directory: string) {
+  const { writeAssets } = await import(pathToFileURL(join(COMPANION_DIRECTORY, "packaging", "assets.mjs")).href);
+  writeAssets(directory);
 }
 
 /** The version of the app, which is the one the release and the identity share */
@@ -150,9 +138,7 @@ export async function stagePayload({
   variant: Variant;
   updateFeedUrl?: string;
 }) {
-  const isBundleBuilt = existsSync(join(BUNDLE_DIRECTORY, "main.js"));
-  const isLauncherBuilt = existsSync(LAUNCHER_BUILT);
-  const isIncomplete = !isLauncherBuilt || !isBundleBuilt;
+  const isIncomplete = !existsSync(LAUNCHER_BUILT) || !existsSync(join(BUNDLE_DIRECTORY, "main.js"));
   if (isIncomplete) {
     throw new Error("the launcher or dist-app/main.js is missing: run without --skip-build");
   }
@@ -160,11 +146,11 @@ export async function stagePayload({
   const node = await pinnedNode();
   emptyDirectory(directory);
   mkdirSync(join(directory, "runtime"), { recursive: true });
-  cpSync(LAUNCHER_BUILT, join(directory, "cyber-journeys.exe"));
+  cpSync(LAUNCHER_BUILT, join(directory, LAUNCHER_FILE_NAME));
   cpSync(node, join(directory, "runtime", "node.exe"));
   cpSync(BUNDLE_DIRECTORY, join(directory, "dist-app"), { recursive: true });
   cpSync(join(WINUI_DIRECTORY, "assets"), join(directory, "assets"), { recursive: true });
-  writeStoreImages(join(directory, "assets"));
+  await writeStoreImages(join(directory, "assets"));
   writeFileSync(join(directory, IDENTITY_FILE_NAME), `${JSON.stringify(payloadIdentity(updateFeedUrl))}\n`, "utf8");
   writeFileSync(join(directory, VARIANT_FILE_NAME), `${JSON.stringify({ variant })}\n`, "utf8");
 }

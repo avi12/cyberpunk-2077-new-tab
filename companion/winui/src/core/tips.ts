@@ -3,7 +3,6 @@ import { readFileSync, statSync } from "node:fs";
 import { resolveTipsProfile } from "./edge-paths.ts";
 import type { ProfileLocation } from "./edge-paths.ts";
 import { describeError } from "./errors.ts";
-import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
 import { Answer } from "./payload.ts";
 import { rawArrayMember, rawTextMember, readRootObject } from "./raw-json.ts";
@@ -17,8 +16,7 @@ export function tipsCachedAt({ profile, location = {} }: { profile: string; loca
     profile,
     location
   });
-  const isCandidateIsMissing2 = candidate === undefined;
-  if (isCandidateIsMissing2) {
+  if (!candidate) {
     return 0;
   }
 
@@ -35,8 +33,7 @@ export function readTips({ profile, location = {} }: { profile: string; location
     profile,
     location
   });
-  const isCandidateIsMissing = candidate === undefined;
-  if (isCandidateIsMissing) {
+  if (!candidate) {
     return Answer.nothingToRead("No Edge profile on this machine has cached any Copilot tips yet");
   }
 
@@ -66,7 +63,7 @@ export function readTips({ profile, location = {} }: { profile: string; location
     const message = describeError(error);
     writeLog({
       message: `tips: could not be read - ${message}`,
-      directory: location.appDataDirectory ?? appDataDirectory()
+      directory: location.appDataDirectory
     });
 
     return Answer.refusal(`Edge's Copilot tips cache could not be read - ${message}`);

@@ -1,3 +1,5 @@
+import type { EdgeProfile } from "#src/core/edge-profile.ts";
+
 export interface TrayIdentity {
   readonly displayName: string;
   readonly version: string;
@@ -30,10 +32,7 @@ export interface StartupPort {
   set(isEnabled: boolean): boolean;
 }
 
-export interface ProfileEntry {
-  readonly directory: string;
-  readonly name: string;
-}
+export type ProfileEntry = Readonly<EdgeProfile>;
 
 export interface ProfilesPort {
   list(): readonly ProfileEntry[];

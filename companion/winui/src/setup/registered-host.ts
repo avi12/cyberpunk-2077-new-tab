@@ -3,16 +3,16 @@ import type { Readable, Writable } from "node:stream";
 
 import { z } from "zod";
 
+import { COMMAND } from "#src/cli/command.ts";
 import { frame, readFirstMessage } from "#src/core/native-message.ts";
 import { CompanionAnswerField, CompanionRequestField, CompanionRequestKind } from "#src/core/shared.ts";
-import { isText } from "#src/core/zod-guard.ts";
 
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 import { hostEntryIn } from "./host-manifest.ts";
 
 const REPLY_TIMEOUT_MILLISECONDS = 5000;
-const HOST_ARGUMENT = "host";
+const WOULD_NOT_START = "the host would not start";
 const VERSION_REQUEST = JSON.stringify({ [CompanionRequestField.KIND]: CompanionRequestKind.VERSION });
 const messageShape = z.record(z.string(), z.unknown());
 const BATCH_PATTERN = /\.(?:bat|cmd)$/iu;
@@ -30,12 +30,10 @@ export interface HostCommand {
   isVerbatim: boolean;
 }
 
-export type SpawnHost = (command: HostCommand) => HostProcess;
-
 export type VersionAnswer = { version: string } | { error: string };
 
 export type AskOptions = SetupOptions & {
-  spawnHost?: SpawnHost;
+  spawnHost?: (command: HostCommand) => HostProcess;
   timeoutMilliseconds?: number;
 };
 
@@ -57,69 +55,49 @@ function hostCommandFor(launcher: string) {
       }
     : {
         file: launcher,
-        args: [HOST_ARGUMENT],
+        args: [COMMAND.HOST],
         isVerbatim: false
       };
 }
 
 function registeredLauncher({ manifestPath, options }: { manifestPath: string; options: SetupOptions }) {
-  const context = resolveContext(options);
-  const isUnregistered = manifestPath.length === 0;
-  if (isUnregistered) {
+  const { fs } = resolveContext(options);
+  if (!manifestPath) {
     return { error: "nothing is registered with Edge" };
   }
 
-  if (!context.fs.existsSync(manifestPath)) {
+  if (!fs.existsSync(manifestPath)) {
     return { error: "the registered manifest is gone" };
   }
 
   const launcher = hostEntryIn({
     filePath: manifestPath,
-    fs: context.fs
+    fs
   });
-  const hasNoLauncher = launcher.length === 0;
-  if (hasNoLauncher) {
+  if (!launcher) {
     return { error: "the registered manifest names no launcher" };
   }
 
-  if (!context.fs.existsSync(launcher)) {
+  if (!fs.existsSync(launcher)) {
     return { error: `the launcher it names is gone - ${launcher}` };
   }
 
   return { launcher };
 }
 
-function tryStart({ spawnHost, launcher }: { spawnHost: SpawnHost; launcher: string }) {
-  try {
-    return spawnHost(hostCommandFor(launcher));
-  } catch {
-    return undefined;
-  }
-}
-
-function parseMessage(reply: string) {
-  try {
-    const parsed = messageShape.safeParse(JSON.parse(reply));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function versionFrom(reply: string | undefined) {
-  const isEmpty = reply === undefined || reply.length === 0;
-  if (isEmpty) {
+  if (!reply) {
     return { error: "the host answered nothing" };
   }
 
-  const message = parseMessage(reply);
-  const isMessage = message !== undefined;
-  if (!isMessage) {
+  try {
+    const version = messageShape.parse(JSON.parse(reply))[CompanionAnswerField.VERSION];
+    return typeof version === "string"
+      ? { version }
+      : { error: "the host answered nothing a version could be read out of" };
+  } catch {
     return { error: "the host answered something that is not a message" };
   }
-
-  const version = message[CompanionAnswerField.VERSION];
-  return isText(version) ? { version } : { error: "the host answered nothing a version could be read out of" };
 }
 
 function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutMilliseconds: number }) {
@@ -128,22 +106,14 @@ function awaitReply({ host, timeoutMilliseconds }: { host: HostProcess; timeoutM
       resolve({ error: `the host did not answer within ${timeoutMilliseconds}ms` });
     }, timeoutMilliseconds);
     host.once("error", () => {
-      resolve({ error: "the host would not start" });
+      resolve({ error: WOULD_NOT_START });
     });
     host.stdin.on("error", () => undefined);
     host.stdin.write(frame(VERSION_REQUEST));
-    readFirstMessage({ stream: host.stdout })
-      .then(
-        reply => {
-          resolve(versionFrom(reply));
-        },
-        () => {
-          resolve({ error: "the host answered nothing" });
-        }
-      )
-      .finally(() => {
-        clearTimeout(timer);
-      });
+    void readFirstMessage({ stream: host.stdout }).then(reply => {
+      clearTimeout(timer);
+      resolve(versionFrom(reply));
+    });
   });
 }
 
@@ -169,13 +139,11 @@ export async function askRegisteredHostVersion({
   }
 
   const { spawnHost = spawnReal, timeoutMilliseconds = REPLY_TIMEOUT_MILLISECONDS } = options;
-  const host = tryStart({
-    spawnHost,
-    launcher: resolved.launcher
-  });
-  const hasStarted = host !== undefined;
-  if (!hasStarted) {
-    return { error: "the host would not start" };
+  let host: HostProcess;
+  try {
+    host = spawnHost(hostCommandFor(resolved.launcher));
+  } catch {
+    return { error: WOULD_NOT_START };
   }
 
   try {

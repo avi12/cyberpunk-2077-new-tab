@@ -1,16 +1,13 @@
 import { fstatSync } from "node:fs";
 import { Socket } from "node:net";
 
-const STDOUT_DESCRIPTOR = 1;
-const STDERR_DESCRIPTOR = 2;
-
 const MessageKind = {
   INFORMATION: "information",
   ERROR: "error"
 } as const;
 export type MessageKind = (typeof MessageKind)[keyof typeof MessageKind];
 
-export interface ReportOptions {
+interface ReportOptions {
   isConsoleAttached?: () => boolean;
   writeOut?: (text: string) => void;
   writeError?: (text: string) => void;
@@ -41,43 +38,22 @@ export function isDescriptorReachable({
   return kind !== undefined && (kind.isFile || kind.isPipe);
 }
 
-/** On Windows `fstat` reports a pipe as neither a file nor a FIFO, but Node gives a pipe a `Socket` for its stream */
-function isPipeStream(descriptor: number) {
-  const stream = descriptor === STDOUT_DESCRIPTOR ? process.stdout : process.stderr;
-  return stream instanceof Socket;
-}
-
-function kindOfDescriptor(descriptor: number) {
-  try {
-    const stats = fstatSync(descriptor);
-    return {
-      isFile: stats.isFile(),
-      isPipe: stats.isFIFO() || isPipeStream(descriptor)
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-function hasConsole() {
-  return (
-    isDescriptorReachable({
-      isTerminal: process.stdout.isTTY === true,
-      kindOf: () => kindOfDescriptor(STDOUT_DESCRIPTOR)
-    }) ||
-    isDescriptorReachable({
-      isTerminal: process.stderr.isTTY === true,
-      kindOf: () => kindOfDescriptor(STDERR_DESCRIPTOR)
-    })
-  );
-}
-
-function writeOutReal(text: string) {
-  process.stdout.write(`${text}\n`);
-}
-
-function writeErrorReal(text: string) {
-  process.stderr.write(`${text}\n`);
+function isReachable(stream: typeof process.stdout | typeof process.stderr) {
+  return isDescriptorReachable({
+    isTerminal: stream.isTTY === true,
+    kindOf() {
+      try {
+        const stats = fstatSync(stream.fd);
+        return {
+          isFile: stats.isFile(),
+          // On Windows `fstat` reports a pipe as neither a file nor a FIFO, but Node gives a pipe a `Socket` for its stream
+          isPipe: stats.isFIFO() || stream instanceof Socket
+        };
+      } catch {
+        return undefined;
+      }
+    }
+  });
 }
 
 /**
@@ -85,15 +61,16 @@ function writeErrorReal(text: string) {
  * is one (asked once, late), and otherwise are collected and shown together by
  * `showMessage` when `finish` is called; `showMessage` does nothing by default
  */
-export function createReport(options: ReportOptions = {}) {
-  const writeOut = options.writeOut ?? writeOutReal;
-  const writeError = options.writeError ?? writeErrorReal;
-  const showMessage = options.showMessage ?? (() => undefined);
-  const askConsole = options.isConsoleAttached ?? hasConsole;
+export function createReport({
+  isConsoleAttached = () => isReachable(process.stdout) || isReachable(process.stderr),
+  writeOut = text => process.stdout.write(`${text}\n`),
+  writeError = text => process.stderr.write(`${text}\n`),
+  showMessage = () => undefined
+}: ReportOptions = {}) {
   const lines: string[] = [];
   let isConsole: boolean | undefined = undefined;
   function isAttached() {
-    isConsole ??= askConsole();
+    isConsole ??= isConsoleAttached();
     return isConsole;
   }
 
@@ -106,8 +83,7 @@ export function createReport(options: ReportOptions = {}) {
       }
     },
     finish(title: string) {
-      const hasLines = lines.length > 0;
-      const shouldShow = !isAttached() && hasLines;
+      const shouldShow = !isAttached() && lines.length > 0;
       if (shouldShow) {
         showMessage({
           title,

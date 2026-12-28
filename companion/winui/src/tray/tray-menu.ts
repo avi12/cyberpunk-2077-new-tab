@@ -19,7 +19,7 @@ const MENU_LABELS = {
   QUIT: "Quit"
 } as const;
 
-export interface TrayMenuContext {
+interface TrayMenuContext {
   status(): string;
   version: string;
   isProfileChoiceOffered(): boolean;
@@ -41,15 +41,6 @@ export function iconDirectoryOf(iconPath: string) {
 export function createTrayMenu(context: TrayMenuContext) {
   function iconOf(name: (typeof MENU_ICON_NAMES)[number]) {
     return { tinted: path.join(context.iconDirectory, `${name}.png`) };
-  }
-
-  function startupLabel() {
-    return context.isStartManagedByWindows() ? MENU_LABELS.STARTUP_MANAGED : MENU_LABELS.STARTUP;
-  }
-
-  function isStartupChecked() {
-    const isManaged = context.isStartManagedByWindows();
-    return !isManaged && context.isStartingWithWindows();
   }
 
   return defineMenu([
@@ -90,9 +81,9 @@ export function createTrayMenu(context: TrayMenuContext) {
     {
       kind: MenuItemKind.CHECK,
       id: "startup",
-      label: startupLabel,
+      label: () => (context.isStartManagedByWindows() ? MENU_LABELS.STARTUP_MANAGED : MENU_LABELS.STARTUP),
       icon: iconOf("startup"),
-      isChecked: isStartupChecked,
+      isChecked: () => !context.isStartManagedByWindows() && context.isStartingWithWindows(),
       onselect: context.toggleStartup
     },
     {

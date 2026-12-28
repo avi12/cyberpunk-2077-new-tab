@@ -17,30 +17,18 @@ function quote(text: string) {
   return `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
 }
 
-function blockText({ block, depth }: { block: VdfBlock; depth: number }) {
-  const indent = INDENT.repeat(depth);
+function vdf(block: VdfBlock) {
   let text = "";
   for (const [key, value] of Object.entries(block)) {
     if (typeof value === "string") {
-      text += `${indent}${quote(key)} ${quote(value)}\n`;
+      text += `${quote(key)} ${quote(value)}\n`;
       continue;
     }
 
-    const inner = blockText({
-      block: value,
-      depth: depth + 1
-    });
-    text += `${indent}${quote(key)}\n${indent}{\n${inner}${indent}}\n`;
+    text += `${quote(key)}\n{\n${vdf(value).replaceAll(/^(?=.)/gmu, INDENT)}}\n`;
   }
 
   return text;
-}
-
-function vdf(block: VdfBlock) {
-  return blockText({
-    block,
-    depth: 0
-  });
 }
 
 function installedFile(relativePath: string) {

@@ -6,7 +6,7 @@ import { selfUpdateSource } from "./self-update.ts";
 
 const PUBLISHER = "avi12";
 
-export type ProgramEntryOptions = SetupOptions & {
+type ProgramEntryOptions = SetupOptions & {
   installProgram?: typeof install;
   uninstallProgram?: typeof uninstall;
 };
@@ -30,8 +30,7 @@ function entryOf(options: SetupOptions) {
  */
 export function registerProgram({ installProgram = install, ...options }: ProgramEntryOptions = {}) {
   const { context, root } = entryOf(options);
-  const isUnavailable = root === undefined;
-  if (isUnavailable) {
+  if (!root) {
     return false;
   }
 
@@ -52,8 +51,7 @@ export function registerProgram({ installProgram = install, ...options }: Progra
  */
 export function unregisterProgram({ uninstallProgram = uninstall, ...options }: ProgramEntryOptions = {}) {
   const { context, root } = entryOf(options);
-  const isUnavailable = root === undefined;
-  if (isUnavailable) {
+  if (!root) {
     return false;
   }
 

@@ -1,27 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { isPermissionDenied } from "./errors.ts";
-import { appDataDirectory } from "./identity.ts";
+import { isProcessAlive } from "./errors.ts";
 
 const SCRATCH_FOLDER = "snapshot";
 
 const LEASE_FILE_NAME = "reading";
 
 const RANDOM_NAME_BYTES = 6;
-
-function isAlive(processId: number) {
-  try {
-    process.kill(processId, 0);
-
-    return true;
-  } catch (error) {
-    const isDenied = isPermissionDenied(error);
-
-    return isDenied;
-  }
-}
 
 function tryRemove(directory: string) {
   try {
@@ -36,31 +23,10 @@ function tryRemove(directory: string) {
 
 /** A lease naming a process that is gone is abandoned; a directory with no lease is being made right now */
 function isAbandoned(directory: string) {
-  const lease = path.join(directory, LEASE_FILE_NAME);
-  if (!existsSync(lease)) {
-    return false;
-  }
-
   try {
-    const owner = Number.parseInt(readFileSync(lease, "utf8"), 10);
-
-    return !isAlive(owner);
+    return !isProcessAlive(Number.parseInt(readFileSync(path.join(directory, LEASE_FILE_NAME), "utf8"), 10));
   } catch {
     return false;
-  }
-}
-
-function removeAbandonedCopies(root: string) {
-  if (!existsSync(root)) {
-    return;
-  }
-
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    const directory = path.join(root, entry.name);
-    const isEntryIsDirectoryAndIsAbandonedDirector = entry.isDirectory() && isAbandoned(directory);
-    if (isEntryIsDirectoryAndIsAbandonedDirector) {
-      tryRemove(directory);
-    }
   }
 }
 
@@ -68,17 +34,22 @@ function removeAbandonedCopies(root: string) {
  * A leaf of its own under `<app data>\snapshot` for one read, so two hosts never read each other's
  * copy; whatever a killed read left behind is swept first. The lease file names the owning process
  */
-export function createScratchCopy(directory = appDataDirectory()) {
-  const root = path.join(directory, SCRATCH_FOLDER);
-  removeAbandonedCopies(root);
-  const scratchDirectory = path.join(root, randomBytes(RANDOM_NAME_BYTES).toString("hex"));
-  mkdirSync(scratchDirectory, { recursive: true });
-  writeFileSync(path.join(scratchDirectory, LEASE_FILE_NAME), String(process.pid), { flag: "wx" });
+export function createScratchCopy(appDataDirectory: string) {
+  const root = path.join(appDataDirectory, SCRATCH_FOLDER);
+  mkdirSync(root, { recursive: true });
+  for (const name of readdirSync(root)) {
+    const leftover = path.join(root, name);
+    if (isAbandoned(leftover)) {
+      tryRemove(leftover);
+    }
+  }
+
+  const directory = path.join(root, randomBytes(RANDOM_NAME_BYTES).toString("hex"));
+  mkdirSync(directory);
+  writeFileSync(path.join(directory, LEASE_FILE_NAME), String(process.pid), { flag: "wx" });
 
   return {
-    directory: scratchDirectory,
-    dispose() {
-      tryRemove(scratchDirectory);
-    }
+    directory,
+    dispose: () => tryRemove(directory)
   };
 }

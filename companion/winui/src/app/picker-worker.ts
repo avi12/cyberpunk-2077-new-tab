@@ -2,14 +2,13 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import { runPickerWindow } from "#src/window/picker-window.ts";
 
+import { FOCUS_WORD } from "./picker-guard.ts";
 import { createPickerPorts } from "./ports.ts";
-
-const FOCUS_MESSAGE = "focus";
 
 const focusRequests = {
   subscribe(onRequest: () => void) {
     function listen(message: unknown) {
-      const isFocusMessage = message === FOCUS_MESSAGE;
+      const isFocusMessage = message === FOCUS_WORD;
       if (isFocusMessage) {
         onRequest();
       }
@@ -21,7 +20,7 @@ const focusRequests = {
 };
 
 await runPickerWindow({
-  createPorts: () => createPickerPorts({ focusRequests }),
+  createPorts: () => createPickerPorts(focusRequests),
   iconPath: String(workerData.iconPath)
 });
 process.exit(0);

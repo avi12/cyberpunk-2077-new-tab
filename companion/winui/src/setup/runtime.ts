@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { basename, dirname } from "node:path";
 
+import { COMMAND } from "#src/cli/command.ts";
 import { readPayloadIdentity } from "#src/core/identity.ts";
 import { writeLog } from "#src/core/log.ts";
 import { APP_DIRECTORY_ENV, REDIST_FOLDER } from "#src/core/variants.ts";
@@ -13,7 +14,6 @@ import type { AskOptions } from "./registered-host.ts";
 import { isStartWithWindowsEnabled, setStartWithWindows } from "./startup.ts";
 
 const COMPLETE_MARKER = ".complete";
-const TRAY_ARGUMENT = "tray";
 
 export interface RuntimePresence {
   ask(word: "version"): Promise<string>;
@@ -21,7 +21,7 @@ export interface RuntimePresence {
   waitUntilRunning(isRunning: boolean): Promise<boolean>;
 }
 
-export type RuntimeOptions = SetupOptions & {
+type RuntimeOptions = SetupOptions & {
   startDetached?: (command: { file: string; argument: string }) => void;
   log?: (message: string) => void;
 };
@@ -38,14 +38,6 @@ function startDetachedReal({ file, argument }: { file: string; argument: string 
   child.unref();
 }
 
-async function runningVersion(presence: RuntimePresence) {
-  try {
-    return await presence.ask("version");
-  } catch {
-    return "";
-  }
-}
-
 /** Asks a running tray to stop and waits until it has; false when it would not */
 export async function stopRunning(presence: Pick<RuntimePresence, "requestStop" | "waitUntilRunning">) {
   return (await presence.requestStop()) && (await presence.waitUntilRunning(false));
@@ -58,13 +50,10 @@ function ensureCopy(options: SetupOptions) {
     return context.copyPath;
   }
 
-  if (context.fs.existsSync(context.copyDirectory)) {
-    context.fs.rmSync(context.copyDirectory, {
-      recursive: true,
-      force: true
-    });
-  }
-
+  context.fs.rmSync(context.copyDirectory, {
+    recursive: true,
+    force: true
+  });
   context.fs.cpSync(context.sourceDirectory, context.copyDirectory, {
     recursive: true,
     force: true,
@@ -142,20 +131,22 @@ export function removeSteamCopies(options: SetupOptions = {}) {
  * with the word `tray`, then removes other versions; a tray of this same
  * version already running means nothing happens
  */
-export async function handOver({ presence, ...options }: RuntimeOptions & { presence: RuntimePresence }) {
+export async function handOver({
+  presence,
+  log = message => writeLog({ message }),
+  startDetached = startDetachedReal,
+  ...options
+}: RuntimeOptions & { presence: RuntimePresence }) {
   const context = resolveContext(options);
-  const log = options.log ?? (message => writeLog({ message }));
-  const startDetached = options.startDetached ?? startDetachedReal;
   const steamCopyPath = context.isSteamBuild ? registerSteamCopy(options) : undefined;
-  const running = await runningVersion(presence);
+  const running = await presence.ask("version");
   const isCurrent = running === context.identity.version;
   if (isCurrent) {
     return 0;
   }
 
   const copyPath = steamCopyPath ?? ensureCopy(options);
-  const isNothingRunning = running.length === 0;
-  const isStopped = isNothingRunning || (await stopRunning(presence));
+  const isStopped = !running || (await stopRunning(presence));
   if (!isStopped) {
     throw new Error(`${context.identity.appName} ${running} is running and would not stop`);
   }
@@ -163,7 +154,7 @@ export async function handOver({ presence, ...options }: RuntimeOptions & { pres
   log(`handing the tray over to ${copyPath}`);
   startDetached({
     file: copyPath,
-    argument: TRAY_ARGUMENT
+    argument: COMMAND.TRAY
   });
   removeVersions({
     options,
@@ -176,27 +167,28 @@ export async function handOver({ presence, ...options }: RuntimeOptions & { pres
  * Hands the running app back to the package through its alias, or to the Steam library's launcher, either of which
  * stops whatever runs; nothing is awaited
  */
-export function takeOverFromPackage(options: RuntimeOptions = {}) {
+export function takeOverFromPackage({
+  log = message => writeLog({ message }),
+  startDetached = startDetachedReal,
+  ...options
+}: RuntimeOptions = {}) {
   const context = resolveContext(options);
-  const source = context.steamLauncher ?? context.aliasPathOf(context.identity.hostAlias);
+  const source = context.steamLauncher ?? context.hostAliasPath;
   if (!context.fs.existsSync(source)) {
     return;
   }
 
-  const log = options.log ?? (message => writeLog({ message }));
-  const startDetached = options.startDetached ?? startDetachedReal;
   log(`a newer build is installed - handing back to ${source}`);
   startDetached({
     file: source,
-    argument: TRAY_ARGUMENT
+    argument: COMMAND.TRAY
   });
 }
 
 /** The version Steam's library holds, else the one the registered host reports, or an empty string when there is nothing to ask */
 export async function installedVersion(options: AskOptions = {}) {
   const { steamLauncher } = resolveContext(options);
-  const isSteamCopy = steamLauncher !== undefined;
-  if (isSteamCopy) {
+  if (steamLauncher) {
     return readPayloadIdentity({ [APP_DIRECTORY_ENV]: dirname(steamLauncher) }).version ?? "";
   }
 

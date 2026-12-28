@@ -1,8 +1,9 @@
+import { COMMAND } from "#src/cli/command.ts";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
 
 const RUN_KEY = String.raw`Software\Microsoft\Windows\CurrentVersion\Run`;
-const TRAY_ARGUMENT = "tray";
 
 /** Whether Windows owns the login switch, which is so for every packaged build */
 export function isStartManagedByWindows(options: SetupOptions = {}) {
@@ -27,7 +28,7 @@ export function setStartWithWindows({ isEnabled, options = {} }: { isEnabled: bo
 
   const name = context.identity.displayName;
   if (isEnabled) {
-    context.registry.setValue(RUN_KEY, name, `"${context.startupPath}" ${TRAY_ARGUMENT}`);
+    context.registry.setValue(RUN_KEY, name, `"${context.startupPath}" ${COMMAND.TRAY}`);
   } else {
     context.registry.deleteValue(RUN_KEY, name);
   }

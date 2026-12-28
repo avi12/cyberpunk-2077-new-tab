@@ -5,10 +5,8 @@
   (companion/package.json, companion/packaging/store-identity.json), so the
   package cannot claim a different one
 
-  It reproduces companion/packaging/manifest.mjs (PK-1 to PK-12) and adds the
-  one thing the Node app needs that the C# one did not: the Windows App Runtime
-  framework dependency, which the profile picker's window loads. The
-  executable is the launcher (src-tauri/launcher), which starts runtime\node.exe
+  The Windows App Runtime framework dependency is what the profile picker's
+  window loads. The executable is the launcher (src-tauri/launcher), which starts runtime\node.exe
 
   The virtualization and rescap namespaces are deliberately not ignorable: an OS
   that does not understand them must refuse the package, not install one whose

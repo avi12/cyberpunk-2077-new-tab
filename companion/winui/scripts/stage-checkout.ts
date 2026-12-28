@@ -12,8 +12,7 @@ import { VARIANT } from "#src/core/variants.ts";
 import { build, stagePayload } from "./payload.ts";
 
 const [directory] = process.argv.slice(2);
-const IS_DIRECTORY_MISSING = directory === undefined;
-if (IS_DIRECTORY_MISSING) {
+if (!directory) {
   throw new Error("usage: node scripts/stage-checkout.ts <directory>");
 }
 

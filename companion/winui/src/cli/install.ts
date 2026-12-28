@@ -4,7 +4,7 @@ import type { CliIdentity, CliOutput } from "./environment.ts";
 
 const EXTENSION_ID_FLAG = "--extension-id";
 
-export interface InstallCommandPort {
+interface InstallCommandPort {
   perform(extraExtensionIds: string[]): InstallState;
   remove(): void;
 }

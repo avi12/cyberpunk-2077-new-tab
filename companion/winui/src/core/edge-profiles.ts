@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 
-import { journeysDatabasePath, localStatePath, profileDirectoriesWith, userDataDirectory } from "./edge-paths.ts";
+import {
+  journeysDatabasePath,
+  LOCAL_STATE_FILE_NAME,
+  profileDirectoriesWith,
+  userDataDirectory
+} from "./edge-paths.ts";
 import { describeError } from "./errors.ts";
 import { appDataDirectory } from "./identity.ts";
 import { writeLog } from "./log.ts";
@@ -9,36 +15,29 @@ import type { RawMembers } from "./raw-json.ts";
 
 export { isChoosable } from "./edge-profile.ts";
 
-function isBlank(text: string | undefined) {
-  return text === undefined || text.trim().length === 0;
-}
-
 function nameOf(profile: RawMembers) {
   const name = textMember({
     members: profile,
     name: "name"
   });
-  if (
-    !isTrueMember({
-      members: profile,
-      name: "is_using_default_name"
-    })
-  ) {
-    return name;
-  }
-
-  const accountName = textMember({
+  const isDefaultName = isTrueMember({
     members: profile,
-    name: "edge_account_first_name"
+    name: "is_using_default_name"
   });
+  const accountName = isDefaultName
+    ? textMember({
+        members: profile,
+        name: "edge_account_first_name"
+      })
+    : undefined;
 
-  return isBlank(accountName) ? name : accountName;
+  return accountName?.trim() ? accountName : name;
 }
 
 function readNames({ userData, directory }: { userData: string; directory: string }) {
   const names = new Map<string, string>();
   try {
-    const file = localStatePath(userData);
+    const file = path.join(userData, LOCAL_STATE_FILE_NAME);
     if (!existsSync(file)) {
       return names;
     }
@@ -53,15 +52,13 @@ function readNames({ userData, directory }: { userData: string; directory: strin
     });
     for (const [profileDirectory, raw] of cache) {
       const name = nameOf(readRootObject(raw));
-      const isNameIsnotMissingAndIsBlank = name !== undefined && !isBlank(name);
-      if (isNameIsnotMissingAndIsBlank) {
+      if (name?.trim()) {
         names.set(profileDirectory, name);
       }
     }
   } catch (error) {
-    const message = describeError(error);
     writeLog({
-      message: `profiles: names could not be read - ${message}`,
+      message: `profiles: names could not be read - ${describeError(error)}`,
       directory
     });
   }

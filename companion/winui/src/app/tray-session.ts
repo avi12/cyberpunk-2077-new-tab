@@ -14,10 +14,9 @@ export async function runTray({
     ...options,
     quit: resolve
   });
-  if (!tray.isRunning) {
-    return 0;
+  if (tray.isRunning) {
+    await stopped;
   }
 
-  await stopped;
   return 0;
 }

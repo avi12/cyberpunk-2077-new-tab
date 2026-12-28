@@ -35,13 +35,8 @@ export function writeHostManifest({
 }
 
 export function hostEntryIn({ filePath, fs }: { filePath: string; fs: FileSystem }) {
-  if (!fs.existsSync(filePath)) {
-    return "";
-  }
-
   try {
-    const parsed = manifestShape.safeParse(JSON.parse(fs.readFileSync(filePath, "utf8")));
-    return parsed.success ? parsed.data.path : "";
+    return manifestShape.parse(JSON.parse(fs.readFileSync(filePath, "utf8"))).path;
   } catch {
     return "";
   }

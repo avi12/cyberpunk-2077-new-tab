@@ -1,9 +1,9 @@
+import type { FSWatcher } from "node:fs";
 import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 
 import { createDebounce } from "./debounce.ts";
 import { watchDirectory } from "./directory-watch.ts";
-import type { DirectoryWatch } from "./directory-watch.ts";
 import {
   COPILOT_TIPS_FILE_NAME,
   JOURNEYS_DATABASE_FILE_NAME,
@@ -41,14 +41,10 @@ export interface WatchOptions {
   /** `hold` when the watch is up; `await` when the app is off and its start is waited for */
   startWith: "hold" | "await";
   location?: ProfileLocation;
-  settleMilliseconds?: number;
+  settleMilliseconds?: number | undefined;
   version?: string;
   isStoreBuild?: boolean;
   log?: (message: string) => void;
-}
-
-function startsWith({ name, prefix }: { name: string; prefix: string }) {
-  return name.toLowerCase().startsWith(prefix.toLowerCase());
 }
 
 /**
@@ -61,17 +57,12 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
     profile,
     location
   });
-  const isJourneysIsnotMissing = journeys !== undefined;
-  if (isJourneysIsnotMissing) {
+  if (journeys) {
     sources.push({
       kind: CompanionRequest.JOURNEYS,
       directory: path.dirname(journeys.path),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
-      isMatch: name =>
-        startsWith({
-          name,
-          prefix: JOURNEYS_DATABASE_FILE_NAME
-        }),
+      isMatch: name => name.toLowerCase().startsWith(JOURNEYS_DATABASE_FILE_NAME.toLowerCase()),
       fingerprint: () =>
         newestSnapshotTime({
           profile,
@@ -84,8 +75,7 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
     profile,
     location
   });
-  const isTipsIsnotMissing = tips !== undefined;
-  if (isTipsIsnotMissing) {
+  if (tips) {
     sources.push({
       kind: CompanionRequest.TIPS,
       directory: path.dirname(tips.path),
@@ -106,12 +96,8 @@ export function watchSources({ profile, location = {} }: { profile: string; loca
 }
 
 /** Whether there is anything to watch, answered in the shapes a read gives */
-export function watchReady({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  const hasSources =
-    watchSources({
-      profile,
-      location
-    }).length > 0;
+export function watchReady(options: { profile: string; location?: ProfileLocation }) {
+  const hasSources = watchSources(options).length > 0;
 
   return hasSources
     ? Answer.success().addBoolean({
@@ -121,33 +107,46 @@ export function watchReady({ profile, location = {} }: { profile: string; locati
     : Answer.nothingToRead("No Edge profile on this machine has anything to watch yet");
 }
 
-function sourceKey(source: Source) {
-  return `${source.kind}|${source.directory}`;
+function keyOf(sources: Source[]) {
+  return sources.map(source => `${source.kind}|${source.directory}`).join(",");
+}
+
+function kindsOf(sources: Source[]) {
+  return sources.map(source => source.kind).join(", ");
 }
 
 /**
  * Watches until the extension closes the port; says only that something changed, never what.
  * When the app quits the watch ends and the process waits for the app to come back
  */
-export async function runWatch(options: WatchOptions) {
-  const { stdin, stdout, presence, profile, location = {} } = options;
-  const directory = location.appDataDirectory ?? appDataDirectory();
-  const log =
-    options.log ??
-    (message =>
-      writeLog({
-        message,
-        directory
-      }));
-  const answerOptions = {
-    version: options.version ?? IDENTITY.version,
-    isStoreBuild: options.isStoreBuild ?? IDENTITY.isStoreBuild
-  };
+export async function runWatch({
+  profile,
+  stdin,
+  stdout,
+  presence,
+  startWith,
+  location = {},
+  settleMilliseconds = SETTLE_MILLISECONDS,
+  version = IDENTITY.version,
+  isStoreBuild = IDENTITY.isStoreBuild,
+  log = message =>
+    writeLog({
+      message,
+      directory: location.appDataDirectory
+    })
+}: WatchOptions) {
   stdout.on("error", () => {});
 
   function send(answer: Answer) {
     try {
-      stdout.write(frame(answer.toJson(answerOptions)));
+      stdout.write(
+        frame(
+          answer.toJson({
+            version,
+            isStoreBuild
+          })
+        )
+      );
     } catch {
       // The port went while this was being written; stdin has ended too, so nothing is left to announce
     }
@@ -158,12 +157,9 @@ export async function runWatch(options: WatchOptions) {
     .then(() => portClosed.abort())
     .catch(() => {});
 
-  async function awaitApp() {
-    const isStarted = await presence.waitUntilStarted(portClosed.signal);
-    if (!isStarted) {
-      return 0;
-    }
-
+  const isAppAwaited = startWith === "await" || (await hold()) === "app";
+  const isAppStarted = isAppAwaited && (await presence.waitUntilStarted(portClosed.signal));
+  if (isAppStarted) {
     log("watch: the app started");
     send(
       Answer.success().addBoolean({
@@ -171,51 +167,45 @@ export async function runWatch(options: WatchOptions) {
         isTrue: true
       })
     );
-
-    return 0;
   }
 
-  const isOptionsStartWithIsAwait = options.startWith === "await";
-  if (isOptionsStartWithIsAwait) {
-    return await awaitApp();
-  }
+  return 0;
 
-  const outcome = await hold();
-
-  return outcome === "app" ? await awaitApp() : 0;
-
-  function hold() {
+  /** Resolves with what ended the watch: the port or the app */
+  async function hold() {
     const seen = new Map<string, bigint>();
-    const sourceWatchers: DirectoryWatch[] = [];
+    const sourceWatchers: FSWatcher[] = [];
     let sources: Source[] = [];
-    let armedKey = "";
     let isOver = false;
-    let finish = ignoreResult;
-    const outcomePromise = new Promise<"port" | "app">(resolve => {
-      finish = resolve;
-    });
+    const { promise: outcome, resolve: finish } = Promise.withResolvers<"port" | "app">();
 
     function onProblem(message: string) {
       log(`watch: ${message}`);
     }
 
     const settle = createDebounce({
-      milliseconds: options.settleMilliseconds ?? SETTLE_MILLISECONDS,
+      milliseconds: settleMilliseconds,
       action() {
         check().catch(() => {});
       }
     });
 
-    function arm() {
-      sources = watchSources({
+    function readSources() {
+      return watchSources({
         profile,
         location
       });
-      armedKey = sources.map(sourceKey).join(",");
+    }
+
+    function closeSourceWatchers() {
       for (const watcher of sourceWatchers.splice(0)) {
         watcher.close();
       }
+    }
 
+    function arm() {
+      sources = readSources();
+      closeSourceWatchers();
       for (const source of sources) {
         if (!seen.has(source.kind)) {
           seen.set(source.kind, source.fingerprint());
@@ -227,16 +217,15 @@ export async function runWatch(options: WatchOptions) {
           onEvent: () => settle.restart(),
           onProblem
         });
-        const isWatcherIsnotMissing = watcher !== undefined;
-        if (isWatcherIsnotMissing) {
+        if (watcher) {
           sourceWatchers.push(watcher);
         }
       }
     }
 
-    function end(reason: Answer) {
+    function endWithApp() {
       isOver = true;
-      send(reason);
+      send(Answer.notRunning());
       finish("app");
     }
 
@@ -245,16 +234,10 @@ export async function runWatch(options: WatchOptions) {
         return;
       }
 
-      const isMoved =
-        watchSources({
-          profile,
-          location
-        })
-          .map(sourceKey)
-          .join(",") !== armedKey;
+      const isMoved = keyOf(readSources()) !== keyOf(sources);
       if (isMoved) {
         arm();
-        log(`watch: following the profile - ${sources.map(source => source.kind).join(", ")}`);
+        log(`watch: following the profile - ${kindsOf(sources)}`);
       }
 
       const isRunning = await presence.isRunning();
@@ -263,7 +246,7 @@ export async function runWatch(options: WatchOptions) {
       }
 
       if (!isRunning) {
-        end(Answer.notRunning());
+        endWithApp();
 
         return;
       }
@@ -289,22 +272,13 @@ export async function runWatch(options: WatchOptions) {
     arm();
     // The reader picking a different profile in the tray is a change of everything at once
     const choiceWatcher = watchDirectory({
-      directory,
+      directory: location.appDataDirectory ?? appDataDirectory(),
       isMatch: name => name.toLowerCase() === PROFILE_CHOICE_FILE_NAME,
       onEvent: () => settle.restart(),
       onProblem
     });
-    log(`watch: holding - ${sources.map(source => source.kind).join(", ")}`);
-
-    function onPortClosed() {
-      finish("port");
-    }
-
-    portClosed.signal.addEventListener("abort", onPortClosed, { once: true });
-
-    if (portClosed.signal.aborted) {
-      onPortClosed();
-    }
+    log(`watch: holding - ${kindsOf(sources)}`);
+    portClosed.signal.addEventListener("abort", () => finish("port"), { once: true });
 
     // Nothing answering is left to `check` rather than taken as an answer
     const appWatch = presence.watchApp(() => {
@@ -313,26 +287,19 @@ export async function runWatch(options: WatchOptions) {
       }
 
       log("watch: over - the app stopped");
-      end(Answer.notRunning());
+      endWithApp();
     });
 
-    return outcomePromise.then(async result => {
-      isOver = true;
-      settle.cancel();
-      portClosed.signal.removeEventListener("abort", onPortClosed);
-      choiceWatcher?.close();
-      for (const watcher of sourceWatchers) {
-        watcher.close();
-      }
+    const reason = await outcome;
+    isOver = true;
+    settle.cancel();
+    choiceWatcher?.close();
+    closeSourceWatchers();
+    (await appWatch)?.close();
 
-      (await appWatch)?.close();
-
-      return result;
-    });
+    return reason;
   }
 }
-
-function ignoreResult(_result: "port" | "app") {}
 
 /** A message on the wire is a message to read, not to act on: the only thing worth knowing is that stdin ended */
 async function drainUntilClosed(stdin: Readable) {

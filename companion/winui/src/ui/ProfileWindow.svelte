@@ -1,5 +1,6 @@
 <script lang="ts">
   import { AUTOMATION_IDS, profileAutomationId } from "./picker-ports.ts";
+  import type { ProfileEntry } from "#src/tray/ports.ts";
   import type { PickerPorts } from "./picker-ports.ts";
   import { untrack } from "svelte";
   import { elementRef } from "winui-svelte";
@@ -39,10 +40,7 @@
   const profilePort = ports.profiles;
   const identity = ports.identity;
 
-  let profiles = $state.raw<readonly {
-    directory: string;
-    name: string;
-  }[]>([]);
+  let profiles = $state.raw<readonly ProfileEntry[]>([]);
   let chosen = $state("");
   let isChoosable = $state(true);
   let windowHandle = $state<WindowHandle>();

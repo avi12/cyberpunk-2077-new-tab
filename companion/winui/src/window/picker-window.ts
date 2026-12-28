@@ -31,8 +31,7 @@ export async function runPickerWindow({
         });
       },
       onerror({ error }) {
-        const message = describeError(error);
-        ports.log.write(`picker: ${message}`);
+        ports.log.write(`picker: ${describeError(error)}`);
       }
     });
   });

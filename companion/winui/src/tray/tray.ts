@@ -1,10 +1,12 @@
+import path from "node:path";
+
 import { balloons, createStandaloneTray, MenuColorScheme, menuIcons } from "winui-svelte/tray/standalone";
 import type { MenuItem } from "winui-svelte/tray/standalone";
 
+import { COMMAND } from "#src/cli/command.ts";
 import { describeError } from "#src/core/errors.ts";
 
 import type {
-  Balloon,
   InstallPort,
   InstallResult,
   LogPort,
@@ -22,7 +24,6 @@ import { createTrayMenu, iconDirectoryOf } from "./tray-menu.ts";
 import type { TrayMenuId } from "./tray-menu.ts";
 
 const WINDOWS_STARTUP_SETTINGS = "ms-settings:startupapps";
-const PICKER_ARGUMENT = "profiles";
 const MILLISECONDS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const FIRST_UPDATE_CHECK_MINUTES = 2;
@@ -54,12 +55,9 @@ export type TrayFactory = (options: {
   menu: readonly MenuItem<TrayMenuId>[];
 }) => TrayHandle;
 
-function createRealTray({ icon, tooltip, ondoubleclick, menu }: Parameters<TrayFactory>[0]) {
+function createRealTray(options: Parameters<TrayFactory>[0]) {
   return createStandaloneTray({
-    icon,
-    tooltip,
-    ondoubleclick,
-    menu,
+    ...options,
     colorScheme: MenuColorScheme.SYSTEM,
     extras: [balloons, menuIcons]
   });
@@ -111,10 +109,6 @@ export async function startTray(options: TrayOptions) {
   let isQuit = false;
   let isStartingWithWindows = false;
 
-  function notify(balloon: Balloon) {
-    tray?.notify(balloon);
-  }
-
   function isProfileChoiceOffered() {
     return profiles.isChoosable(profiles.list());
   }
@@ -141,7 +135,7 @@ export async function startTray(options: TrayOptions) {
     const wording = ANNOUNCEMENTS[kind];
     if (!result.isConnected) {
       log.write(`could not ${wording.failedLogged} - ${result.detail}`);
-      notify({
+      tray?.notify({
         title: wording.failedTitle,
         body: result.detail
       });
@@ -149,7 +143,7 @@ export async function startTray(options: TrayOptions) {
     }
 
     log.write(`${wording.logged} - ${result.detail}`);
-    notify({
+    tray?.notify({
       title: wording.title,
       body: wording.detail
     });
@@ -162,7 +156,7 @@ export async function startTray(options: TrayOptions) {
 
     shell.start({
       executable: identity.executablePath,
-      argument: PICKER_ARGUMENT
+      argument: COMMAND.PROFILES
     });
   }
 
@@ -173,13 +167,13 @@ export async function startTray(options: TrayOptions) {
       return;
     }
 
-    const folder = logPath.slice(0, Math.max(logPath.lastIndexOf("\\"), logPath.lastIndexOf("/")));
+    const folder = path.dirname(logPath);
     if (runtime.directoryExists(folder)) {
       shell.open(folder);
       return;
     }
 
-    notify({
+    tray?.notify({
       title: "No logs yet",
       body: `nothing has been written to ${logPath}`
     });
@@ -197,7 +191,7 @@ export async function startTray(options: TrayOptions) {
     } catch (error) {
       const message = describeError(error);
       log.write(`could not change start with Windows - ${message}`);
-      notify({
+      tray?.notify({
         title: "Could not change that",
         body: message
       });

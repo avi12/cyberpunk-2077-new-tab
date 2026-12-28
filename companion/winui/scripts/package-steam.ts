@@ -79,14 +79,14 @@ const { values } = parseArgs({
     }
   }
 });
-const IS_STAGE_ONLY = values["stage-only"] === true;
+const IS_STAGE_ONLY = values["stage-only"];
 const parsedIds = idsSchema.safeParse(values);
 const IS_REFUSED = !IS_STAGE_ONLY && !parsedIds.success;
 if (IS_REFUSED) {
   throw new Error("pass --app-id=<id> and --depot-id=<id> from Steamworks, or --stage-only");
 }
 
-if (values["skip-build"] !== true) {
+if (!values["skip-build"]) {
   build();
 }
 

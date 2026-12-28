@@ -1,10 +1,10 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { Runtime } from "winui-svelte/chrome/runtime";
 import { Updater } from "winui-svelte/updater";
 
-import { profilesWithJourneys } from "#src/core/edge-profiles.ts";
-import { isChoosable } from "#src/core/edge-profiles.ts";
+import { isDirectory } from "#src/core/edge-paths.ts";
+import { isChoosable, profilesWithJourneys } from "#src/core/edge-profiles.ts";
 import { IDENTITY } from "#src/core/identity.ts";
 import { logFilePath, writeLog } from "#src/core/log.ts";
 import { clearProfileChoice, settleProfileChoice, writeProfileChoice } from "#src/core/profile-choice.ts";
@@ -14,35 +14,32 @@ import { readInstall, tryPerform } from "#src/setup/install.ts";
 import { installedVersion, takeOverFromPackage } from "#src/setup/runtime.ts";
 import { selfUpdateSource } from "#src/setup/self-update.ts";
 import { isStartManagedByWindows, isStartWithWindowsEnabled, setStartWithWindows } from "#src/setup/startup.ts";
-import type { LogPort, ProfilesPort, RuntimePort } from "#src/tray/ports.ts";
-import type { InstallPort, StartupPort } from "#src/tray/ports.ts";
+import type { InstallPort, LogPort, ProfilesPort, RuntimePort, StartupPort } from "#src/tray/ports.ts";
 import type { PickerPorts } from "#src/ui/picker-ports.ts";
 
 import { createShell } from "./shell.ts";
 
 export function createLogPort() {
-  const port: LogPort = {
+  return {
     write: message => writeLog({ message }),
-    filePath: () => logFilePath()
-  };
-  return port;
+    filePath: logFilePath
+  } satisfies LogPort;
 }
 
 export function createProfilesPort() {
-  const port: ProfilesPort = {
-    list: () => profilesWithJourneys(),
+  return {
+    list: profilesWithJourneys,
     isChoosable,
     settle: profiles => settleProfileChoice({ profiles }),
     write: directory => writeProfileChoice({ profile: directory }),
-    clear: () => clearProfileChoice(),
+    clear: clearProfileChoice,
     watch: onChanged => watchProfiles({ onChanged })
-  };
-  return port;
+  } satisfies ProfilesPort;
 }
 
 export function createInstallPort() {
-  const port: InstallPort = {
-    read: () => readInstall(),
+  return {
+    read: readInstall,
     tryPerform() {
       const result = tryPerform();
       return {
@@ -50,27 +47,20 @@ export function createInstallPort() {
         detail: result.detail
       };
     }
-  };
-  return port;
+  } satisfies InstallPort;
 }
 
 export function createStartupPort() {
-  const port: StartupPort = {
-    isEnabled: () => isStartWithWindowsEnabled(),
-    isManagedByWindows: () => isStartManagedByWindows(),
+  return {
+    isEnabled: isStartWithWindowsEnabled,
+    isManagedByWindows: isStartManagedByWindows,
     set: isEnabled => setStartWithWindows({ isEnabled })
-  };
-  return port;
-}
-
-function directoryExists(path: string) {
-  return statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+  } satisfies StartupPort;
 }
 
 function createUpdates() {
   const source = selfUpdateSource({ identity: IDENTITY });
-  const isUnavailable = source === undefined;
-  if (isUnavailable) {
+  if (!source) {
     return undefined;
   }
 
@@ -99,7 +89,7 @@ function createUpdates() {
 
 export function createRuntimePort() {
   const updates = createUpdates();
-  const port: RuntimePort = {
+  return {
     canUpdateItself: updates !== undefined,
     requestUpdateCheck: () => updates?.runtime.requestUpdateCheck() ?? Promise.resolve(),
     onUpdateAvailable(listener) {
@@ -108,13 +98,12 @@ export function createRuntimePort() {
     },
     reload: () => updates?.runtime.reload(),
     prune: () => updates?.updater.prune() ?? Promise.resolve(),
-    installedVersion: () => installedVersion(),
-    takeOverFromPackage: () => takeOverFromPackage(),
+    installedVersion,
+    takeOverFromPackage,
     isUpdatedBySteam: IDENTITY.variant === VARIANT.STEAM,
-    fileExists: path => existsSync(path),
-    directoryExists
-  };
-  return port;
+    fileExists: existsSync,
+    directoryExists: isDirectory
+  } satisfies RuntimePort;
 }
 
 export function createRealShell() {
@@ -122,17 +111,12 @@ export function createRealShell() {
 }
 
 /** What the picker window runs against; `focusRequests` is how a second launch brings it forward */
-export function createPickerPorts({ focusRequests }: { focusRequests?: PickerPorts["focusRequests"] } = {}) {
-  const ports: PickerPorts = {
+export function createPickerPorts(focusRequests: NonNullable<PickerPorts["focusRequests"]>) {
+  return {
     profiles: createProfilesPort(),
     log: createLogPort(),
     shell: createRealShell(),
-    identity: {
-      displayName: IDENTITY.displayName,
-      version: IDENTITY.version,
-      authorUrl: IDENTITY.authorUrl
-    },
-    ...(focusRequests === undefined ? {} : { focusRequests })
-  };
-  return ports;
+    identity: IDENTITY,
+    focusRequests
+  } satisfies PickerPorts;
 }

@@ -10,95 +10,74 @@
  * it from a sharp image rather than from one this script has already blown up.
  */
 
-import { encodePng, readLogo, renderLogo } from "../../scripts/lib/logo.mjs";
+import { encodePng, ICON_ARTWORK_RATIO, readLogo, renderLogo } from "../../scripts/lib/logo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const LOGO_ICO = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "cyberpunk-logo.ico");
+const LOGO_ICO = join(import.meta.dirname, "..", "..", "scripts", "cyberpunk-logo.ico");
 
-/** The inset the extension's icons use, so the two icon sets read as the same mark. */
-const ICON_ARTWORK_RATIO = 96 / 128;
 const TILE_ARTWORK_RATIO = 1;
 
 /**
  * `scale-*` is the display scaling Windows picks the file for; `targetsize-*` is a small icon asked
- * for at an exact pixel size, unplated, for the taskbar, the app list and Alt+Tab.
+ * for at an exact pixel size, unplated, for the taskbar, the app list and Alt+Tab. An image is square
+ * unless it names a height.
  */
 const IMAGES = [
   {
     name: "StoreLogo.png",
-    width: 50,
-    height: 50,
-    artworkRatio: TILE_ARTWORK_RATIO
+    width: 50
   },
   {
     name: "StoreLogo.scale-200.png",
-    width: 100,
-    height: 100,
-    artworkRatio: TILE_ARTWORK_RATIO
+    width: 100
   },
   {
     name: "Square44x44Logo.png",
     width: 44,
-    height: 44,
     artworkRatio: ICON_ARTWORK_RATIO
   },
   {
     name: "Square44x44Logo.scale-200.png",
     width: 88,
-    height: 88,
     artworkRatio: ICON_ARTWORK_RATIO
   },
   ...[16, 24, 32, 48, 256].map(size => ({
     name: `Square44x44Logo.targetsize-${size}.png`,
     width: size,
-    height: size,
     artworkRatio: ICON_ARTWORK_RATIO
   })),
   {
     name: "Square71x71Logo.png",
-    width: 71,
-    height: 71,
-    artworkRatio: TILE_ARTWORK_RATIO
+    width: 71
   },
   {
     name: "Square71x71Logo.scale-200.png",
-    width: 142,
-    height: 142,
-    artworkRatio: TILE_ARTWORK_RATIO
+    width: 142
   },
   {
     name: "Square150x150Logo.png",
-    width: 150,
-    height: 150,
-    artworkRatio: TILE_ARTWORK_RATIO
+    width: 150
   },
   {
     name: "Wide310x150Logo.png",
     width: 310,
-    height: 150,
-    artworkRatio: TILE_ARTWORK_RATIO
+    height: 150
   }
 ];
 
-/** Writes the whole set into `directory`, and answers with what it wrote. */
+/** Writes the whole set into `directory`. */
 export function writeAssets(directory) {
   mkdirSync(directory, { recursive: true });
   const source = readLogo(LOGO_ICO);
 
-  return IMAGES.map(({ name, width, height, artworkRatio }) => {
-    writeFileSync(
-      join(directory, name), encodePng(
-        renderLogo({
-          source,
-          width,
-          height,
-          artworkRatio
-        })
-      )
-    );
-
-    return name;
-  });
+  for (const { name, width, height = width, artworkRatio = TILE_ARTWORK_RATIO } of IMAGES) {
+    const image = renderLogo({
+      source,
+      width,
+      height,
+      artworkRatio
+    });
+    writeFileSync(join(directory, name), encodePng(image));
+  }
 }

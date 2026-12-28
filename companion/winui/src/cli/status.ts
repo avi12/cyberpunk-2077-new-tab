@@ -4,7 +4,7 @@ import type { VersionAnswer } from "#src/setup/registered-host.ts";
 import { COMMAND } from "./command.ts";
 import type { CliIdentity, CliOutput } from "./environment.ts";
 
-export interface StatusPort {
+interface StatusPort {
   readInstall(): InstallState;
   isRunning(): Promise<boolean>;
   askVersion(manifestPath: string): Promise<VersionAnswer>;
@@ -25,20 +25,18 @@ export async function runStatus({
   const answer = await status.askVersion(state.registeredManifestPath);
   const version = "version" in answer ? answer.version : "";
   const error = "error" in answer ? answer.error : "";
-  const hasRegistered = state.registeredManifestPath.length > 0;
-  const hasVersion = version.length > 0;
 
   output.line(`${identity.appName} ${identity.version}`);
   output.line(`  connected   : ${state.isInstalled ? "yes" : "no"} - ${state.describe()}`);
   output.line(`  app         : ${isAppRunning ? "running" : "not running"}`);
   output.line(`  manifest    : ${state.manifestPath}`);
-  output.line(`  registered  : ${hasRegistered ? state.registeredManifestPath : "nothing"}`);
+  output.line(`  registered  : ${state.registeredManifestPath || "nothing"}`);
   output.line(`  host        : ${state.hostEntry}`);
   output.line(`  packaged    : ${state.isPackaged ? "yes" : "no"}`);
   output.line(`  extension id: ${state.extensionId}`);
   output.line(`  this build  : ${identity.version}`);
   output.line(`  licence     : ${identity.isStoreBuild ? "checked against the Store" : "not checked - free build"}`);
-  output.line(`  running host: ${hasVersion ? version : `not reached - ${error}`}`);
+  output.line(`  running host: ${version || `not reached - ${error}`}`);
 
   if (!state.isInstalled) {
     output.line(`run "${identity.appName} ${COMMAND.INSTALL}" to connect it`);
@@ -49,7 +47,7 @@ export async function runStatus({
     output.line(`run "${identity.appName} ${COMMAND.START}" to start it - Edge is told no until then`);
   }
 
-  const isVersionMismatch = hasVersion && version !== identity.version;
+  const isVersionMismatch = version.length > 0 && version !== identity.version;
   if (isVersionMismatch) {
     output.line(`heads up: Edge would spawn ${version}, not the ${identity.version} in this folder`);
   }

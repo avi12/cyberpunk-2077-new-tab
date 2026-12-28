@@ -1,11 +1,6 @@
 import { watch } from "node:fs";
-import type { FSWatcher } from "node:fs";
 
 import { describeError } from "./errors.ts";
-
-export interface DirectoryWatch {
-  close(): void;
-}
 
 /**
  * One watcher over `directory`; `onEvent` hears every event whose file name `isMatch` accepts (a
@@ -25,25 +20,20 @@ export function watchDirectory({
   onProblem: (message: string) => void;
   isRecursive?: boolean;
 }) {
-  let watcher: FSWatcher;
   try {
-    watcher = watch(directory, { recursive: isRecursive }, (eventType, name) => {
+    const watcher = watch(directory, { recursive: isRecursive }, (eventType, name) => {
       const fileName = name ?? "";
-      const isWanted = fileName.length === 0 || isMatch(fileName);
+      const isWanted = !fileName || isMatch(fileName);
       if (isWanted) {
         onEvent(eventType, fileName);
       }
     });
+    watcher.on("error", error => onProblem(`${directory} stopped - ${error.message}`));
+
+    return watcher;
   } catch (error) {
-    const message = describeError(error);
-    onProblem(`${directory} could not be watched - ${message}`);
+    onProblem(`${directory} could not be watched - ${describeError(error)}`);
 
     return undefined;
   }
-
-  watcher.on("error", error => {
-    onProblem(`${directory} stopped - ${error.message}`);
-  });
-
-  return { close: () => watcher.close() };
 }

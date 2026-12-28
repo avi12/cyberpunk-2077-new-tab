@@ -79,8 +79,7 @@ export function settleProfileChoice({
   directory?: string;
 }) {
   const chosen = readProfileChoice(directory);
-  const isChosenLengthIs0 = chosen.length === 0;
-  if (isChosenLengthIs0) {
+  if (!chosen) {
     return "";
   }
 

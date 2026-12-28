@@ -1,11 +1,11 @@
 import { describeError } from "#src/core/errors.ts";
 
-import { commandFrom, expectedCommands, isCommand } from "./command.ts";
+import { COMMAND, commandFrom, isCommand } from "./command.ts";
 import type { Command } from "./command.ts";
 
 export type CommandHandler = (args: readonly string[]) => Promise<number> | number;
 
-export interface DispatchReport {
+interface DispatchReport {
   finish(title: string): void;
   failure(options: { title: string; message: string }): void;
 }
@@ -33,7 +33,7 @@ export async function dispatch({
   if (!isCommand(command)) {
     report.failure({
       title: appName,
-      message: `unknown command "${command}" - expected one of: ${expectedCommands()}`
+      message: `unknown command "${command}" - expected one of: ${Object.values(COMMAND).join(", ")}`
     });
     return 1;
   }

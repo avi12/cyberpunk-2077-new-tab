@@ -11,13 +11,10 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
-
-const WINUI_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "winui");
 
 execFileSync(process.execPath, [join("scripts", "package-msix.ts"), ...process.argv.slice(2)], {
-  cwd: WINUI_DIR,
+  cwd: join(import.meta.dirname, "..", "winui"),
   stdio: "inherit"
 });

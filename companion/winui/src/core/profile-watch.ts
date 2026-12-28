@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { createDebounce } from "./debounce.ts";
 import { watchDirectory } from "./directory-watch.ts";
-import type { DirectoryWatch } from "./directory-watch.ts";
 import {
   isProfileDirectory,
   JOURNEYS_DATABASE_FILE_NAME,
@@ -19,8 +18,8 @@ const RENAME_EVENT = "rename";
 
 const CHANGE_EVENT = "change";
 
-function isNamed({ name, expected }: { name: string; expected: string }) {
-  return name.toLowerCase() === expected.toLowerCase();
+function isNamed(expected: string) {
+  return (name: string) => path.basename(name).toLowerCase() === expected.toLowerCase();
 }
 
 /**
@@ -66,11 +65,7 @@ export function watchProfiles({
   const watchers = [
     watchDirectory({
       directory: userData,
-      isMatch: name =>
-        isNamed({
-          name: path.basename(name),
-          expected: JOURNEYS_DATABASE_FILE_NAME
-        }),
+      isMatch: isNamed(JOURNEYS_DATABASE_FILE_NAME),
       onEvent: restartOn(RENAME_EVENT),
       onProblem,
       isRecursive: true
@@ -83,18 +78,13 @@ export function watchProfiles({
     }),
     watchDirectory({
       directory: userData,
-      isMatch: name =>
-        isNamed({
-          name,
-          expected: LOCAL_STATE_FILE_NAME
-        }),
+      isMatch: isNamed(LOCAL_STATE_FILE_NAME),
       onEvent: restartOn(CHANGE_EVENT),
       onProblem
     })
   ];
-  const started = watchers.filter((watcher): watcher is DirectoryWatch => watcher !== undefined);
-  const isStartedLengthIs0 = started.length === 0;
-  if (isStartedLengthIs0) {
+  const started = watchers.filter(watcher => watcher !== undefined);
+  if (!started.length) {
     return undefined;
   }
 

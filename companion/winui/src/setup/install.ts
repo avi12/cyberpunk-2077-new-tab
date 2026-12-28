@@ -15,23 +15,7 @@ export interface InstallState {
   describe(): string;
 }
 
-export type InstallOptions = SetupOptions & { extraExtensionIds?: string[] };
-
-function describeState({
-  isInstalled,
-  registeredManifestPath
-}: {
-  isInstalled: boolean;
-  registeredManifestPath: string;
-}) {
-  if (isInstalled) {
-    return "connected to Edge";
-  }
-
-  return registeredManifestPath.length === 0
-    ? "not connected to Edge - nothing is registered"
-    : `not connected to Edge - Edge points at ${registeredManifestPath}`;
-}
+type InstallOptions = SetupOptions & { extraExtensionIds?: string[] };
 
 /**
  * What Edge would find right now, read back from the registry and the
@@ -46,20 +30,16 @@ export function readInstall(options: SetupOptions = {}) {
   });
   const isRegisteredHere = registeredManifestPath === context.manifestPath;
   const isInstalled = isRegisteredHere && hostEntry.length > 0 && context.fs.existsSync(hostEntry);
-  const state: InstallState = {
+  const failure = registeredManifestPath ? `Edge points at ${registeredManifestPath}` : "nothing is registered";
+  return {
     isInstalled,
     registeredManifestPath,
     manifestPath: context.manifestPath,
     hostEntry,
     isPackaged: context.isPackaged,
     extensionId: context.identity.extensionId,
-    describe: () =>
-      describeState({
-        isInstalled,
-        registeredManifestPath
-      })
-  };
-  return state;
+    describe: () => (isInstalled ? "connected to Edge" : `not connected to Edge - ${failure}`)
+  } satisfies InstallState;
 }
 
 /**
@@ -70,7 +50,7 @@ export function perform(options: InstallOptions = {}) {
   const context = resolveContext(options);
   const extensionIds = [context.identity.extensionId, ...(options.extraExtensionIds ?? [])];
   context.fs.mkdirSync(context.hostDirectory, { recursive: true });
-  const hostEntry = context.isPackaged ? context.aliasPathOf(context.identity.hostAlias) : context.executablePath;
+  const hostEntry = context.isPackaged ? context.hostAliasPath : context.executablePath;
   writeHostManifest({
     filePath: context.manifestPath,
     hostName: context.identity.hostName,

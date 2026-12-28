@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 
@@ -31,9 +31,7 @@ const flags = new Set(process.argv.slice(2));
 const STAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "stage");
 const values = readManifestValues();
 const PACKAGE_VERSION = packageVersion(values.version);
-const MSIX_NAME = `${values.name}_${PACKAGE_VERSION}_x64.msix`;
-const MSIX_PATH = join(OUTPUT_DIRECTORY, MSIX_NAME);
-const CERTIFICATE_NAME = `${values.name}.cer`;
+const MSIX_PATH = join(OUTPUT_DIRECTORY, `${values.name}_${PACKAGE_VERSION}_x64.msix`);
 
 function powershell(script: string) {
   return execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8" }).trim();
@@ -45,8 +43,7 @@ function sdkTool(tool: string) {
     .toSorted((first, second) => second.localeCompare(first, "en", { numeric: true }))
     .map(sdk => join(SDK_BIN, sdk, "x64", `${tool}.exe`))
     .filter(path => existsSync(path));
-  const isMissing = newest === undefined;
-  if (isMissing) {
+  if (!newest) {
     throw new Error(`${tool}.exe is not in any Windows SDK under ${SDK_BIN}`);
   }
 
@@ -96,7 +93,7 @@ function sign() {
     file: sdkTool("signtool"),
     args: ["sign", "/fd", "SHA256", "/sha1", thumbprint, MSIX_PATH]
   });
-  const certificatePath = join(OUTPUT_DIRECTORY, CERTIFICATE_NAME);
+  const certificatePath = join(OUTPUT_DIRECTORY, `${values.name}.cer`);
   powershell(
     `Export-Certificate -Cert 'Cert:\\CurrentUser\\My\\${thumbprint}' -FilePath '${certificatePath}' | Out-Null`
   );
@@ -114,9 +111,6 @@ function register() {
   console.log(`registered ${values.name} ${PACKAGE_VERSION} from ${STAGE_DIRECTORY}`);
 }
 
-mkdirSync(OUTPUT_DIRECTORY, { recursive: true });
-
-const IS_REGISTER_WANTED = flags.has("--register");
 if (!flags.has("--skip-build")) {
   build();
 }
@@ -127,7 +121,7 @@ if (flags.has("--stage-only")) {
   process.exit(0);
 }
 
-if (IS_REGISTER_WANTED) {
+if (flags.has("--register")) {
   register();
 } else {
   pack();

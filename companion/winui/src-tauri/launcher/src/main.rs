@@ -17,11 +17,11 @@
 
 mod launch_mode;
 
-use launch_mode::{app_arguments, is_host_launch};
+use launch_mode::app_arguments;
 use std::io;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{exit, Command, ExitStatus, Stdio};
+use std::process::{exit, Command, ExitStatus};
 use winui_svelte_launcher::{
     app_folder, dispatch, install_root_of, newest_runnable, Application, ApplyRequest, LaunchFlags,
     Launcher, LifecycleEvent, Version, APP_DIRECTORY_ENV, INSTALL_ROOT_ENV,
@@ -51,11 +51,24 @@ fn show_error(message: &str) {
     unsafe { MessageBoxW(0, text.as_ptr(), caption.as_ptr(), MB_ICONERROR) };
 }
 
+fn fail(message: &str) -> ! {
+    show_error(message);
+    exit(FAILED);
+}
+
+fn node_path(folder: &Path) -> PathBuf {
+    folder.join("runtime").join("node.exe")
+}
+
+fn script_path(folder: &Path) -> PathBuf {
+    folder.join("dist-app").join("main.js")
+}
+
 fn node_command(folder: &Path, arguments: &[String]) -> Command {
-    let mut command = Command::new(folder.join("runtime").join("node.exe"));
+    let mut command = Command::new(node_path(folder));
     command
         .args(NODE_FLAGS)
-        .arg(folder.join("dist-app").join("main.js"))
+        .arg(script_path(folder))
         .args(arguments)
         .current_dir(folder)
         .creation_flags(CREATE_NO_WINDOW);
@@ -92,10 +105,7 @@ impl Application for JourneysApp {
 fn finish(result: io::Result<ExitStatus>) -> ! {
     match result {
         Ok(status) => exit(status.code().unwrap_or(FAILED)),
-        Err(error) => {
-            show_error(&format!("Cyber Journeys could not start: {error}"));
-            exit(FAILED);
-        }
+        Err(error) => fail(&format!("Cyber Journeys could not start: {error}")),
     }
 }
 
@@ -103,17 +113,13 @@ fn run_install_root(launcher: &Launcher<JourneysApp>, arguments: &[String]) -> !
     if let Some(request) = ApplyRequest::parse(arguments) {
         match launcher.apply(&request) {
             Ok(_) => exit(0),
-            Err(error) => {
-                show_error(&format!("Cyber Journeys could not update: {error}"));
-                exit(FAILED);
-            }
+            Err(error) => fail(&format!("Cyber Journeys could not update: {error}")),
         }
     }
     let Some((newest, _)) = newest_runnable(launcher.root(), EXECUTABLE_NAME) else {
-        show_error(
+        fail(
             "Cyber Journeys is not installed: no app-x.y.z folder sits beside it. Reinstall the app.",
         );
-        exit(FAILED);
     };
     if let Some(result) = dispatch(launcher.application(), arguments, &newest) {
         exit(if result.is_ok() { 0 } else { FAILED });
@@ -127,41 +133,32 @@ fn run_install_root(launcher: &Launcher<JourneysApp>, arguments: &[String]) -> !
 
 fn main() {
     let Ok(launcher_path) = std::env::current_exe() else {
-        show_error("Cyber Journeys could not find itself.");
-        exit(FAILED);
+        fail("Cyber Journeys could not find itself.");
     };
-    let Some(directory) = launcher_path.parent().map(PathBuf::from) else {
-        show_error("Cyber Journeys could not find its folder.");
-        exit(FAILED);
+    let Some(directory) = launcher_path.parent() else {
+        fail("Cyber Journeys could not find its folder.");
     };
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let node = directory.join("runtime").join("node.exe");
-    let script = directory.join("dist-app").join("main.js");
+    let node = node_path(directory);
+    let script = script_path(directory);
     let is_install_root = !node.exists() && !script.exists();
     if is_install_root {
-        let root = install_root_of(&directory).unwrap_or_else(|| directory.clone());
+        let root = install_root_of(directory).unwrap_or_else(|| directory.to_path_buf());
         let launcher = Launcher::new(JourneysApp { root: root.clone() }, root);
         run_install_root(&launcher, &arguments);
     }
     if !node.exists() || !script.exists() {
-        show_error(&format!(
+        fail(&format!(
             "Cyber Journeys is incomplete: {} and {} must sit beside it. Reinstall the app.",
             node.display(),
             script.display()
         ));
-        exit(FAILED);
     }
 
-    let mut command = node_command(&directory, &app_arguments(&arguments));
+    // `status` hands Node this process's standard handles, so Edge's pipes reach it untouched
+    let mut command = node_command(directory, &app_arguments(&arguments));
     command
-        .env(APP_DIRECTORY_ENV, &directory)
+        .env(APP_DIRECTORY_ENV, directory)
         .env(LAUNCHER_ENV, &launcher_path);
-    if is_host_launch(&arguments) {
-        // Edge's pipes reach Node untouched: no redirection, no console.
-        command
-            .stdin(Stdio::inherit())
-            .stdout(Stdio::inherit())
-            .stderr(Stdio::inherit());
-    }
     finish(command.status());
 }

@@ -18,13 +18,7 @@ export const COMMAND = {
 } as const;
 export type Command = (typeof COMMAND)[keyof typeof COMMAND];
 
-const COMMAND_NAMES: readonly string[] = Object.values(COMMAND);
-
 export const isCommand = createGuard(z.enum(COMMAND));
-
-export function expectedCommands() {
-  return COMMAND_NAMES.join(", ");
-}
 
 /**
  * Edge names the calling extension's origin, which means "be a host";
@@ -32,8 +26,8 @@ export function expectedCommands() {
  */
 export function commandFrom({ args, isOrigin }: { args: readonly string[]; isOrigin(argument: string): boolean }) {
   const [first] = args;
-  const isMissing = first === undefined;
-  if (isMissing) {
+  const isTrayLaunch = first === undefined;
+  if (isTrayLaunch) {
     return COMMAND.TRAY;
   }
 

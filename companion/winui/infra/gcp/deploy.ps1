@@ -58,11 +58,8 @@ function Write-Step([string] $Text) { Write-Host "`n== $(Hide $Text)" -Foregroun
 
 if (-not $BaseUrl.EndsWith($feedPath)) { Fail "-BaseUrl must end with $feedPath, got $BaseUrl" }
 
-function Get-Single {
-  param([string] $Filter, [string] $What)
-  $found = @(Get-ChildItem -LiteralPath $SourceDirectory -File -Filter $Filter)
-  if ($found.Count -ne 1) { Fail "Expected exactly one $What ($Filter) in $SourceDirectory, found $($found.Count)" }
-  return $found[0]
+function Get-Newest($Feed) {
+  return $Feed.releases | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
 }
 
 function Get-Url([string] $Url) {
@@ -79,11 +76,12 @@ function Copy-ToBucket([string[]] $Files) {
 }
 
 Write-Step "Reading $SourceDirectory"
-$feedFile = Get-Single 'releases.json' 'feed'
-$feed = Get-Content -LiteralPath $feedFile.FullName -Raw | ConvertFrom-Json
+$feedFile = Join-Path $SourceDirectory 'releases.json'
+if (-not (Test-Path -LiteralPath $feedFile -PathType Leaf)) { Fail "releases.json is missing from $SourceDirectory" }
+$feed = Get-Content -LiteralPath $feedFile -Raw | ConvertFrom-Json
 $releases = @($feed.releases)
 if ($releases.Count -eq 0) { Fail 'releases.json lists no release' }
-$newest = $releases | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
+$newest = Get-Newest $feed
 $feedUrl = "$BaseUrl/releases.json"
 
 Write-Step 'Checking the files agree'
@@ -111,7 +109,7 @@ Write-Host "ok: $($releases.Count) release(s), newest $($newest.version)"
 Write-Step 'Comparing with the live feed'
 $live = Get-Url $feedUrl
 if ($live.StatusCode -eq 200) {
-  $liveNewest = @(($live.Content | ConvertFrom-Json).releases) | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
+  $liveNewest = Get-Newest ($live.Content | ConvertFrom-Json)
   $isNotNewer = [version]$newest.version -le [version]$liveNewest.version
   if ($isNotNewer -and -not $AllowDowngrade) {
     Fail "Live version is $($liveNewest.version); this build is $($newest.version). Bump the version (the updater never installs a lower one), or pass -AllowDowngrade to re-deploy"
@@ -130,7 +128,7 @@ if ($CheckOnly) {
 
 Write-Step "Uploading to $destination"
 Copy-ToBucket (@($zips | ForEach-Object { $_.FullName }) + $setupFiles)
-Copy-ToBucket @($feedFile.FullName)
+Copy-ToBucket $feedFile
 
 Write-Step 'Verifying the live feed'
 function Test-Live {
@@ -138,7 +136,7 @@ function Test-Live {
   if ($response.StatusCode -ne 200) { return "releases.json returned $($response.StatusCode)" }
   $contentType = "$($response.Headers['Content-Type'])"
   if (-not $contentType.StartsWith('application/json')) { return "releases.json Content-Type is '$contentType'" }
-  $liveNewest = @(($response.Content | ConvertFrom-Json).releases) | Sort-Object { [version]$_.version } -Descending | Select-Object -First 1
+  $liveNewest = Get-Newest ($response.Content | ConvertFrom-Json)
   if ($liveNewest.version -ne $newest.version) { return "live newest version is $($liveNewest.version), expected $($newest.version)" }
   $zip = Invoke-WebRequest -Uri "$BaseUrl/$($newest.file)" -Method Head -SkipHttpErrorCheck
   if ($zip.StatusCode -ne 200) { return "zip returned $($zip.StatusCode)" }

@@ -3,34 +3,12 @@
   "entry": [
     "entrypoints/background.ts",
     "src/app/picker-worker.ts",
-    "scripts/build-app.ts",
     "scripts/package-msix.ts",
-    "scripts/release-standalone.ts",
     "scripts/stage-checkout.ts",
     "infra/gcp/server/main.ts",
     "test/**/*.test.ts",
-    "eslint.config.js",
-    "svelte.config.js",
-    "test/windows/support/fixture-*.ts",
-    "scripts/test-integration.ts",
-    "test/integration/marker-script.ts",
-    "test/integration/tray-child.ts",
-    "test/integration/standalone-registry-preload.ts"
+    "svelte.config.js"
   ],
-  "ignoreDependencies": [
-    "lint-config",
-    "globals",
-    "stylelint-config-ccb",
-    "typescript-eslint",
-    "postcss-html",
-    "vite",
-    "simple-git-hooks",
-    "lint-staged"
-  ],
-  "ignoreExports": [],
-  "duplicates": {
-    "ignore": []
-  },
   "health": {
     "maxCognitive": 30,
     "maxCrap": 1000

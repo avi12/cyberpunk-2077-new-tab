@@ -21,40 +21,24 @@ export interface ProfileLocation {
   choice?: () => string;
 }
 
-interface ProfileFile {
-  profile: string;
-  path: string;
+export function userDataDirectory() {
+  return path.join(localAppData(), "Microsoft", "Edge", "User Data");
 }
 
-export function userDataDirectory(env: NodeJS.ProcessEnv = process.env) {
-  return path.join(localAppData(env), "Microsoft", "Edge", "User Data");
-}
-
-export function journeysDatabasePath({
-  profile,
-  userData = userDataDirectory()
-}: {
-  profile: string;
-  userData?: string;
-}) {
+export function journeysDatabasePath({ profile, userData }: { profile: string; userData: string }) {
   return path.join(userData, profile, "EdgeJourneys", JOURNEYS_DATABASE_FILE_NAME);
 }
 
-function copilotTipsPath({ profile, userData = userDataDirectory() }: { profile: string; userData?: string }) {
+function copilotTipsPath({ profile, userData }: { profile: string; userData: string }) {
   return path.join(userData, profile, "Copilot Tips", COPILOT_TIPS_FILE_NAME);
-}
-
-export function localStatePath(userData = userDataDirectory()) {
-  return path.join(userData, LOCAL_STATE_FILE_NAME);
-}
-
-/** The choice the location names, else the one stored in its app data directory */
-function choiceOf(location: ProfileLocation) {
-  return location.choice ?? (() => readProfileChoice(location.appDataDirectory));
 }
 
 function isFile(file: string) {
   return statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+}
+
+export function isDirectory(directory: string) {
+  return statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true;
 }
 
 /** `Default` and `Profile <digits>` only */
@@ -65,49 +49,42 @@ export function isProfileDirectory(name: string) {
 /** The profile directories whose file exists, in the order the file system lists them */
 export function profileDirectoriesWith({
   fileFor,
-  userData = userDataDirectory()
+  userData
 }: {
   fileFor: (profile: string) => string;
-  userData?: string;
+  userData: string;
 }) {
-  if (!existsDirectory(userData)) {
+  if (!isDirectory(userData)) {
     return [];
   }
 
-  const entries = readdirSync(userData, {
-    withFileTypes: true,
-    encoding: "utf8"
-  }).filter(entry => entry.isDirectory());
-
-  return entries.map(entry => entry.name).filter(profile => isProfileDirectory(profile) && isFile(fileFor(profile)));
+  return readdirSync(userData, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && isProfileDirectory(entry.name) && isFile(fileFor(entry.name)))
+    .map(entry => entry.name);
 }
 
-function newestProfileWith({ fileFor, userData }: { fileFor: (profile: string) => string; userData: string }) {
-  let newest: ProfileFile | undefined;
-  let newestWrittenAt: bigint | undefined;
-  for (const profile of profileDirectoriesWith({
-    fileFor,
-    userData
-  })) {
-    const file = fileFor(profile);
-    const writtenAt = statSync(file, { bigint: true }).mtimeNs;
-    const isNewer = newestWrittenAt === undefined || writtenAt > newestWrittenAt;
-    if (!isNewer) {
-      continue;
-    }
+interface ProfileFile {
+  profile: string;
+  path: string;
+  writtenAt: bigint;
+}
 
-    newestWrittenAt = writtenAt;
-    newest = {
-      profile,
-      path: file
-    };
+function newestProfileWith(options: { fileFor: (profile: string) => string; userData: string }) {
+  let newest: ProfileFile | undefined;
+  for (const profile of profileDirectoriesWith(options)) {
+    const file = options.fileFor(profile);
+    const writtenAt = statSync(file, { bigint: true }).mtimeNs;
+    const isNewer = newest === undefined || writtenAt > newest.writtenAt;
+    if (isNewer) {
+      newest = {
+        profile,
+        path: file,
+        writtenAt
+      };
+    }
   }
 
   return newest;
-}
-
-function existsDirectory(directory: string) {
-  return statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true;
 }
 
 /**
@@ -115,40 +92,7 @@ function existsDirectory(directory: string) {
  * file was written last (a tie keeps the first listed)
  */
 function resolveProfile({
-  requested,
-  fileFor,
-  userData = userDataDirectory(),
-  choice = () => readProfileChoice()
-}: {
-  requested: string;
-  fileFor: (profile: string) => string;
-  userData?: string;
-  choice?: () => string;
-}) {
-  const named = requested.length > 0 ? requested : choice();
-  const isNamedLengthIs0 = named.length === 0;
-  if (isNamedLengthIs0) {
-    return newestProfileWith({
-      fileFor,
-      userData
-    });
-  }
-
-  const file = fileFor(named);
-
-  return isFile(file)
-    ? {
-        profile: named,
-        path: file
-      }
-    : newestProfileWith({
-        fileFor,
-        userData
-      });
-}
-
-function resolveIn({
-  profile,
+  profile: requested,
   location,
   pathFor
 }: {
@@ -158,32 +102,39 @@ function resolveIn({
 }) {
   const userData = location.userData ?? userDataDirectory();
 
-  return resolveProfile({
-    requested: profile,
-    fileFor: name =>
-      pathFor({
-        profile: name,
+  function fileFor(profile: string) {
+    return pathFor({
+      profile,
+      userData
+    });
+  }
+
+  const profile = requested || (location.choice?.() ?? readProfileChoice(location.appDataDirectory));
+  const isReadable = profile.length > 0 && isFile(fileFor(profile));
+
+  return isReadable
+    ? {
+        profile,
+        path: fileFor(profile)
+      }
+    : newestProfileWith({
+        fileFor,
         userData
-      }),
-    userData,
-    choice: choiceOf(location)
-  });
+      });
 }
 
 /** The profile a journeys read or watch is about, and its database file */
-export function resolveJourneysProfile({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  return resolveIn({
-    profile,
-    location,
+export function resolveJourneysProfile(options: { profile: string; location: ProfileLocation }) {
+  return resolveProfile({
+    ...options,
     pathFor: journeysDatabasePath
   });
 }
 
 /** The profile a tips read or watch is about, and its cache file */
-export function resolveTipsProfile({ profile, location = {} }: { profile: string; location?: ProfileLocation }) {
-  return resolveIn({
-    profile,
-    location,
+export function resolveTipsProfile(options: { profile: string; location: ProfileLocation }) {
+  return resolveProfile({
+    ...options,
     pathFor: copilotTipsPath
   });
 }

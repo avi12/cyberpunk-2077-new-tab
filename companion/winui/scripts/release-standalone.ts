@@ -33,14 +33,12 @@ const BASE_URL =
     .slice(2)
     .find(argument => argument.startsWith(BASE_URL_FLAG))
     ?.slice(BASE_URL_FLAG.length) ?? "";
-const IS_BASE_URL_MISSING = BASE_URL.length === 0;
-const IS_REFUSED = IS_BASE_URL_MISSING && !IS_STAGE_ONLY;
+const IS_REFUSED = BASE_URL === "" && !IS_STAGE_ONLY;
 if (IS_REFUSED) {
   throw new Error("pass --base-url=<where the release folder is hosted>: the app needs it to find updates");
 }
 
-const HAS_FEED = !IS_BASE_URL_MISSING && !IS_STAGE_ONLY;
-const FEED_URL = HAS_FEED ? `${BASE_URL.replace(/\/+$/u, "")}/${FEED_FILE}` : "";
+const FEED_URL = IS_STAGE_ONLY ? "" : `${BASE_URL.replace(/\/+$/u, "")}/${FEED_FILE}`;
 const version = companionVersion();
 if (!process.argv.includes("--skip-build")) {
   build();

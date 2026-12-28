@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 const METADATA_TOKEN_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token";
 const STORAGE_API = "https://storage.googleapis.com/storage/v1";
 const UPLOAD_API = "https://storage.googleapis.com/upload/storage/v1";
@@ -22,10 +24,6 @@ function countOf(body: unknown) {
   return isCount ? count : 0;
 }
 
-function sleep(milliseconds: number) {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
-}
-
 function backoff(attempt: number) {
   const ceiling = Math.min(BASE_BACKOFF_MS * 2 ** attempt, MAX_BACKOFF_MS);
   return Math.random() * ceiling;
@@ -36,13 +34,13 @@ function isRetryable(status: number) {
 }
 
 function createTokenSource(fetch: typeof globalThis.fetch) {
-  let cached: {
-    token: string;
-    expiresAt: number;
-  } | null = null;
+  let cached = {
+    token: "",
+    expiresAt: 0
+  };
   return async () => {
-    const isFresh = cached !== null && Date.now() < cached.expiresAt;
-    if (isFresh && cached) {
+    const isFresh = Date.now() < cached.expiresAt;
+    if (isFresh) {
       return cached.token;
     }
 
@@ -94,10 +92,10 @@ export function createStorageCounter({
   const objectUrl = `${STORAGE_API}/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(object)}`;
   let pending = 0;
   let flushing: Promise<void> | null = null;
-  let readCache: {
-    count: number;
-    expiresAt: number;
-  } | null = null;
+  let readCache = {
+    count: 0,
+    expiresAt: 0
+  };
 
   async function readStored() {
     const response = await fetch(`${objectUrl}?alt=media`, {
@@ -145,7 +143,7 @@ export function createStorageCounter({
       body: JSON.stringify({ count })
     });
     if (response.status === STATUS_OK) {
-      readCache = null;
+      readCache.expiresAt = 0;
     }
 
     return response.status;
@@ -173,14 +171,9 @@ export function createStorageCounter({
     try {
       while (pending > 0) {
         const amount = pending;
-        pending = 0;
-        try {
-          await add(amount);
-        } catch (error) {
-          // Kept for the next write: dropping it would lose those downloads
-          pending += amount;
-          throw error;
-        }
+        await add(amount);
+        // Taken off only once written: a failed write keeps those downloads for the next one
+        pending -= amount;
       }
     } finally {
       flushing = null;
@@ -202,8 +195,8 @@ export function createStorageCounter({
       return flush();
     },
     async read() {
-      const isCached = readCache !== null && Date.now() < readCache.expiresAt;
-      if (isCached && readCache) {
+      const isCached = Date.now() < readCache.expiresAt;
+      if (isCached) {
         return readCache.count;
       }
 

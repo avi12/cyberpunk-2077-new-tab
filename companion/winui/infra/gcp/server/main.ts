@@ -30,7 +30,7 @@ const server = createUpdateServer({
   token: TOKEN,
   app: APP,
   releaseName: RELEASE_NAME,
-  ...(counter === undefined ? {} : { counter })
+  counter
 }).listen(Number(process.env["PORT"] ?? DEFAULT_PORT));
 
 // Cloud Run sends SIGTERM before it stops an instance: the counts it still holds are written first
