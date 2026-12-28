@@ -20,7 +20,7 @@ implemented and have not been run
 | Step | What                                                                                                                                                                                                   |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1    | `cargo build --release` in `src-tauri/launcher` (static CRT, no dependencies)                                                                                                                          |
-| 2    | `node scripts/build-app.ts` builds `dist-app` (not reimplemented here)                                                                                                                                 |
+| 2    | `winui build` builds `dist-app` (not reimplemented here)                                                                                                                                               |
 | 3    | `runtime\node.exe` from the pinned Node release, SHA-256 checked, cached in `%LOCALAPPDATA%\cyber-journeys\node-cache`, never taken from PATH                                                          |
 | 4    | `assets\` is `winui/assets` plus the tile and Store images rendered by `companion/packaging/assets.mjs` from `scripts/cyberpunk-logo.ico`                                                              |
 | 5    | `AppxManifest.xml` is `package/AppxManifest.xml` with identity, version and description filled in by `package/manifest.ts` from `companion/package.json` and `companion/packaging/store-identity.json` |

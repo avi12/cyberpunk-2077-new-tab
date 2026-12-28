@@ -9,7 +9,7 @@ Edge generates journey cards on the device and caches the tips catalogue it was 
 under the browser profile as plaintext JSON. An extension cannot read a profile file, so this app
 bridges that one gap over Chromium's
 [native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
-protocol. No network, no account, no tokens: it reads a local file and answers one question.
+protocol. No account, and nothing it reads leaves the machine: it reads a local file and answers one question.
 
 The extension is complete without it. With the app absent the new tab shows one line saying so and
 nothing else about the page changes - which is what makes this an add-on rather than a dependency.
@@ -18,17 +18,15 @@ be reloaded or restarted.
 
 ## Where this lives
 
-This repository is the closed half of a pair. It is checked out as `companion/` inside
-[cyberpunk-2077-new-tab](https://github.com/avi12/cyberpunk-2077-new-tab), which is open source under
-GPL-3 and is where the extension lives. On disk the two are one tree; in git they are two
-repositories, and only this one is private.
+In the extension's repository, as `companion/`, and under the same licence: GPL-3.0-or-later, see
+[LICENSE](../LICENSE). The Store sells the packaged, signed and updated app; the source is open. Its
+earlier life in a private repository is part of this one's git history.
 
-The build depends on that arrangement in one place: `winui/` reads `extension-identity.json` from
-the directory above this repository, because the extension owns its own identity and both sides need
-it. Built anywhere else, that path finds nothing.
-
-See [LICENSE](LICENSE). The extension is separately licensed and the two are separate programs -
-they exchange one JSON object over stdio and neither is linked into the other.
+The build reads what the extension owns from the folders above: `extension-identity.json`, the logo
+`packaging/assets.mjs` draws the tiles from, and `src/shared/`, the one home of what the two programs
+say to each other - the host's name, the requests and the shape of the answers. That folder imports
+nothing, has no enums and touches no browser or Node API, so the same files run on both sides, and the
+app imports them only through `winui/src/core/shared.ts`.
 
 ## Requirements
 
@@ -56,7 +54,7 @@ Installed from the Store none of that is typed. Launching the app is the setup: 
 itself to Edge the first time it starts, says so in a balloon, and says so too if it could not. Every
 login after that Windows starts it again, and it finds itself already connected.
 
-From a clone of the extension repo, `bun run journeys` builds it, connects it and starts it in one go -
+From a clone, `bun run journeys` builds it, connects it and starts it in one go -
 that is the whole setup. `bun run journeys:status`, `bun run journeys:stop` and `bun run journeys:uninstall`
 are the rest, and each of them builds first, so what answers is what you last wrote.
 
@@ -134,10 +132,12 @@ Worth saying plainly, because the app's shape invites the question: it reads a b
 copies a database, and packaged it runs from a copy of itself. Those are three of the things an
 infostealer does, and heuristics do not read intent.
 
-What the app does **not** do is the rest of that shape. It opens no socket - there is no HTTP stack,
-no TLS and no DNS resolver in it, so there is nowhere for anything to be sent. The only code it loads
+What the app does **not** do is the rest of that shape. What it reads goes to
+Edge and nowhere else, and the Store build makes no network request at all. The standalone build makes
+two: it asks its update feed for a newer version, and it tells avi12.com that a copy is in use, with a
+random id and nothing else. The only code it loads
 is its own: the pinned Node and the bundle published beside it, from its own directory,
-running only that bundle, with no `eval`, no download step and no plugin path. It writes to exactly one folder
+running only that bundle, with no `eval` and no plugin path. It writes to exactly one folder
 and one registry key, both named in the package manifest.
 
 Everything it writes lives in one place:
@@ -178,6 +178,6 @@ The app is `winui/`, a Node app on winui-svelte; its own contributor rules are i
 | `winui/src/ui/`, `winui/src/window/` | The profile picker, a Svelte window in a process of its own |
 | `winui/src-tauri/launcher/` | The Rust launcher that is the package's executable: it starts Node with the same arguments |
 | `winui/package/` | The `AppxManifest.xml` the package is built from |
-| `winui/scripts/` | The build, the MSIX, the standalone release and `parity/run.ts` |
+| `winui/scripts/` | The build, the MSIX, the standalone release |
 | `winui/docs/` | The packaging notes, the standalone variant, the parity plan, report and matrix |
-| `packaging/` | What the extension checkout calls: `bun run journeys` and `bun run journeys:package`, see [PACKAGING.md](PACKAGING.md) |
+| `packaging/` | What the root scripts call: `bun run journeys` and `bun run journeys:package`, see [PACKAGING.md](PACKAGING.md) |

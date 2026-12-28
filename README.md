@@ -130,7 +130,7 @@ with the prompt Edge generated for it.
 
 An extension cannot read a browser profile file, so the reading is done by a separate app that
 answers over native messaging - [Cyber Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R),
-a paid Microsoft Store add-on, closed source and kept in a private repository of its own. It needs
+a paid Microsoft Store add-on whose source is here, in [`companion/`](companion/README.md). It needs
 Windows 11 - the Store package's floor is 24H2 (`10.0.26100.0`), the oldest Windows 11 still
 serviced when Edge shipped Journeys - and the new tab says so where it cannot run rather than
 offering it.
@@ -254,11 +254,12 @@ src/
     terminal/              the display panel's sections: background, colours, sound, tab identity
     settings/              the settings snapshot, out to a file and into the browser account
     ...                    clock, quotes, search, identity, page background, capture, about
+  shared/                  what this and the companion app say to each other, compiled into both
   ui/                      what every feature draws with: modal, panel section, toggles, backup
   lib/
     storage/               zod schemas -> defaults -> wxt/storage items -> a rune-backed store
     analytics/             GA4 over the Measurement Protocol, and the three ways to be counted out
-    sortable.ts            one pointer-driven reorder action, shared by all three drag lists
+    sortable.svelte.ts     one pointer-driven reorder action, shared by all three drag lists
     sound.ts               the menu's hover tick and press, synthesised from measurements
     ...                    fetch, zod, colour, motion, permissions, view transitions, glitch
   assets/icons/            one lucide glyph per .svg, imported ?raw and coloured by currentColor
@@ -269,7 +270,7 @@ scripts/
   generate-icons.mjs       renders src/public/icon/*.png from cyberpunk-logo.ico
   browser.mjs              the browser launch behind `ext:sideload`
 devserver.toml             the shared dev server's settings
-companion/                 the paid Store app that reads Edge's journeys and tips (its own README)
+companion/                 the Windows app that reads Edge's journeys and tips (its own README)
 ```
 
 ### Reduced motion
@@ -350,13 +351,9 @@ existing user's uploaded background survives the switch.
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-The companion app is not in this repository and is not under this licence. It is a separate,
-closed-source program sold through the
-[Microsoft Store](https://apps.microsoft.com/detail/9PL9NRMWFT3R), and the two talk over Chromium's
-[native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging):
-separate processes, exchanging one small JSON object over stdio. That boundary is deliberate and it
-is what keeps them separate works rather than one combined program.
+That covers the companion app in `companion/` too. The
+[Microsoft Store](https://apps.microsoft.com/detail/9PL9NRMWFT3R) sells it packaged, signed and kept
+up to date; anyone may build it from here instead with `bun run journeys`.
 
 The extension is complete without it. With the app absent the new tab shows one line where the
-Copilot cards would be, and nothing else about the page changes - so everything in this repository
-builds, runs and is useful on its own.
+Copilot cards would be, and nothing else about the page changes.

@@ -47,7 +47,7 @@ param(
   [string] $Bucket = 'cyberpunk-2077-new-tab-journeys-updates',
   [string] $CounterBucket = 'cyberpunk-2077-new-tab-journeys-counters',
   [string] $GithubOwner = 'avi12',
-  [string] $Repository = 'cyberpunk-journeys',
+  [string] $Repository = 'cyberpunk-2077-new-tab',
   [ValidatePattern('^([0-9a-f]{32})?$')] [string] $Token = ''
 )
 
@@ -63,7 +63,7 @@ $volumeName = 'feed'
 $volumePath = '/feed'
 
 # The repository decides the app: its folder in the feed URL
-$appOfRepository = @{ 'cyberpunk-journeys' = 'journeys' }
+$appOfRepository = @{ 'cyberpunk-2077-new-tab' = 'journeys' }
 if (-not $appOfRepository.ContainsKey($Repository)) {
   throw "Unknown repository '$Repository'; known: $($appOfRepository.Keys -join ', ')"
 }
@@ -226,9 +226,9 @@ if ($poolExists) {
   )
 }
 
-# Only this repository, and only a tag push of v*: a branch run (including
+# Only this repository, and only a tag push of companion-v*: a branch run (including
 # workflow_dispatch started from a branch) is refused by Google, not by the workflow
-$condition = "assertion.repository == '$GithubOwner/$Repository' && assertion.ref.startsWith('refs/tags/v')"
+$condition = "assertion.repository == '$GithubOwner/$Repository' && assertion.ref.startsWith('refs/tags/companion-v')"
 $providerArguments = @(
   '--location', 'global', '--project', $ProjectId, '--workload-identity-pool', $poolId,
   '--issuer-uri', $issuer,
@@ -295,8 +295,10 @@ Write-Host "    GCP_WORKLOAD_IDENTITY_PROVIDER $poolName/providers/$providerId"
 Write-Host "    GCP_SERVICE_ACCOUNT            $publisherAccount"
 Write-Host "    UPDATE_BUCKET                  $Bucket"
 Write-Host "    UPDATE_SERVICE_URL             $serviceUrl"
-if ($Token) { Write-Host "    UPDATE_TOKEN                   $Token" }
-Write-Host '  Secrets: none, the release is not signed'
+if ($Token) {
+  Write-Host '  Secrets'
+  Write-Host "    UPDATE_TOKEN                   $Token"
+}
 Write-Host "  Feed URL: $serviceUrl/<token>/$app/"
 Write-Host "  Read the service URL again with: $(Format-Command gcloud (Get-Arguments gcloud $serviceUrlArguments))"
-Write-Host "`nUPDATE_TOKEN is a variable, not a secret, so the workflow masks it by hand" -ForegroundColor Yellow
+Write-Host "`nUPDATE_TOKEN is a secret: the repository is public, and so are its variables' values in the logs" -ForegroundColor Yellow

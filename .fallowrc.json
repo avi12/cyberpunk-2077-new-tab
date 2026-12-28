@@ -1,11 +1,11 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "extends": ["./node_modules/lint-config/packages/fallow-config/fallow.json"],
-  // `companion/` is a separate private repository nested in this one, so it may not be present at
-  // all - a glob that matches nothing there is the intended state for a clone of the extension.
   // The tray is a third way in: the packaging scripts spawn it by path rather than importing it, so
   // nothing statically reaches it.
   "entry": ["src/entrypoints/**", "scripts/*.mjs", "companion/packaging/*.mjs"],
+  // The app has its own fallow run, with its own entry points
+  "ignorePatterns": ["companion/winui/**"],
   // Svelte 5 rune modules are `*.svelte.ts`, imported without the `.ts`. Fallow's resolver reads
   // `foo.svelte` as a component file and cannot follow the edge, so the modules are declared
   // reachable here and their specifiers exempted from the unresolved-import check.

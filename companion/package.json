@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Reads the browsing journeys and Copilot tips Microsoft Edge has saved on this PC, and hands them to a browser extension over native messaging",
   "author": "Avi <avi6106@gmail.com> (https://avi12.com)",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "build": "node packaging/companion.mjs status",
     "package": "node packaging/build.mjs",

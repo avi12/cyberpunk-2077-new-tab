@@ -217,8 +217,8 @@ with the last build.
 `src/shared/` is the one home of what the extension and the app say to each other, so never restate any
 of it on either side. It has no imports, no enums and no browser or Node APIs, because both programs
 compile it; the app reaches it only through `companion/winui/src/core/shared.ts`. A change there
-rebuilds the app like an edit under `companion/`, and its commit in this repository must be pushed
-before a companion release, whose workflow builds against this repository's `main`.
+rebuilds the app like an edit under `companion/`. The app releases from `companion-v*` tags, the
+extension from `v*` ones.
 
 Never leave the app stopped: the extension's Copilot section goes offline with it.
 

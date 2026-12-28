@@ -6,7 +6,7 @@ Run; a tag push builds the release and uploads it to a Cloud Storage bucket
 ## How it works
 
 ```text
-git tag vX.Y.Z  ->  GitHub Actions (windows-latest)
+git tag companion-vX.Y.Z  ->  GitHub Actions (windows-latest)
                       build the payload, then createRelease (output in .output/companion-winui/standalone)
                       sign in to Google with a short-lived token, no key file
                       gcloud run deploy --source: the server's code (token, volume and account stay)
@@ -83,9 +83,10 @@ unless each holds this feed's URL. Both are unsigned
 
 ## Cutting a release
 
-1. Bump the version in `package.json` of the companion (the repository root)
-2. Commit, then `git tag vX.Y.Z` (`v` plus exactly that version) and
-   `git push origin vX.Y.Z`
+1. Bump the version in `companion/package.json`
+2. Commit, then `git tag companion-vX.Y.Z` (`companion-v` plus exactly that
+   version; a plain `v` tag is the extension's) and
+   `git push origin companion-vX.Y.Z`
 3. Watch the run; its last step says the version is live
 
 The version must be higher than the live one: the updater never installs a
@@ -95,7 +96,7 @@ lower or equal version
 
 1. Run `gcloud auth login` as `avi6106@gmail.com` (the script names that
    account on every call and never uses the active one), run
-   `pwsh winui/infra/gcp/setup.ps1 -WhatIf`, read the commands, then run it
+   `pwsh companion/winui/infra/gcp/setup.ps1 -WhatIf`, read the commands, then run it
    without `-WhatIf`; it creates only what is missing: the bucket, the two
    service accounts, the Workload Identity pool and provider, and, with a new
    token, the Cloud Run service (one `gcloud run deploy --source`, a few
@@ -103,9 +104,9 @@ lower or equal version
    `-Token <32 hex>` deploys it again with that token
 2. In the repository (Settings, Secrets and variables, Actions) set the
    variables the script prints: `GCP_PROJECT_ID`,
-   `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `UPDATE_BUCKET`,
-   `UPDATE_SERVICE_URL` and `UPDATE_TOKEN`; there are no secrets, the release
-   is not signed
+   `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `UPDATE_BUCKET` and
+   `UPDATE_SERVICE_URL`, and `UPDATE_TOKEN` as a secret; the release is not
+   signed
 3. Push the first tag, then walk the real-machine checklist
 
 The service address is read again with
@@ -115,7 +116,7 @@ The service address is read again with
 
 The workflow and `deploy.ps1` refuse to publish when any of these fail
 
-- The tag is not `v` plus the `package.json` version, or the run is not from a
+- The tag is not `companion-v` plus the `package.json` version, or the run is not from a
   tag
 - A setup exe is missing, or does not carry this feed's `releases.json` URL
   (a build made without a base URL)
@@ -146,12 +147,12 @@ The workflow and `deploy.ps1` refuse to publish when any of these fail
   service)
 - GitHub reaches Google with a short-lived token (Workload Identity
   Federation), never a key file; Google accepts it only from this repository and
-  only from a `v*` tag
+  only from a `companion-v*` tag
 - To rotate the token: pick a new one, run `setup.ps1 -Token <new>` (it deploys
   the service again and prints the values), set `UPDATE_TOKEN`, release, and
   send the new script; installed copies still look at the old address and stop
   updating until reinstalled; the old folder in the bucket can then be deleted
-- `UPDATE_TOKEN` is a variable, so the workflow masks it by hand, and because
+- `UPDATE_TOKEN` is a secret, so GitHub masks it in the public logs, and because
   the build output contains it (it is inside the payload and the script) the
   workflow uploads no artifacts
 
@@ -172,6 +173,7 @@ The workflow and `deploy.ps1` refuse to publish when any of these fail
 
 Re-uploading an older tag restores the feed for new installs: run the workflow
 from that tag with "Re-deploy a version that is not newer" ticked
+It is built again from that tag
 It does not roll back machines that already updated, because the updater never
 installs a lower version; for those, release a new, higher version containing
 the fix

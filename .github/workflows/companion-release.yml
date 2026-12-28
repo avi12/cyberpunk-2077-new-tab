@@ -1,11 +1,12 @@
-name: Standalone release
+name: Companion release
 
 # Builds the standalone release with createRelease (winui-svelte/updater) and
-# publishes it to the unlisted update feed: a Cloud Storage bucket that a Cloud Run service serves. Setup and rollback: winui/docs/standalone-updates.md
+# publishes it to the unlisted update feed: a Cloud Storage bucket that a Cloud Run service serves.
+# Setup and rollback: companion/winui/docs/standalone-updates.md. v* tags are the extension's, companion-v* this app's
 on:
   push:
     tags:
-      - "v*"
+      - "companion-v*"
   workflow_dispatch:
     inputs:
       allow_older:
@@ -13,20 +14,21 @@ on:
         type: boolean
         default: false
 
-# Run it from a tag ("Use workflow from: Tag vX.Y.Z"): Google refuses any other ref
+# Run it from a tag ("Use workflow from: Tag companion-vX.Y.Z"): Google refuses any other ref
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: standalone-release
+  group: companion-release
   cancel-in-progress: false
 
 env:
   UPDATE_BUCKET: ${{ vars.UPDATE_BUCKET }}
-  UPDATE_TOKEN: ${{ vars.UPDATE_TOKEN }}
+  # A secret, since this repository's logs are public and a job's env is printed before any step can mask it
+  UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
   # The feed address, from one place: the build embeds it and deploy.ps1 checks against it
-  UPDATE_BASE_URL: ${{ vars.UPDATE_SERVICE_URL }}/${{ vars.UPDATE_TOKEN }}/journeys
+  UPDATE_BASE_URL: ${{ vars.UPDATE_SERVICE_URL }}/${{ secrets.UPDATE_TOKEN }}/journeys
 
 jobs:
   release:
@@ -36,11 +38,10 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - name: Mask the feed token and require a tag
+      - name: Require the settings and a tag
         run: |
-          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_BUCKET -or -not $env:UPDATE_BASE_URL.StartsWith("https://")) { throw 'Set the UPDATE_BUCKET, UPDATE_SERVICE_URL and UPDATE_TOKEN repository variables' }
-          Write-Host "::add-mask::$env:UPDATE_TOKEN"
-          if ($env:GITHUB_REF -notmatch '^refs/tags/v') { throw "Run from a v* tag, not $env:GITHUB_REF" }
+          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_BUCKET -or -not $env:UPDATE_BASE_URL.StartsWith("https://")) { throw 'Set the UPDATE_BUCKET and UPDATE_SERVICE_URL variables and the UPDATE_TOKEN secret' }
+          if ($env:GITHUB_REF -notmatch '^refs/tags/companion-v') { throw "Run from a companion-v* tag, not $env:GITHUB_REF" }
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,7 +49,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: winui/package.json
+          bun-version-file: companion/winui/package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -56,15 +57,15 @@ jobs:
 
       - name: The tag matches the package version
         run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match package.json version $version" }
+          $version = (Get-Content companion/package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "companion-v$version") { throw "Tag $env:GITHUB_REF_NAME does not match companion/package.json version $version" }
 
       - name: Install
-        working-directory: winui
+        working-directory: companion/winui
         run: bun install --frozen-lockfile
 
       - name: Build the standalone release, its feed and the setup exes (cyber-journeys-setup.exe, cyber-journeys-<version>.exe)
-        working-directory: winui
+        working-directory: companion/winui
         run: bun run package:standalone "--base-url=$env:UPDATE_BASE_URL"
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -78,7 +79,7 @@ jobs:
       # code changes; the token, volume and service account stay
       - name: Deploy the update server
         run: |
-          gcloud run deploy cyber-journeys-updates --source winui/infra/gcp/server `
+          gcloud run deploy cyber-journeys-updates --source companion/winui/infra/gcp/server `
             --project $env:GCP_PROJECT --region me-west1 --quiet
         env:
           GCP_PROJECT: ${{ vars.GCP_PROJECT_ID }}
@@ -91,8 +92,7 @@ jobs:
             Bucket = $env:UPDATE_BUCKET
             Token = $env:UPDATE_TOKEN
             BaseUrl = $env:UPDATE_BASE_URL
-            # The release script writes beside the repository, in <parent>/.output/companion-winui/standalone
-            SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '../.output/companion-winui/standalone')).Path
+            SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '.output/companion-winui/standalone')).Path
           }
           if ($env:ALLOW_OLDER -eq 'true') { $arguments.AllowDowngrade = $true }
-          ./winui/infra/gcp/deploy.ps1 @arguments
+          ./companion/winui/infra/gcp/deploy.ps1 @arguments

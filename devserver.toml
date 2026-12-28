@@ -30,5 +30,3 @@ watch = [
   "companion/winui/src-tauri/launcher/Cargo.toml"
 ]
 command = ["bun", "run", "journeys"]
-# A public clone has no `companion/` submodule
-optional = true

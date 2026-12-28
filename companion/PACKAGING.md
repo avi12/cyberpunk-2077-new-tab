@@ -6,7 +6,8 @@ created; it is permanent, and it answers 404 until a submission passes certifica
 
 The app is sold up front, so the Store is the paywall: there is no licence check in the code and
 none should be added. Owning the app *is* having it installed, and having it installed is the whole
-of the entitlement.
+of the entitlement. The source is GPL, so anyone may build it; what the Store sells is the signed app
+that installs in one press and keeps itself up to date.
 
 ## Building it
 

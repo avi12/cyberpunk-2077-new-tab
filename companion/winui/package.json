@@ -57,7 +57,7 @@
     "vite": "8.4.5"
   },
   "simple-git-hooks": {
-    "pre-commit": "bunx lint-staged"
+    "pre-commit": "cd companion/winui && bunx lint-staged"
   },
   "engines": {
     "node": ">=24"

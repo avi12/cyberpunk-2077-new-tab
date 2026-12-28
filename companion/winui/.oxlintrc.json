@@ -30,7 +30,7 @@
       "rules": { "no-restricted-exports": "off" }
     },
     {
-      // The one file that reaches the extension's src/shared, which sits above this repository, so no alias can name it.
+      // The one file that reaches the extension's src/shared, which sits above this package, so no alias can name it.
       "files": ["src/core/shared.ts"],
       "rules": { "house/no-parent-imports": "off" }
     }
