@@ -251,6 +251,15 @@ Invoke-Change gcloud @(
   '--condition', 'None', '--quiet'
 )
 
+# A new project builds as its default Compute Engine account, which can build
+# from source only with this role; Cloud Build refuses the deploy without it
+Write-Step 'Build account (lets Cloud Run build the service from source)'
+Invoke-Change gcloud @(
+  'projects', 'add-iam-policy-binding', $ProjectId,
+  '--member', "serviceAccount:$projectNumber-compute@developer.gserviceaccount.com",
+  '--role', 'roles/run.builder', '--condition', 'None', '--quiet'
+)
+
 Write-Step "Cloud Run service $Service ($Region)"
 $serviceExists = Test-Exists gcloud @('run', 'services', 'describe', $Service, '--project', $ProjectId, '--region', $Region)
 if (-not $Token -and -not $serviceExists) {
