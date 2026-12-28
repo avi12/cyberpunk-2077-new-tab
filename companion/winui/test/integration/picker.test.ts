@@ -100,7 +100,7 @@ async function endsWithin({ exited, milliseconds }: { exited: Promise<number | n
 describe("the picker as the built bundle", () => {
   before(async () => {
     assert.equal(await isPipeHeld(), false, "a picker is already open on this machine; close it and run again");
-    execFileSync(process.execPath, [...NODE_FLAGS, path.join(PROJECT_ROOT, "scripts", "build-app.ts")], {
+    execFileSync("bun", ["run", "build"], {
       cwd: PROJECT_ROOT,
       stdio: "ignore"
     });
@@ -136,7 +136,7 @@ describe("the picker as the built bundle", () => {
 
     uia({
       pid,
-      action: "invoke",
+      action: "select",
       id: "profile-Profile 1"
     });
     await until({
@@ -147,7 +147,7 @@ describe("the picker as the built bundle", () => {
 
     uia({
       pid,
-      action: "invoke",
+      action: "select",
       id: "profile-automatic"
     });
     await until({
