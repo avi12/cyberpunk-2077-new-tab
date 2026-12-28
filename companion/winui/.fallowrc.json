@@ -5,7 +5,6 @@
     "src/app/picker-worker.ts",
     "scripts/package-msix.ts",
     "scripts/stage-checkout.ts",
-    "infra/gcp/server/main.ts",
     "test/**/*.test.ts",
     "svelte.config.js"
   ],

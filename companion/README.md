@@ -138,7 +138,7 @@ infostealer does, and heuristics do not read intent.
 
 What the app does **not** do is the rest of that shape. What it reads goes to
 Edge and nowhere else, and the Store build makes no network request at all. The standalone build makes
-two: it asks its update feed for a newer version, and it tells avi12.com that a copy is in use, with a
+two: it asks its release page on GitHub for a newer version, and it tells avi12.com that a copy is in use, with a
 random id and nothing else. The only code it loads
 is its own: the pinned Node and the bundle published beside it, from its own directory,
 running only that bundle, with no `eval` and no plugin path. It writes to exactly one folder

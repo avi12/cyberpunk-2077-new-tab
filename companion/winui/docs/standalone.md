@@ -2,7 +2,7 @@
 
 Cyber Journeys ships two builds from one payload (the launcher,
 `runtime\node.exe`, `dist-app`, `assets`); the Store one is an MSIX
-(`scripts/package-msix.ts`), the one Avi shares directly is a per-user install
+(`scripts/package-msix.ts`), the one on GitHub is a per-user install
 that updates itself: no MSIX, no certificate, no administrator rights
 
 |                             | Store                              | Standalone                                             |
@@ -86,18 +86,17 @@ build with a feed, `Runtime.requestUpdateCheck()` of
 
 # Building
 
-`bun run package:standalone --base-url=<where the folder is hosted>` writes to
+`bun run package:standalone` writes to
 `.output/companion-winui/standalone`
 
 - `cyber-journeys-<version>.zip` and `releases.json`, made by `createRelease`
   of `winui-svelte/updater`
 - `cyber-journeys-<version>.exe` and `cyber-journeys-setup.exe`, the setup
-  exes, each with `<base-url>/releases.json` compiled in
+  exes, each with the feed address compiled in
 
 The version is the one in `companion/package.json`; the app reads the feed
 address from `identity.json`, which the build writes into every payload; the
-feed is a Cloud Storage bucket served by a Cloud Run service, one region and
-no CDN (`standalone-updates.md`)
+feed is a GitHub release of this repository (`standalone-updates.md`)
 
 # Real-machine checklist
 

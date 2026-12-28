@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -9,10 +9,11 @@ import { buildSetupExes, createRelease } from "winui-svelte/updater";
  * Builds the standalone release: the payload zipped into `cyber-journeys-<version>.zip`, `releases.json` for
  * `winui-svelte/updater`, and the setup exes that install it for the current user, in `.output/companion-winui/standalone`
  *
- *   node scripts/release-standalone.ts --base-url=<where the folder is hosted> [--skip-build]
+ *   node scripts/release-standalone.ts [--base-url=<a test host>] [--skip-build]
  *   node scripts/release-standalone.ts --stage-only [--skip-build]
  *
- * `--base-url` is where the update feed is served; the app reads `<base-url>/releases.json`
+ * The app reads `<base-url>/releases.json`, by default from the `companion-feed` GitHub release. The feed there is
+ * extended, so the setup exe of an earlier version still finds the version it is pinned to
  * `--stage-only` writes just the payload, with no feed, for the sandbox tests: an app with no feed is never
  * registered as an installed program and never updates itself
  */
@@ -23,6 +24,8 @@ import { build, companionVersion, OUTPUT_DIRECTORY, stagePayload } from "./paylo
 const RELEASE_NAME = "cyber-journeys";
 const FEED_FILE = "releases.json";
 const BASE_URL_FLAG = "--base-url=";
+const GITHUB_FEED_URL = "https://github.com/avi12/cyberpunk-2077-new-tab/releases/download/companion-feed";
+const HTTP_NOT_FOUND = 404;
 const STAGE_DIRECTORY = join(OUTPUT_DIRECTORY, "stage-standalone");
 const RELEASE_DIRECTORY = join(OUTPUT_DIRECTORY, "standalone");
 const SETUP_CRATE_DIRECTORY = fileURLToPath(new URL("../src-tauri/setup/", import.meta.url));
@@ -32,11 +35,7 @@ const BASE_URL =
   process.argv
     .slice(2)
     .find(argument => argument.startsWith(BASE_URL_FLAG))
-    ?.slice(BASE_URL_FLAG.length) ?? "";
-const IS_REFUSED = BASE_URL === "" && !IS_STAGE_ONLY;
-if (IS_REFUSED) {
-  throw new Error("pass --base-url=<where the release folder is hosted>: the app needs it to find updates");
-}
+    ?.slice(BASE_URL_FLAG.length) ?? GITHUB_FEED_URL;
 
 const FEED_URL = IS_STAGE_ONLY ? "" : `${BASE_URL.replace(/\/+$/u, "")}/${FEED_FILE}`;
 const version = companionVersion();
@@ -59,6 +58,13 @@ rmSync(RELEASE_DIRECTORY, {
   force: true
 });
 mkdirSync(RELEASE_DIRECTORY, { recursive: true });
+const published = await fetch(FEED_URL, { cache: "no-store" });
+if (published.ok) {
+  writeFileSync(join(RELEASE_DIRECTORY, FEED_FILE), await published.text(), "utf8");
+} else if (published.status !== HTTP_NOT_FOUND) {
+  throw new Error(`${FEED_URL} answered HTTP ${published.status}`);
+}
+
 const release = await createRelease({
   appDirectory: STAGE_DIRECTORY,
   name: RELEASE_NAME,

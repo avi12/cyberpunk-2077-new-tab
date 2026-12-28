@@ -1,34 +1,21 @@
 name: Companion release
 
-# Builds the standalone release with createRelease (winui-svelte/updater) and
-# publishes it to the unlisted update feed: a Cloud Storage bucket that a Cloud Run service serves.
-# Setup and rollback: companion/winui/docs/standalone-updates.md. v* tags are the extension's, companion-v* this app's
+# Builds the standalone app and publishes it to the companion-feed release, which installed copies ask for updates.
+# How it works and rollback: companion/winui/docs/standalone-updates.md. v* tags are the extension's, companion-v* the app's
 on:
   push:
     tags:
       - "companion-v*"
-  workflow_dispatch:
-    inputs:
-      allow_older:
-        description: "Re-deploy a version that is not newer than the live one (rollback of the feed)"
-        type: boolean
-        default: false
 
-# Run it from a tag ("Use workflow from: Tag companion-vX.Y.Z"): Google refuses any other ref
 permissions:
-  contents: read
-  id-token: write
+  contents: write
 
 concurrency:
   group: companion-release
   cancel-in-progress: false
 
 env:
-  UPDATE_BUCKET: ${{ vars.UPDATE_BUCKET }}
-  # A secret, since this repository's logs are public and a job's env is printed before any step can mask it
-  UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
-  # The feed address, from one place: the build embeds it and deploy.ps1 checks against it
-  UPDATE_BASE_URL: ${{ vars.UPDATE_SERVICE_URL }}/${{ secrets.UPDATE_TOKEN }}/journeys
+  FEED_RELEASE: companion-feed
 
 jobs:
   release:
@@ -38,11 +25,6 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - name: Require the settings and a tag
-        run: |
-          if (-not $env:UPDATE_TOKEN -or -not $env:UPDATE_BUCKET -or -not $env:UPDATE_BASE_URL.StartsWith("https://")) { throw 'Set the UPDATE_BUCKET and UPDATE_SERVICE_URL variables and the UPDATE_TOKEN secret' }
-          if ($env:GITHUB_REF -notmatch '^refs/tags/companion-v') { throw "Run from a companion-v* tag, not $env:GITHUB_REF" }
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -64,35 +46,23 @@ jobs:
         working-directory: companion/winui
         run: bun install --frozen-lockfile
 
-      - name: Build the standalone release, its feed and the setup exes (cyber-journeys-setup.exe, cyber-journeys-<version>.exe)
+      - name: Build the zip, the feed and the setup exes
         working-directory: companion/winui
-        run: bun run package:standalone "--base-url=$env:UPDATE_BASE_URL"
+        run: bun run package:standalone
 
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        with:
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-
-      # The update server ships with the release: its routes (latest, the counted
-      # setup downloads) must be live before the files they serve are. Only the
-      # code changes; the token, volume and service account stay
-      - name: Deploy the update server
-        run: |
-          gcloud run deploy cyber-journeys-updates --source companion/winui/infra/gcp/server `
-            --project $env:GCP_PROJECT --region me-west1 --quiet
+      # The feed goes up last, so no copy is ever offered a version whose zip is not there yet.
+      # Not the repository's latest release: that one is the extension's
+      - name: Publish
+        working-directory: .output/companion-winui/standalone
         env:
-          GCP_PROJECT: ${{ vars.GCP_PROJECT_ID }}
-
-      - name: Check, upload and verify the feed
-        env:
-          ALLOW_OLDER: ${{ inputs.allow_older }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $arguments = @{
-            Bucket = $env:UPDATE_BUCKET
-            Token = $env:UPDATE_TOKEN
-            BaseUrl = $env:UPDATE_BASE_URL
-            SourceDirectory = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE '.output/companion-winui/standalone')).Path
+          $PSNativeCommandUseErrorActionPreference = $true
+          $existing = gh release list --limit 1000 --json tagName --jq '.[].tagName'
+          if ($existing -notcontains $env:FEED_RELEASE) {
+            gh release create $env:FEED_RELEASE --latest=false --title 'Cyber Trails for Windows' `
+              --notes 'Run cyber-journeys-setup.exe to install the companion app. It updates itself from here'
           }
-          if ($env:ALLOW_OLDER -eq 'true') { $arguments.AllowDowngrade = $true }
-          ./companion/winui/infra/gcp/deploy.ps1 @arguments
+          gh release upload $env:FEED_RELEASE --clobber (Get-ChildItem *.zip, *.exe).FullName
+          gh release upload $env:FEED_RELEASE --clobber releases.json

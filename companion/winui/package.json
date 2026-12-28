@@ -12,7 +12,6 @@
     "#src/*.svelte": "./src/*.svelte",
     "#test/*.ts": "./test/*.ts",
     "#package/*.ts": "./package/*.ts",
-    "#infra/*.ts": "./infra/*.ts",
     "#scripts/*.ts": "./scripts/*.ts"
   },
   "scripts": {
