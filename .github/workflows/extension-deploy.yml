@@ -1,0 +1,95 @@
+name: Extension store deploy
+
+# Publishes the zips already attached to an extension release to the Chrome and Firefox stores.
+# To schedule the next one, change RELEASE_TAG, CHANGELOG, DEPLOY_YEAR and the cron line (UTC)
+on:
+  schedule:
+    - cron: "7 8 1 1 *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only check the credentials and the packages
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-deploy
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: v0.0.8
+  CHANGELOG: The netlinks category headings sit on a glass panel, so they stay readable over any background. Importing netlinks no longer lists a section twice. Internal code cleanup
+  # Cron has no year, so without this the same release would go out again every January
+  DEPLOY_YEAR: "2027"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: The schedule is for this year
+        if: github.event_name == 'schedule'
+        run: test "$(date -u +%Y)" = "$DEPLOY_YEAR"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Download the released packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$RELEASE_TAG" --pattern '*.zip' --dir .output
+
+      - name: Write the store settings
+        env:
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: |
+          cat > chrome.env <<EOF
+          EXT_ID="loeholjgiahjakohgpmglbhlfkhegccp"
+          ZIP=".output/cyberpunk-2077-new-tab-{version}-chrome.zip"
+          PUBLISHER_ID="$CHROME_PUBLISHER_ID"
+          CLIENT_ID="$CHROME_CLIENT_ID"
+          CLIENT_SECRET="$CHROME_CLIENT_SECRET"
+          REFRESH_TOKEN="$CHROME_REFRESH_TOKEN"
+          EOF
+          cat > firefox.env <<EOF
+          EXT_ID="cyberpunk-2077-new-tab@avi12.com"
+          ZIP=".output/cyberpunk-2077-new-tab-{version}-firefox.zip"
+          ZIP_SOURCE=".output/cyberpunk-2077-new-tab-{version}-sources.zip"
+          CHANGELOG_LANG="en-US"
+          JWT_ISSUER="$FIREFOX_JWT_ISSUER"
+          JWT_SECRET="$FIREFOX_JWT_SECRET"
+          EOF
+
+      # Before anything is published, so an expired sign-in cannot leave only one store updated
+      - name: Chrome still accepts the sign-in
+        env:
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          curl --silent --show-error --fail --output /dev/null https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CHROME_CLIENT_ID" \
+            --data-urlencode "client_secret=$CHROME_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CHROME_REFRESH_TOKEN" \
+            --data-urlencode "grant_type=refresh_token"
+
+      - name: Check the packages
+        run: npx --yes web-ext-deploy@1.1.4 env --publish-only chrome firefox --dry-run
+
+      - name: Publish
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        run: npx --yes web-ext-deploy@1.1.4 env --publish-only chrome firefox --firefox-changelog "$CHANGELOG"
