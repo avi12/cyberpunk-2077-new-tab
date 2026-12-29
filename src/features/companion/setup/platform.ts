@@ -66,7 +66,6 @@ declare global {
 }
 
 /**
- * The app is a Store package registered under Edge's own native messaging key, so Chrome can never
- * reach it. The Windows version is left to the Store: a page cannot tell builds of Windows 10 apart.
+ * The app registers under Edge's own native messaging key, so Chrome can never reach it.
  */
 export const IS_COMPANION_REACHABLE = IS_EDGE && IS_WINDOWS;

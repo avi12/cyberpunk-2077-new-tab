@@ -1,8 +1,10 @@
 # Shipping the companion through the Microsoft Store
 
-The listing is [Cyber Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R). The
-`9PL9NRMWFT3R` in that address is the product id Partner Center assigned when the submission was
-created; it is permanent, and it answers 404 until a submission passes certification.
+The listing was taken down, so the app is downloaded from GitHub instead - see
+[standalone.md](winui/docs/standalone.md). What follows is for a Store package.
+
+The product id is `9PL9NRMWFT3R`, assigned by Partner Center when the submission was created. It is
+permanent, and its address answers 404 while nothing is listed.
 
 The app is sold up front, so the Store is the paywall: there is no licence check in the code and
 none should be added. Owning the app *is* having it installed, and having it installed is the whole

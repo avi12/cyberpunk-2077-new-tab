@@ -9,8 +9,8 @@ class Companion {
   state = $state(CompanionState.LOADING);
 
   /**
-   * Decides whether the Store link is drawn, rather than `companionAnswered`: a cache outlives the app
-   * that filled it, and the panel must not sell an app the row is visibly running on.
+   * Decides whether the download link is drawn, rather than `companionAnswered`: a cache outlives the app
+   * that filled it, and the panel must not offer an app the row is visibly running on.
    */
   isRowFilled = $state(false);
 

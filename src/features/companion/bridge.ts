@@ -18,8 +18,9 @@ export const NATIVE_MESSAGING = "nativeMessaging";
 
 export const COMPANION_NAME = "Copilot Journeys companion";
 
-/** The Store product id is permanent, so this outlives any renaming of the listing. */
-export const COMPANION_STORE_URL = "https://apps.microsoft.com/detail/9PL9NRMWFT3R";
+/** Always the newest installer: the companion's release workflow replaces it in place. */
+export const COMPANION_DOWNLOAD_URL =
+  "https://github.com/avi12/cyberpunk-2077-new-tab/releases/download/companion-feed/cyber-journeys-setup.exe";
 
 /** Matches Edge, which shows three cards across both families. */
 export const MAX_CARDS = 3;

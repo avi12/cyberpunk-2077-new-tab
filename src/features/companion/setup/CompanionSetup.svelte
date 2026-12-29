@@ -1,8 +1,8 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import {
+    COMPANION_DOWNLOAD_URL,
     COMPANION_NAME,
-    COMPANION_STORE_URL,
     CompanionState,
     NATIVE_MESSAGING
   } from "@/features/companion/bridge";
@@ -60,7 +60,7 @@
   const SILENT_WAITS = [CompanionState.COMPANION_OFFLINE, CompanionState.LINKING];
 
   /**
-   * Only rewords a silence. It never decides whether the Store link is drawn: it stays true forever,
+   * Only rewords a silence. It never decides whether the download link is drawn: it stays true forever,
    * so a reader who later loses the app could never be offered it again.
    */
   let hasCompanionAnswered = $state(false);
@@ -127,7 +127,7 @@
 
   $effect(() => () => glitch.stop());
 
-  // A hidden tab never asks; returning to it asks at once, since the Store was usually the other tab.
+  // A hidden tab never asks; returning to it asks at once, since the app may have been installed meanwhile.
   $effect(() => {
     const schedule = RETRY_SCHEDULE[companion.state];
     if (!schedule) {
@@ -169,11 +169,11 @@
   });
 </script>
 
-{#snippet storeLink(analytics = AnalyticsAction.COMPANION_STORE_OPENED, onclick?: () => void)}
+{#snippet downloadLink(analytics = AnalyticsAction.COMPANION_STORE_OPENED, onclick?: () => void)}
   <a
     class="cyber-button cyber-button--primary cyber-button--link"
     data-analytics={analytics}
-    href={COMPANION_STORE_URL}
+    href={COMPANION_DOWNLOAD_URL}
     {onclick}
     rel="noopener noreferrer"
     target="_blank">
@@ -201,10 +201,10 @@
     {#if companion.state === CompanionState.SETUP_NEEDED}
       <CompanionNotice isTearing={glitch.isActive}>
         Microsoft Edge maps where your browsing is heading once {COPILOT_MODE_SETTING} and {JOURNEYS_SETTING}
-        are on under {COPILOT_SETTINGS_SECTION} - the {COMPANION_NAME} that reads it is on the Microsoft Store
+        are on under {COPILOT_SETTINGS_SECTION} - the {COMPANION_NAME} that reads it is a free download
         {#snippet action()}
-          <!-- Also starts the setup, moving the panel on to the permission while the Store opens -->
-          {@render storeLink(
+          <!-- Also starts the setup, moving the panel on to the permission while the app downloads -->
+          {@render downloadLink(
             AnalyticsAction.COMPANION_SETUP_STARTED,
             () => void companionSetupStartedItem.setValue(true).then(() => companion.refresh())
           )}
@@ -246,7 +246,7 @@
         {/snippet}
       </CompanionNotice>
     {:else}
-      <CompanionNotice action={companion.isRowFilled ? undefined : storeLink} isTearing={glitch.isActive}>
+      <CompanionNotice action={companion.isRowFilled ? undefined : downloadLink} isTearing={glitch.isActive}>
         {#if isLinkStalled}
           <!-- The worker predates the permission, and only going idle or a restart replaces it -->
           Still linking the {COMPANION_NAME} - Microsoft Edge picks it up shortly on its own, or
@@ -259,8 +259,7 @@
           <!-- Installed before, so an update most likely moved the executable Edge points at -->
           Couldn't reach the {COMPANION_NAME} - start it, then choose {RECONNECT_ITEM} in its tray menu
         {:else if isAppUnreachable}
-          Couldn't reach the {COMPANION_NAME} - get it from the Microsoft Store, or start it if it is
-          already installed
+          Couldn't reach the {COMPANION_NAME} - install it, or start it if it is already installed
         {:else if companion.isRowFilled}
           Can't reach the {COMPANION_NAME} - what is below it is the last read
         {:else}

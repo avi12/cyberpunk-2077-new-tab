@@ -1,9 +1,10 @@
 # Cyber Journeys companion
 
 A small standalone Windows app that hands Edge's **local** Copilot Journeys and Copilot tips to the
-[Cyberpunk 2077 New Tab](../README.md) extension. It ships through the Microsoft Store as a paid
-add-on - [the listing](https://apps.microsoft.com/detail/9PL9NRMWFT3R), and
-[PACKAGING.md](PACKAGING.md) for how it gets there.
+[Cyberpunk 2077 New Tab](../README.md) extension. Download the
+[installer](https://github.com/avi12/cyberpunk-2077-new-tab/releases/download/companion-feed/cyber-journeys-setup.exe)
+from GitHub; [standalone.md](winui/docs/standalone.md) says how it installs and updates itself. The
+Microsoft Store listing was taken down, and [PACKAGING.md](PACKAGING.md) covers the package built for it.
 
 Edge generates journey cards on the device and caches the tips catalogue it was served, filing both
 under the browser profile as plaintext JSON. An extension cannot read a profile file, so this app
@@ -19,8 +20,7 @@ be reloaded or restarted.
 ## Where this lives
 
 In the extension's repository, as `companion/`, and under the same licence: GPL-3.0-or-later, see
-[LICENSE](../LICENSE). The Store sells the packaged, signed and updated app; the source is open. Its
-earlier life in a private repository is part of this one's git history.
+[LICENSE](../LICENSE). Its earlier life in a private repository is part of this one's git history.
 
 The build reads what the extension owns from the folders above: `extension-identity.json`, the logo
 `packaging/assets.mjs` draws the tiles from, and `src/shared/`, the one home of what the two programs
@@ -36,8 +36,8 @@ only ever gain names, which `winui/test/unit/protocol-compatibility.test.ts` hol
 
 - **Edge on Windows.** Edge's Linux build has no journeys generator, and the macOS build is not one
   this app is built or tested against.
-- **Nothing else.** The Store package carries its own pinned Node, and Windows App Runtime comes as a
-  declared dependency the Store installs. SQLite is Node's own `node:sqlite`.
+- **The Windows App Runtime 2.2** for the picker window only; the tray and the cards work without it, and
+  the installer does not bring it. The app carries its own pinned Node. SQLite is Node's own `node:sqlite`.
 - **Node, Bun and the Rust toolchain** to build it, which a reader never needs: the launcher is a
   small Rust program, the app is TypeScript on [winui-svelte](https://github.com/avi12/winui-svelte).
 
@@ -54,7 +54,7 @@ cyber-journeys read-tips   # print the Copilot tips it would hand over, as JSON
 cyber-journeys uninstall   # disconnect it again
 ```
 
-Installed from the Store none of that is typed. Launching the app is the setup: the tray connects
+Installed, none of that is typed. Launching the app is the setup: the tray connects
 itself to Edge the first time it starts, says so in a balloon, and says so too if it could not. Every
 login after that Windows starts it again, and it finds itself already connected.
 

@@ -145,7 +145,7 @@ export const bookmarksSeededItem = definePlainItem<boolean>({
 });
 
 /**
- * The app is a separate paid download, so its native host is never contacted until the reader starts
+ * The app is a separate download, so its native host is never contacted until the reader starts
  * setup. The `nativeMessaging` permission is the real authority; this is only read where that is
  * absent, so the two never disagree - see `readCompanion`.
  */
@@ -155,7 +155,7 @@ export const companionSetupStartedItem = definePlainItem<boolean>({
 });
 
 /**
- * Durable proof the reader has the paid app, so the panel stops selling it. Written whenever the app
+ * Durable proof the reader has the app, so the panel stops offering it. Written whenever the app
  * answers, even to say it is stopped.
  *
  * Not derivable from the snapshots: tips are filled from Microsoft's public endpoint without the app,

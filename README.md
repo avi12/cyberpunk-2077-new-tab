@@ -129,10 +129,9 @@ its own colours: title, summary, the sites the card was drawn from, and a button
 with the prompt Edge generated for it.
 
 An extension cannot read a browser profile file, so the reading is done by a separate app that
-answers over native messaging - [Cyber Journeys](https://apps.microsoft.com/detail/9PL9NRMWFT3R),
-a paid Microsoft Store add-on whose source is here, in [`companion/`](companion/README.md). It needs
-Windows 11 - the Store package's floor is 24H2 (`10.0.26100.0`), the oldest Windows 11 still
-serviced when Edge shipped Journeys - and the new tab says so where it cannot run rather than
+answers over native messaging - [Cyber Journeys](https://github.com/avi12/cyberpunk-2077-new-tab/releases/download/companion-feed/cyber-journeys-setup.exe),
+a free download that keeps itself up to date and whose source is here, in
+[`companion/`](companion/README.md). It needs Edge on Windows, and the new tab says so where it cannot run rather than
 offering it.
 
 The extension is complete without it: the section only exists on Edge for Windows, it can be
@@ -351,9 +350,9 @@ existing user's uploaded background survives the switch.
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-That covers the companion app in `companion/` too. The
-[Microsoft Store](https://apps.microsoft.com/detail/9PL9NRMWFT3R) sells it packaged, signed and kept
-up to date; anyone may build it from here instead with `bun run journeys`.
+That covers the companion app in `companion/` too. Download its
+[installer](https://github.com/avi12/cyberpunk-2077-new-tab/releases/download/companion-feed/cyber-journeys-setup.exe),
+or build it from here with `bun run journeys`.
 
 The extension is complete without it. With the app absent the new tab shows one line where the
 Copilot cards would be, and nothing else about the page changes.
