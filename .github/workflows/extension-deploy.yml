@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: v0.0.8
-  CHANGELOG: The netlinks category headings sit on a glass panel, so they stay readable over any background. Importing netlinks no longer lists a section twice. Internal code cleanup
+  RELEASE_TAG: v0.0.9
+  CHANGELOG: The netlinks category headings sit on a glass panel, so they stay readable over any background. Importing netlinks no longer lists a section twice. The companion app now downloads from GitHub. Internal code cleanup
   # Cron has no year, so without this the same release would go out again every January
   DEPLOY_YEAR: "2027"
 
