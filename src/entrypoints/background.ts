@@ -14,11 +14,20 @@ import type { ComposeRequest } from "@/lib/messaging";
 import { CompanionAnswer, ComposeOutcome, MessageType, onMessage, TabDisposition } from "@/lib/messaging";
 import { forgetComposeRefusals, rememberComposeRefusal, reshuffleTips } from "@/lib/storage/items";
 import { isOpenableUrl } from "@/lib/url";
+import { isError } from "@/lib/validation/error-guards";
 
 const COMPOSE_SCRIPT = "/compose.js";
 
 /** A page that never reports itself finished still gets its one attempt. */
 const READY_TIMEOUT_MS = 15_000;
+
+/**
+ * Chromium's words for a host closed to every extension, which is how Edge refuses Copilot. From
+ * `kPolicyBlockedScripting` in Chromium's `extensions/common/constants.h`, and in the binary of Edge 159.
+ * The wording is all there is to go by: such a host's address is hidden from us, exactly like that of a
+ * page we hold no grant for (`PermissionsData::HasHostPermission`).
+ */
+const HOST_REFUSAL_WORDING = "ExtensionsSettings policy";
 
 export default defineBackground(() => {
   // A refusal describes this browser run, not the reader, and `local:` would otherwise outlive it
@@ -44,14 +53,11 @@ export default defineBackground(() => {
           files: [COMPOSE_SCRIPT]
         });
         attempt.resolve(ComposeOutcome.COMPOSED);
-      } catch {
-        // A closed tab says nothing about the host, so only a live tab's failure is remembered as a
-        // refusal - otherwise the destination would never be tried again this session
-        const isTabAlive = await browser.tabs.get(tabId).then(
-          () => true,
-          () => false
-        );
-        if (!isTabAlive) {
+      } catch (error) {
+        // A closed tab, a sign-in page or a failed load says nothing about the host, and remembering one as
+        // a refusal would keep the destination from being tried again this session
+        const isHostRefused = isError(error) && error.message.includes(HOST_REFUSAL_WORDING);
+        if (!isHostRefused) {
           attempt.resolve(ComposeOutcome.FAILED);
 
           return;
