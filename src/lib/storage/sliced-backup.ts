@@ -35,8 +35,9 @@ export function slicedBackup({
   /** The error message when the snapshot will not fit. */
   tooBigMessage: string;
 }) {
+  const recordKey = `sync:${name}Backup` as const;
   const recordItem = definePlainItem<BackupRecord | null>({
-    key: `sync:${name}Backup`,
+    key: recordKey,
     fallback: null
   });
 
@@ -70,18 +71,23 @@ export function slicedBackup({
       );
       const savedAtMs = Temporal.Now.instant().epochMilliseconds;
 
-      // The slices land before the record that vouches for them, and the slices a shorter snapshot no
-      // longer needs go last, so a write cut short anywhere still reads as one backup or the other.
-      await storage.setItems(
-        slices.map((value, index) => ({
-          key: sliceKey(index),
-          value
-        }))
-      );
-      await recordItem.setValue({
+      const record: BackupRecord = {
         savedAtMs,
         sliceCount: slices.length
-      });
+      };
+
+      // One write for the slices and the record that vouches for them, so a refused or interrupted one
+      // leaves the old backup whole. The slices a shorter snapshot no longer needs go last.
+      await storage.setItems([
+        ...slices.map((value, index) => ({
+          key: sliceKey(index),
+          value
+        })),
+        {
+          key: recordKey,
+          value: record
+        }
+      ]);
       await storage.removeItems(sliceKeys(previous?.sliceCount ?? 0).slice(slices.length));
 
       return savedAtMs;
