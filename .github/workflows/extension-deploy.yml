@@ -88,8 +88,8 @@ jobs:
             --data-urlencode "grant_type=refresh_token"
 
       - name: Check the packages
-        run: npx --yes web-ext-deploy@1.1.4 env --publish-only chrome firefox --dry-run
+        run: npx --yes web-ext-deploy@1.1.5 env --publish-only chrome firefox --dry-run
 
       - name: Publish
         if: github.event_name == 'schedule' || !inputs.dry_run
-        run: npx --yes web-ext-deploy@1.1.4 env --publish-only chrome firefox --firefox-changelog "$CHANGELOG"
+        run: npx --yes web-ext-deploy@1.1.5 env --publish-only chrome firefox --firefox-changelog "$CHANGELOG"
