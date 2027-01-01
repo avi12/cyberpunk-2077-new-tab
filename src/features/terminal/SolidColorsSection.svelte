@@ -5,6 +5,7 @@
   import OptionGroup from "@/ui/OptionGroup.svelte";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
+  import { untrack } from "svelte";
   import { withViewTransition } from "@/lib/effects/view-transition";
   import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
@@ -31,12 +32,27 @@
     return FALLBACK_SWATCH;
   });
 
+  function sliderColor() {
+    return hsvToHex({
+      hue,
+      saturation: 1,
+      value: 1 - darkness / DARKNESS_MAX
+    });
+  }
+
   $effect(() => {
     if (!isHexColor(background)) {
       return;
     }
 
     customColor = background;
+
+    // Hex rounds hue and darkness off, so a colour the sliders made must not move them back
+    const isFromSliders = untrack(sliderColor) === background;
+    if (isFromSliders) {
+      return;
+    }
+
     const [nextHue, , value] = hexToHsv(background);
     hue = nextHue;
     darkness = Math.round((1 - value) * DARKNESS_MAX);
@@ -51,16 +67,6 @@
 
     customColor = normalized;
     settings.background.current = normalized;
-  }
-
-  function applySliders() {
-    applyHex(
-      hsvToHex({
-        hue,
-        saturation: 1,
-        value: 1 - darkness / DARKNESS_MAX
-      })
-    );
   }
 </script>
 
@@ -90,7 +96,7 @@
               min="0"
               oninput={e => {
                 hue = Number(e.currentTarget.value);
-                applySliders();
+                applyHex(sliderColor());
               }}
               type="range"
               value={hue} />
@@ -104,7 +110,7 @@
               min="0"
               oninput={e => {
                 darkness = Number(e.currentTarget.value);
-                applySliders();
+                applyHex(sliderColor());
               }}
               type="range"
               value={darkness} />
