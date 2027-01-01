@@ -1,7 +1,7 @@
 <script lang="ts">
   import AddCategory from "@/features/netlinks/categories/AddCategory.svelte";
   import type { Bookmark } from "@/lib/storage/schema";
-  import { bookmarksIn, saveBookmark } from "@/features/netlinks/bookmarks/bookmarks.svelte";
+  import { allCategories, bookmarksIn, saveBookmark } from "@/features/netlinks/bookmarks/bookmarks.svelte";
   import { deleteCategory, normalizeName, renameCategory } from "@/features/netlinks/categories/categories";
   import BookmarkForm from "@/features/netlinks/bookmarks/BookmarkForm.svelte";
   import { arrowFocus } from "@/lib/arrow-focus";
@@ -23,7 +23,7 @@
   let pendingDelete = $state<string | null>(null);
   let isTransferOpen = $state(false);
 
-  const categories = $derived(settings.categoryOrder.current);
+  const categories = $derived(allCategories());
   const isGridEmpty = $derived(settings.bookmarks.current.length === 0);
   const visibleCategories = $derived(categories.filter(name => isEditing || bookmarksIn(name).length > 0));
 

@@ -11,10 +11,19 @@ export function bookmarksIn(category: string) {
   return byCategory.get(category) ?? [];
 }
 
+/**
+ * A link can name a section the stored order never listed, and would otherwise never be drawn. Those
+ * are sorted by name, since `byCategory` follows the links and would reshuffle them on every drop.
+ */
+const categories = $derived([...new Set([...settings.categoryOrder.current, ...[...byCategory.keys()].toSorted()])]);
+
+export function allCategories() {
+  return categories;
+}
+
 function betterFittingCategory(bookmark: Bookmark) {
   const category = pickCategory(bookmark);
-  const isFiledElsewhere =
-    category !== undefined && settings.categoryOrder.current.includes(category) && category !== categoryOf(bookmark);
+  const isFiledElsewhere = category !== undefined && categories.includes(category) && category !== categoryOf(bookmark);
 
   return isFiledElsewhere ? category : null;
 }
@@ -38,11 +47,16 @@ export function sortIntoCategories() {
   });
 }
 
-function replaceCategoryBookmarks({ category, bookmarks }: { category: string; bookmarks: Bookmark[] }) {
-  settings.bookmarks.current = [
-    ...settings.bookmarks.current.filter(bookmark => categoryOf(bookmark) !== category),
-    ...bookmarks
-  ];
+function replaceCategoryBookmarks({
+  category,
+  bookmarks,
+  from = settings.bookmarks.current
+}: {
+  category: string;
+  bookmarks: Bookmark[];
+  from?: Bookmark[];
+}) {
+  settings.bookmarks.current = [...from.filter(bookmark => categoryOf(bookmark) !== category), ...bookmarks];
 }
 
 export function moveBookmark(move: SortableMove) {
@@ -51,23 +65,28 @@ export function moveBookmark(move: SortableMove) {
     return;
   }
 
-  const landing = bookmarksIn(move.toKey);
-  settings.bookmarks.current = settings.bookmarks.current.filter(bookmark => bookmark.id !== move.id);
+  const others = settings.bookmarks.current.filter(bookmark => bookmark.id !== move.id);
+  const landing = others.filter(bookmark => categoryOf(bookmark) === move.toKey);
   replaceCategoryBookmarks({
     category: move.toKey,
     bookmarks: landing.toSpliced(move.toIndex, 0, {
       ...moved,
       category: move.toKey
-    })
+    }),
+    from: others
   });
 }
 
+/** `ids` were read when the drag began, so a link that joined the section since then is kept at the end. */
 export function applyBookmarkOrder({ category, ids }: { category: string; ids: string[] }) {
   const inCategory = bookmarksIn(category);
 
   replaceCategoryBookmarks({
     category,
-    bookmarks: ids.flatMap(id => inCategory.find(bookmark => bookmark.id === id) ?? [])
+    bookmarks: [
+      ...ids.flatMap(id => inCategory.find(bookmark => bookmark.id === id) ?? []),
+      ...inCategory.filter(bookmark => !ids.includes(bookmark.id))
+    ]
   });
 }
 

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import { addCategory, normalizeName } from "./categories";
+  import { allCategories } from "@/features/netlinks/bookmarks/bookmarks.svelte";
   import DashedButton from "@/features/netlinks/DashedButton.svelte";
   import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import NameForm from "./NameForm.svelte";
-  import { settings } from "@/lib/storage/settings.svelte";
 
   // Stays mounted outside edit mode, so a half-typed name survives leaving and re-entering it
   const { isEditing }: { isEditing: boolean } = $props();
@@ -19,7 +19,7 @@
 
   function confirmAddCategory() {
     const name = normalizeName(newCategoryName);
-    const isNameFree = name !== "" && !settings.categoryOrder.current.includes(name);
+    const isNameFree = name !== "" && !allCategories().includes(name);
     if (!isNameFree) {
       return;
     }
