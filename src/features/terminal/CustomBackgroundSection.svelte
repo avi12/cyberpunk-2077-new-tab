@@ -5,6 +5,7 @@
   import { CACHED_MEDIA_PREFIX, clearMedia, MediaSlot, saveMedia } from "@/lib/storage/media-store";
   import { dropZone } from "@/lib/drag/drop-zone";
   import { fetchBlob } from "@/features/widgets/cors-proxy";
+  import { LatestRun } from "@/lib/latest-run.svelte";
   import iconImage from "@/assets/icons/panels/image.svg?raw";
   import PanelSection from "@/ui/PanelSection.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
@@ -38,8 +39,9 @@
 
   let mediaKind = $state<UploadableMedia>(BackgroundMediaType.IMAGE);
   let urlEntry = $state<string | null>(null);
-  let isFetching = $state(false);
   let error = $state("");
+
+  const download = new LatestRun();
 
   const background = $derived(settings.background.current);
   const selectedKind = $derived(MEDIA_KINDS[mediaKind]);
@@ -78,11 +80,17 @@
     }
 
     const kind = mediaKind;
-    isFetching = true;
+    const replaced = background;
     error = "";
-    const blob = await fetchBlob({ url });
-    isFetching = false;
+    const landed = await download.run(() => fetchBlob({ url }));
 
+    // Another section, or another tab, may have picked a background while this one was on its way
+    const isStillWanted = background === replaced;
+    if (!landed || !isStillWanted) {
+      return;
+    }
+
+    const blob = landed.answer;
     if (!blob?.type.startsWith(`${kind}/`)) {
       error = `That link did not answer with ${MEDIA_KINDS[kind].name}`;
 
@@ -95,7 +103,16 @@
     });
   }
 
+  function storeUpload(file: File) {
+    download.cancel();
+    void storeBackground({
+      blob: file,
+      kind: mediaKind
+    });
+  }
+
   async function clearCustom() {
+    download.cancel();
     await clearMedia(MediaSlot.BACKGROUND);
     settings.backgroundMediaType.current = BackgroundMediaType.NONE;
     settings.background.current = DEFAULT_BACKGROUND;
@@ -142,10 +159,7 @@
           class="drop-zone"
           {@attach dropZone({
             accept: selectedKind.accept,
-            onFile: file => void storeBackground({
-              blob: file,
-              kind: mediaKind
-            })
+            onFile: storeUpload
           })}
           for="background-file">
           {@html iconUpload}
@@ -169,7 +183,7 @@
         novalidate
         onsubmit={event => {
           event.preventDefault();
-          if (isFetching) {
+          if (download.isRunning) {
             return;
           }
 
@@ -188,12 +202,19 @@
           <button
             class="cyber-button cyber-button--primary cyber-button--grow custom__small"
             data-analytics={AnalyticsAction.BACKGROUND_LINKED}
-            disabled={isFetching}
+            disabled={download.isRunning}
             type="submit">
-            {#if isFetching}
+            {#if download.isRunning}
               Fetching{:else}Apply{/if}
           </button>
-          <button class="cyber-button cyber-button--muted custom__small" data-analytics={AnalyticsAction.BACKGROUND_URL_CANCELLED} onclick={() => (urlEntry = null)} type="button">
+          <button
+            class="cyber-button cyber-button--muted custom__small"
+            data-analytics={AnalyticsAction.BACKGROUND_URL_CANCELLED}
+            onclick={() => {
+              download.cancel();
+              urlEntry = null;
+            }}
+            type="button">
             {@html iconXMark}
           </button>
         </div>
@@ -211,10 +232,7 @@
       onchange={event => {
         const [file] = event.currentTarget.files ?? [];
         if (file) {
-          void storeBackground({
-            blob: file,
-            kind: mediaKind
-          });
+          storeUpload(file);
         }
       }}
       type="file" />

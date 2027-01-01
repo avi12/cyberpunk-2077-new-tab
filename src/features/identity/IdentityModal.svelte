@@ -1,10 +1,12 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import { googleAccountName, IS_GOOGLE_ACCOUNT_CONFIGURED } from "./identity";
+  import { LatestRun } from "@/lib/latest-run.svelte";
   import iconFingerprint from "@/assets/icons/places/fingerprint.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
   import { DEFAULT_USER_NAME } from "@/lib/storage/defaults";
+  import { untrack } from "svelte";
 
   const {
     isOpen,
@@ -18,11 +20,18 @@
   let name = $state(settings.userName.current);
   let error = $state("");
 
+  const accountLookup = new LatestRun();
+
   $effect(() => {
-    if (isOpen) {
-      name = settings.userName.current;
-      error = "";
+    if (!isOpen) {
+      return;
     }
+
+    // Untracked, since typing writes this setting and would otherwise reset the field it came from
+    name = untrack(() => settings.userName.current);
+    error = "";
+
+    return () => accountLookup.cancel();
   });
 
   function rename() {
@@ -36,15 +45,19 @@
       return;
     }
 
-    const googleName = await googleAccountName();
-    if (!googleName) {
+    const landed = await accountLookup.run(googleAccountName);
+    if (!landed) {
+      return;
+    }
+
+    if (!landed.answer) {
       error = "No name came back from that account";
 
       return;
     }
 
     error = "";
-    name = googleName;
+    name = landed.answer;
     rename();
   }
 </script>
@@ -56,7 +69,10 @@
     <input
       id="identity-name"
       class="cyber-input"
-      oninput={rename}
+      oninput={() => {
+        accountLookup.cancel();
+        rename();
+      }}
       placeholder="Enter your name"
       type="text"
       bind:value={name} />

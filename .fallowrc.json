@@ -15,6 +15,7 @@
     "@/assets/icons/*/*.svg?raw",
     "@/features/companion/setup/connection.svelte",
     "@/lib/effects/glitch.svelte",
+    "@/lib/latest-run.svelte",
     "@/lib/drag/sortable.svelte",
     "@/lib/storage/settings.svelte",
     "./widget.svelte",
