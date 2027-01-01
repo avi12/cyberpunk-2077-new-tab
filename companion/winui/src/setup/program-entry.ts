@@ -1,7 +1,11 @@
 import { install, uninstall } from "winui-svelte/updater";
 
+import type { PresenceClient } from "#src/core/presence.ts";
+
 import { resolveContext } from "./context.ts";
 import type { SetupOptions } from "./context.ts";
+import { remove } from "./install.ts";
+import { stopRunning } from "./runtime.ts";
 import { selfUpdateSource } from "./self-update.ts";
 
 const PUBLISHER = "avi12";
@@ -61,4 +65,17 @@ export function unregisterProgram({ uninstallProgram = uninstall, ...options }: 
     root
   });
   return true;
+}
+
+/**
+ * The whole uninstall. The running tray is stopped first: it would keep the install root locked, and its next ping
+ * would write an install ID back; one that will not stop does not hold the uninstall up
+ */
+export async function removeProgram({
+  presence,
+  ...options
+}: ProgramEntryOptions & { presence: Pick<PresenceClient, "requestStop" | "waitUntilRunning"> }) {
+  await stopRunning(presence);
+  remove(options);
+  unregisterProgram(options);
 }

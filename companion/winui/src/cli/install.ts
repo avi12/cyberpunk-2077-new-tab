@@ -6,7 +6,7 @@ const EXTENSION_ID_FLAG = "--extension-id";
 
 interface InstallCommandPort {
   perform(extraExtensionIds: string[]): InstallState;
-  remove(): void;
+  remove(): Promise<void>;
 }
 
 export function runInstall({
@@ -31,7 +31,7 @@ export function runInstall({
   return 0;
 }
 
-export function runUninstall({
+export async function runUninstall({
   output,
   identity,
   install
@@ -40,7 +40,7 @@ export function runUninstall({
   identity: CliIdentity;
   install: InstallCommandPort;
 }) {
-  install.remove();
+  await install.remove();
   output.line(`${identity.appName} is disconnected from Edge`);
   return 0;
 }

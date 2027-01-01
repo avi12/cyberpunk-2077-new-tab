@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 
-import { registerProgram, unregisterProgram } from "#src/setup/program-entry.ts";
+import { perform, readInstall } from "#src/setup/install.ts";
+import { registerProgram, removeProgram, unregisterProgram } from "#src/setup/program-entry.ts";
 
 import { createSandbox, STANDALONE_IDENTITY, TEST_IDENTITY } from "./setup-fixtures.ts";
 
@@ -49,4 +50,44 @@ describe("the program entry of a standalone install", () => {
     assert.equal(unregisterProgram(options), false);
     assert.deepEqual(calls, []);
   });
+
+  for (const { isStopping, outcome, questions } of [
+    {
+      isStopping: true,
+      outcome: "waits for it to go",
+      questions: ["stop", "wait until running is false"]
+    },
+    {
+      isStopping: false,
+      outcome: "goes on when it will not",
+      questions: ["stop"]
+    }
+  ]) {
+    test(`PE-3 an uninstall asks the tray to stop before it removes anything, and ${outcome}`, async () => {
+      const { calls, options } = setUp(STANDALONE_IDENTITY);
+      perform(options);
+      const asked: string[] = [];
+      function ask(question: string) {
+        assert.notEqual(readInstall(options).registeredManifestPath, "");
+        assert.deepEqual(calls, []);
+        asked.push(question);
+      }
+      await removeProgram({
+        ...options,
+        presence: {
+          async requestStop() {
+            ask("stop");
+            return isStopping;
+          },
+          async waitUntilRunning(isRunning) {
+            ask(`wait until running is ${isRunning}`);
+            return true;
+          }
+        }
+      });
+      assert.deepEqual(asked, questions);
+      assert.equal(readInstall(options).registeredManifestPath, "");
+      assert.equal(calls.length, 1);
+    });
+  }
 });

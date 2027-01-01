@@ -17,10 +17,10 @@ import { createPresence } from "#src/core/presence.ts";
 import { readTips } from "#src/core/tips.ts";
 import { VARIANT } from "#src/core/variants.ts";
 import { launcherPath } from "#src/setup/context.ts";
-import { perform, readInstall, remove } from "#src/setup/install.ts";
-import { registerProgram, unregisterProgram } from "#src/setup/program-entry.ts";
+import { perform, readInstall } from "#src/setup/install.ts";
+import { registerProgram, removeProgram } from "#src/setup/program-entry.ts";
 import { askRegisteredHostVersion } from "#src/setup/registered-host.ts";
-import { handOver, isHandingOver, registerSteamCopy, removeSteamCopies, stopRunning } from "#src/setup/runtime.ts";
+import { handOver, isHandingOver, registerSteamCopy, removeSteamCopies } from "#src/setup/runtime.ts";
 import { launchPickerWindow } from "#src/window/picker-launch.ts";
 
 import { startActivePings } from "./active-users.ts";
@@ -42,10 +42,7 @@ const installCommands = {
     registerProgram();
     return state;
   },
-  remove() {
-    remove();
-    unregisterProgram();
-  }
+  remove: () => removeProgram({ presence: createPresence() })
 };
 
 const programHooks: LifecycleHandlers = {
@@ -64,8 +61,7 @@ const steamHooks: LifecycleHandlers = {
     registerSteamCopy();
   },
   async uninstall() {
-    await stopRunning(createPresence());
-    installCommands.remove();
+    await installCommands.remove();
     removeSteamCopies();
   }
 };

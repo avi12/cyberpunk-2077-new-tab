@@ -161,7 +161,7 @@ describe("install and uninstall (EP-4, EP-5)", () => {
           seen.push(ids);
           return state({ isPackaged: true });
         },
-        remove: () => undefined
+        remove: () => Promise.resolve()
       }
     });
     assert.equal(code, 0);
@@ -176,20 +176,20 @@ describe("install and uninstall (EP-4, EP-5)", () => {
     ]);
   });
 
-  test("uninstall removes and says so", () => {
+  test("uninstall removes and says so once that is done", async () => {
     const { lines, output } = collector();
-    let isRemoved = false;
-    runUninstall({
+    const { promise: removed, resolve: finishRemoval } = Promise.withResolvers<void>();
+    const code = runUninstall({
       output,
       identity: IDENTITY,
       install: {
         perform: () => state(),
-        remove() {
-          isRemoved = true;
-        }
+        remove: () => removed
       }
     });
-    assert.equal(isRemoved, true);
+    assert.deepEqual(lines, []);
+    finishRemoval();
+    assert.equal(await code, 0);
     assert.deepEqual(lines, ["cyber-journeys is disconnected from Edge"]);
   });
 });
