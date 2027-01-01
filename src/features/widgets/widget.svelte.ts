@@ -21,25 +21,59 @@ export function configSaver({
 }) {
   let isSaving = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let queued: WidgetConfig | null = null;
 
-  $effect(() => () => clearTimeout(timer));
+  function flush() {
+    if (!queued) {
+      return;
+    }
+
+    clearTimeout(timer);
+    isSaving = false;
+    const patch = queued;
+    queued = null;
+    save(patch);
+  }
+
+  /* Leaving the page tears no effect down, so hiding is the last moment a queued edit can be written */
+  function flushWhenHidden() {
+    if (document.visibilityState === "hidden") {
+      flush();
+    }
+  }
+
+  $effect(() => {
+    document.addEventListener("visibilitychange", flushWhenHidden);
+
+    return () => {
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      // Svelte hands a teardown the state from before the change that caused it, so a save made right
+      // here would write the old list back over the toggle that closed the widget
+      queueMicrotask(flush);
+    };
+  });
 
   return {
+    flush,
     get isSaving() {
       return isSaving;
     },
     queue(patch: WidgetConfig) {
       clearTimeout(timer);
       isSaving = true;
-      timer = setTimeout(() => {
-        save(patch);
-        isSaving = false;
-      }, delayMs);
+      queued = {
+        ...queued,
+        ...patch
+      };
+      timer = setTimeout(flush, delayMs);
     },
     saveNow(patch: WidgetConfig) {
-      clearTimeout(timer);
+      queued = {
+        ...queued,
+        ...patch
+      };
+      flush();
       isSaving = true;
-      save(patch);
       timer = setTimeout(() => (isSaving = false), MANUAL_SAVE_FLASH_MS);
     }
   };

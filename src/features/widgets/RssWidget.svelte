@@ -6,10 +6,8 @@
   import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import Modal from "@/ui/Modal.svelte";
   import { DEFAULT_MAX_ITEMS, MAX_ITEMS, MIN_ITEMS, parseFeed, readFeedUrl, readMaxItems } from "@/features/widgets/rss/model";
-  import type { FeedItem } from "@/features/widgets/rss/model";
   import iconRss from "@/assets/icons/widgets/rss.svg?raw";
   import iconSettings from "@/assets/icons/panels/settings.svg?raw";
-  import { untrack } from "svelte";
   import { configSaver } from "./widget.svelte";
   import type { WidgetProps } from "./widget.svelte";
   import WidgetCard from "./WidgetCard.svelte";
@@ -20,55 +18,40 @@
   const REFRESH_MS = Temporal.Duration.from({ minutes: 15 }).total("milliseconds");
   const SKELETON_ROWS = [0, 1, 2];
 
-  let items = $state<FeedItem[]>([]);
-  let isLoading = $state(false);
-  let isFailed = $state(false);
-  let isSettingsOpen = $state(false);
-  let urlDraft = $state(untrack(() => config.feedUrl ?? ""));
-  let countDraft = $state(untrack(() => readMaxItems(config.maxItems)));
-
   const saver = configSaver({ save: patch => onConfigChange(patch) });
-  const feedUrl = $derived(readFeedUrl(config.feedUrl));
+  const storedUrl = $derived(config.feedUrl ?? "");
+  const feedUrl = $derived(readFeedUrl(storedUrl));
   const maxItems = $derived(readMaxItems(config.maxItems));
+
+  let isSettingsOpen = $state(false);
+
+  /* Derived from the stored values, not from `config`: any widget's save replaces that, and the draft with it */
+  let urlDraft = $derived(storedUrl);
+  let countDraft = $derived(maxItems);
+
+  /** Held as a promise for the template's `{#await}`, which forgets a replaced one, so an old feed cannot land last. */
+  let feed = $derived(loadFeed(feedUrl));
+
   const isDraftUsable = $derived(urlDraft.trim() === "" || readFeedUrl(urlDraft) !== "");
 
-  async function refresh() {
-    if (!feedUrl) {
-      return;
-    }
-
-    isLoading = true;
-    isFailed = false;
-    try {
-      const feed = await readProxied({ url: feedUrl });
-      if (!feed) {
-        throw new Error(`No proxy could read ${feedUrl}`);
-      }
-
-      items = parseFeed({
-        xml: feed,
-        maxItems
-      });
-    } catch {
-      isFailed = true;
-    } finally {
-      isLoading = false;
-    }
+  /** Null for a feed no proxy could read, as for one that is not XML. */
+  async function loadFeed(url: string) {
+    return parseFeed(await readProxied({ url }));
   }
 
   $effect(() => {
-    void maxItems;
-    void refresh();
+    const url = feedUrl;
     const poll = setInterval(() => {
-      void refresh();
+      feed = loadFeed(url);
     }, REFRESH_MS);
 
     return () => clearInterval(poll);
   });
 
+  /** An unusable draft queues the stored address rather than nothing, since the queue may still hold an earlier draft. */
   function queueSave() {
     saver.queue({
-      feedUrl: readFeedUrl(urlDraft),
+      feedUrl: isDraftUsable ? readFeedUrl(urlDraft) : storedUrl,
       maxItems: countDraft
     });
   }
@@ -95,37 +78,41 @@
   }}>
   {#if !feedUrl}
     <p class="rss__message rss__message--empty">No feed configured</p>
-  {:else if isLoading}
-    <div class="rss__skeletons">
-      {#each SKELETON_ROWS as i (i)}
-        <div class="rss__skeleton pulse"></div>
-      {/each}
-      <p class="rss__message rss__message--status">Loading feed...</p>
-    </div>
-  {:else if isFailed || items.length === 0}
-    <div class="rss__notice">
-      {#if isFailed}
-        <span class="rss__notice-icon">{@html iconWifiOff}</span>
-        <p class="rss__message rss__message--error">Feed Error</p>
-      {:else}
-        <p class="rss__message">No items found</p>
-      {/if}
-      <button class="rss__edit" class:rss__edit--cyan={!isFailed} data-analytics={AnalyticsAction.RSS_URL_EDIT_OPENED} onclick={openSettings} type="button">
-        {@html iconSettings}
-        Edit URL
-      </button>
-    </div>
   {:else}
-    <ul class="rss__list scrollbar-cyberpunk">
-      {#each items as item (item.link)}
-        <li>
-          <a class="rss__item" data-analytics={AnalyticsAction.RSS_ITEM_OPENED} href={item.link} rel="noopener noreferrer" target="_blank">
-            <span class="rss-title-container"><span class="rss-title">{item.title}</span></span>
-            <span class="rss__item-icon">{@html iconExternalLink}</span>
-          </a>
-        </li>
-      {/each}
-    </ul>
+    {#await feed}
+      <div class="rss__skeletons">
+        {#each SKELETON_ROWS as i (i)}
+          <div class="rss__skeleton pulse"></div>
+        {/each}
+        <p class="rss__message rss__message--status">Loading feed...</p>
+      </div>
+    {:then items}
+      {#if items && items.length > 0}
+        <ul class="rss__list scrollbar-cyberpunk">
+          {#each items.slice(0, maxItems) as item (item.link)}
+            <li>
+              <a class="rss__item" data-analytics={AnalyticsAction.RSS_ITEM_OPENED} href={item.link} rel="noopener noreferrer" target="_blank">
+                <span class="rss-title-container"><span class="rss-title">{item.title}</span></span>
+                <span class="rss__item-icon">{@html iconExternalLink}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <div class="rss__notice">
+          {#if items}
+            <p class="rss__message">No items found</p>
+          {:else}
+            <span class="rss__notice-icon">{@html iconWifiOff}</span>
+            <p class="rss__message rss__message--error">Feed Error</p>
+          {/if}
+          <button class="rss__edit" class:rss__edit--cyan={items} data-analytics={AnalyticsAction.RSS_URL_EDIT_OPENED} onclick={openSettings} type="button">
+            {@html iconSettings}
+            Edit URL
+          </button>
+        </div>
+      {/if}
+    {/await}
   {/if}
 </WidgetCard>
 

@@ -2,8 +2,6 @@ import { nonEmptyTextSchema, validRecords } from "@/features/companion/model";
 import { openableUrlSchema } from "@/lib/url";
 import { z } from "@/lib/validation/zod";
 
-const INVALID_FEED_MESSAGE = "Feed is not XML";
-
 export const MIN_ITEMS = 1;
 export const MAX_ITEMS = 50;
 export const DEFAULT_MAX_ITEMS = 10;
@@ -24,20 +22,18 @@ const feedItemSchema = z.object({
   link: openableUrlSchema
 });
 
-export type FeedItem = z.infer<typeof feedItemSchema>;
-
 function trimmedText(element: Element | null) {
   return element?.textContent?.trim();
 }
 
 /**
- * Throws only for a document that is not XML ("Feed Error"); a malformed story is dropped instead.
+ * Null only for a document that is not XML ("Feed Error"); a malformed story is dropped instead.
  * Reads RSS `item`s only - Atom's `entry` is not supported.
  */
-export function parseFeed({ xml, maxItems }: { xml: string; maxItems: number }) {
+export function parseFeed(xml: string) {
   const feed = new DOMParser().parseFromString(xml, "text/xml");
   if (feed.querySelector("parsererror")) {
-    throw new Error(INVALID_FEED_MESSAGE);
+    return null;
   }
 
   const items = validRecords({
@@ -49,5 +45,5 @@ export function parseFeed({ xml, maxItems }: { xml: string; maxItems: number }) 
   });
 
   // The list is keyed by link
-  return items.filter((item, i) => i === items.findIndex(other => other.link === item.link)).slice(0, maxItems);
+  return items.filter((item, i) => i === items.findIndex(other => other.link === item.link)).slice(0, MAX_ITEMS);
 }

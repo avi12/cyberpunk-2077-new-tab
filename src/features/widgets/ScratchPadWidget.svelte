@@ -1,7 +1,6 @@
 <script lang="ts">
   import iconFileText from "@/assets/icons/widgets/file-text.svg?raw";
   import iconSave from "@/assets/icons/edit/save.svg?raw";
-  import { untrack } from "svelte";
   import { configSaver, counterFormat } from "./widget.svelte";
   import type { WidgetProps } from "./widget.svelte";
   import WidgetCard from "./WidgetCard.svelte";
@@ -12,7 +11,9 @@
   const COUNTER_DIGITS = 5;
   const COUNTER_FORMAT = counterFormat(COUNTER_DIGITS);
 
-  let text = $state(untrack(() => config.content ?? ""));
+  /* Two steps, as any widget's save replaces `config`: an equal `storedText` stops there and leaves the draft alone */
+  const storedText = $derived(config.content ?? "");
+  let text = $derived(storedText);
 
   const saver = configSaver({
     save: patch => onConfigChange(patch),
@@ -35,6 +36,7 @@
   <textarea
     id="scratch-pad"
     class="scratch scrollbar-cyberpunk"
+    onblur={saver.flush}
     oninput={() => saver.queue({ content: text })}
     bind:value={text}></textarea>
 

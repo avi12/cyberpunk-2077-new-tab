@@ -6,7 +6,6 @@
   import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import iconSquare from "@/assets/icons/controls/square.svg?raw";
   import iconSquareCheck from "@/assets/icons/controls/square-check.svg?raw";
-  import { untrack } from "svelte";
   import { configSaver, counterFormat } from "./widget.svelte";
   import type { WidgetProps } from "./widget.svelte";
   import WidgetCard from "./WidgetCard.svelte";
@@ -16,49 +15,82 @@
   const COUNTER_DIGITS = 3;
   const COUNTER_FORMAT = counterFormat(COUNTER_DIGITS);
 
-  let tasks = $state<Task[]>(untrack(() => config.tasks ?? []));
-  let completingTaskId = $state<string | null>(null);
+  /** What is being typed, by gig id, until it is saved. The list itself is always the stored one, which another tab may edit. */
+  let drafts = $state.raw<Record<string, string>>({});
+
+  /** A ticked gig is already gone from storage, and is only drawn while its glitch plays. */
+  let leaving = $state.raw<{
+    task: Task;
+    i: number;
+  } | null>(null);
+  let leavingTimer: ReturnType<typeof setTimeout> | undefined;
   let focusedTaskId = $state<string | null>(null);
-  let removalTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const saver = configSaver({ save: patch => onConfigChange(patch) });
+  const tasks = $derived(draftedTasks());
+  const shownTasks = $derived.by(() => {
+    if (!leaving) {
+      return tasks;
+    }
 
-  $effect(() => () => clearTimeout(removalTimer));
+    const { task, i } = leaving;
+
+    return tasks.filter(({ id }) => id !== task.id).toSpliced(i, 0, task);
+  });
+
+  const saver = configSaver({ save: saveDrafts });
+
+  $effect(() => () => clearTimeout(leavingTimer));
+
+  function draftedTasks() {
+    return (config.tasks ?? []).map(task => ({
+      ...task,
+      text: drafts[task.id] ?? task.text
+    }));
+  }
+
+  /** Not `tasks`: the saver also flushes once the widget is switched off, when a `$derived` no longer updates. */
+  function saveDrafts() {
+    onConfigChange({ tasks: draftedTasks() });
+    drafts = {};
+  }
 
   function addTask() {
-    tasks = [
-      ...tasks,
-      {
-        id: Temporal.Now.instant().epochMilliseconds.toString(),
-        text: "",
-        completed: false
-      }
-    ];
-    saver.queue({ tasks });
+    onConfigChange({
+      tasks: [
+        ...tasks,
+        {
+          id: Temporal.Now.instant().epochMilliseconds.toString(),
+          text: "",
+          completed: false
+        }
+      ]
+    });
   }
 
   function completeTask(id: string) {
-    tasks = tasks.map(item => (item.id === id ? {
-      ...item,
-      completed: true
-    } : item));
-    completingTaskId = id;
-    removalTimer = setTimeout(() => {
-      tasks = tasks.filter(item => item.id !== id);
-      saver.queue({ tasks });
-      completingTaskId = null;
-    }, GLITCH_LONG_MS);
+    const ticked = tasks.find(task => task.id === id);
+    if (!ticked) {
+      return;
+    }
+
+    clearTimeout(leavingTimer);
+    leaving = {
+      task: ticked,
+      i: tasks.indexOf(ticked)
+    };
+    leavingTimer = setTimeout(() => (leaving = null), GLITCH_LONG_MS);
+    onConfigChange({ tasks: tasks.filter(task => task.id !== id) });
   }
 
   function editTask({ id, text }: {
     id: string;
     text: string;
   }) {
-    tasks = tasks.map(item => (item.id === id ? {
-      ...item,
-      text
-    } : item));
-    saver.queue({ tasks });
+    drafts = {
+      ...drafts,
+      [id]: text
+    };
+    saver.queue({});
   }
 </script>
 
@@ -73,15 +105,15 @@
     }
   }}>
   {#snippet meta()}
-    <output class="tasks__count">{COUNTER_FORMAT.format(tasks.length)}</output>
+    <output class="tasks__count">{COUNTER_FORMAT.format(shownTasks.length)}</output>
   {/snippet}
 
-  {#if tasks.length === 0}
+  {#if shownTasks.length === 0}
     <p class="tasks__empty">No active gigs</p>
   {:else}
-    <ul class="tasks scrollbar-cyberpunk" class:task-list-glitching={completingTaskId}>
-      {#each tasks as task (task.id)}
-        {@const isTicking = completingTaskId === task.id}
+    <ul class="tasks scrollbar-cyberpunk" class:task-list-glitching={leaving}>
+      {#each shownTasks as task (task.id)}
+        {@const isTicking = leaving?.task.id === task.id}
         <li
           class="tasks__item"
           class:is-focused={focusedTaskId === task.id}
