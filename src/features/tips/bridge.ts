@@ -19,11 +19,15 @@ function tipFamily(turn: number) {
  * The turn only advances when there were tips to show, so an unreachable app does not skip the reader
  * through the catalogue. Read through the app rather than Edge's public tip endpoint, because only the
  * app sees the catalogue cached for the reader's own profile.
+ *
+ * Nor does it advance a turn that moved during the read: the launch shuffle and every other open tab
+ * write it too, and this one would put the old rotation back over theirs.
  */
 export async function readTips() {
   const turn = await tipsTurnItem.getValue();
   const read = await readCompanion(tipFamily(turn));
-  if (read.cards.length > 0) {
+  const isTurnSpent = read.cards.length > 0 && (await tipsTurnItem.getValue()) === turn;
+  if (isTurnSpent) {
     await tipsTurnItem.setValue(turn + 1);
   }
 

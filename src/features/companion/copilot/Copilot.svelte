@@ -5,7 +5,7 @@
   import { COMPANION_NAME, CompanionState, hasCompanionSpoken, MAX_CARDS } from "@/features/companion/bridge";
   import CompanionNotice from "@/features/companion/setup/CompanionNotice.svelte";
   import type { CopilotCard } from "./copilot";
-  import { CopilotKind, readCopilot, rememberedCopilot } from "./copilot";
+  import { CopilotKind, rememberedCopilot } from "./copilot";
   import iconExternalLink from "@/assets/icons/edit/external-link.svg?raw";
   import { Glitch } from "@/lib/effects/glitch.svelte";
   import { IS_COMPANION_REACHABLE, IS_MAC } from "@/features/companion/setup/platform";
@@ -23,8 +23,6 @@
 
   const PLACEHOLDER_SUMMARY_WIDTHS = ["100%", "94%", "62%"];
 
-  let cards = $state<CopilotCard[]>([]);
-
   /** Fires when the app disagrees with the stored row, as the page glitches any value replaced in place. */
   const rowGlitch = new Glitch();
 
@@ -34,7 +32,9 @@
    * Shown while loading so it holds its place rather than shoving the page down later. Afterwards only
    * cards keep it, since reachability is reported once above both sections.
    */
-  const isVisible = $derived(!IS_COMPANION_REACHABLE || cards.length > 0 || companion.state === CompanionState.LOADING);
+  const isVisible = $derived(
+    !IS_COMPANION_REACHABLE || companion.isRowFilled || companion.state === CompanionState.LOADING
+  );
 
   /** The grid stretches every card to the tallest, so that height is all a placeholder needs. */
   function measureRow(elList: HTMLElement) {
@@ -61,50 +61,51 @@
     return row.map(item => item.id).join(" ");
   }
 
-  /** Leaves the state alone: only the live read can say whether the app is reachable now. */
+  /**
+   * Leaves the state alone: only the live read can say whether the app is reachable now. Once one has
+   * answered, an empty row is the truth, and the stored one would only flash up on every retry.
+   */
   async function paintRemembered() {
     const remembered = await rememberedCopilot();
-    const isRowStanding = cards.length > 0;
-    if (isRowStanding || remembered.length === 0) {
-      return;
+    const isAwaitingFirstAnswer = companion.state === CompanionState.LOADING && !companion.isRowFilled;
+    if (isAwaitingFirstAnswer) {
+      companion.cards = remembered;
     }
-
-    cards = remembered;
-    companion.isRowFilled = true;
   }
 
   async function loadRow({ isRotating }: { isRotating: boolean }) {
-    const result = await readCopilot();
-    // Only the app itself answering may empty the row; failing to reach it keeps the cards.
-    const isRowLost = result.cards.length === 0 && !hasCompanionSpoken(result.state);
-    const row = isRowLost ? cards : result.cards;
-
-    function showRow() {
-      companion.state = result.state;
-      companion.isRowFilled = row.length > 0;
-      companion.reportLink(result.state);
-      cards = row;
+    const answer = await companion.ask({ isRotating });
+    if (!answer) {
+      return;
     }
 
+    // Only the app itself answering may empty the row; failing to reach it keeps the cards.
+    const isRowLost = answer.cards.length === 0 && !hasCompanionSpoken(answer.state);
+    const row = isRowLost ? companion.cards : answer.cards;
+    const shown = {
+      ...answer,
+      cards: row
+    };
+
     // A rotation swaps rather than animates, so a card the reader is mid-sentence in does not slide.
-    const isSwappedQuietly = isRotating || rowSignature(row) === rowSignature(cards);
+    const isSwappedQuietly = isRotating || rowSignature(row) === rowSignature(companion.cards);
     if (isSwappedQuietly) {
-      showRow();
+      companion.show(shown);
 
       return;
     }
 
     // Swapped in place with a glitch, since nothing about the box moves and the change would go unseen.
-    const isRowReplaced = cards.length > 0 && row.length > 0;
+    const isRowReplaced = companion.isRowFilled && row.length > 0;
     if (isRowReplaced) {
-      showRow();
+      companion.show(shown);
       rowGlitch.fire();
 
       return;
     }
 
     // The page changes shape, so the view transition carries it and the panel above moves with it.
-    await withViewTransition(showRow);
+    await withViewTransition(() => companion.show(shown));
   }
 
   $effect(() => {
@@ -124,7 +125,9 @@
     }
 
     const rotationTimer = setInterval(() => {
-      if (document.visibilityState !== "visible") {
+      // `linking` ends only once the stale worker has gone idle, and every read here would wake it
+      const isRotationDue = document.visibilityState === "visible" && companion.state !== CompanionState.LINKING;
+      if (!isRotationDue) {
         return;
       }
 
@@ -165,13 +168,13 @@
           Microsoft Edge maps Journeys on Windows and Mac, and caches Copilot Tips on Windows
         {/if}
       </CompanionNotice>
-    {:else if cards.length > 0}
+    {:else if companion.isRowFilled}
       <ul
         style:--cp-row-seats={MAX_CARDS}
         class="section__list"
         class:glitch={rowGlitch.isActive}
         {@attach measureRow}>
-        {#each cards as card (card.id)}
+        {#each companion.cards as card (card.id)}
           <li>
             {#if card.kind === CopilotKind.JOURNEY}
               <JourneyCard journey={card.journey} />

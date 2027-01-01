@@ -9,7 +9,7 @@ import {
   rememberedCompanion
 } from "@/features/companion/bridge";
 import type { Journey } from "@/features/journeys/model";
-import { parseJourneys } from "@/features/journeys/model";
+import { currentJourneys, parseJourneys } from "@/features/journeys/model";
 import { readTips, rememberedTips } from "@/features/tips/bridge";
 import type { Tip } from "@/features/tips/model";
 import { z } from "@/lib/validation/zod";
@@ -61,7 +61,7 @@ function stateOf(read: PromiseSettledResult<CompanionRead<unknown>>) {
  */
 function dealRow({ journeys, tips }: { journeys: Journey[]; tips: Tip[] }) {
   return [
-    ...journeys.map(journey => ({
+    ...currentJourneys(journeys).map(journey => ({
       id: `${CopilotKind.JOURNEY}:${journey.id}`,
       kind: CopilotKind.JOURNEY as const,
       journey
@@ -101,19 +101,26 @@ const JOURNEY_FAMILY = {
 /**
  * A failed read is reported even under a full row: tips are cached for a day, so a cut-off app first
  * shows only as journeys quietly turning into tips.
+ *
+ * Journeys already held are dealt again rather than read, since each read copies a database of tens of
+ * megabytes. They say nothing about the app, so if the tips cannot reach it, neither family did.
  */
-export async function readCopilot() {
-  const [journeys, tips] = await Promise.allSettled([readCompanion(JOURNEY_FAMILY), readTips()]);
+export async function readCopilot(heldJourneys: CompanionRead<Journey> | null) {
+  const [journeys, tips] = await Promise.allSettled([heldJourneys ?? readCompanion(JOURNEY_FAMILY), readTips()]);
+  const isAppLost = heldJourneys !== null && tips.status === "rejected";
+  const journeysRead = isAppLost ? tips : journeys;
+  const isFresh = heldJourneys === null && journeys.status === "fulfilled";
 
   return {
     state: louderState({
-      first: stateOf(journeys),
+      first: stateOf(journeysRead),
       second: stateOf(tips)
     }),
     cards: dealRow({
-      journeys: cardsOf(journeys),
+      journeys: cardsOf(journeysRead),
       tips: cardsOf(tips)
-    })
+    }),
+    freshJourneys: isFresh ? journeys.value : null
   };
 }
 

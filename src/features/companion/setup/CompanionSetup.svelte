@@ -65,29 +65,30 @@
    */
   let hasCompanionAnswered = $state(false);
 
-  $effect(() => {
-    void companionAnsweredItem.getValue().then(hasAnswered => (hasCompanionAnswered = hasAnswered));
-  });
+  /** Names the wait that ran out, so the next one starts its own clock. */
+  let givenUpOn = $state<CompanionState | null>(null);
 
-  const isWaitingOnApp = $derived(SILENT_WAITS.includes(companion.state));
-
-  let isConnectionGivenUp = $state(false);
+  const isGivenUp = $derived(givenUpOn === companion.state);
 
   /** Worded apart: a stalled `linking` is a stale worker, so the app installation is not the fault. */
-  const isAppUnreachable = $derived(isConnectionGivenUp && companion.state === CompanionState.COMPANION_OFFLINE);
+  const isAppUnreachable = $derived(isGivenUp && companion.state === CompanionState.COMPANION_OFFLINE);
 
-  const isLinkStalled = $derived(isConnectionGivenUp && companion.state === CompanionState.LINKING);
+  const isLinkStalled = $derived(isGivenUp && companion.state === CompanionState.LINKING);
 
   $effect(() => {
-    if (!isWaitingOnApp) {
-      isConnectionGivenUp = false;
-
+    const waitedOn = companion.state;
+    if (!SILENT_WAITS.includes(waitedOn)) {
       return;
     }
 
-    const giveUpTimer = setTimeout(() => (isConnectionGivenUp = true), GIVE_UP_AFTER_MS);
+    // Read on every wait, since the app may have answered for the first time since this page opened
+    void companionAnsweredItem.getValue().then(hasAnswered => (hasCompanionAnswered = hasAnswered));
+    const giveUpTimer = setTimeout(() => (givenUpOn = waitedOn), GIVE_UP_AFTER_MS);
 
-    return () => clearTimeout(giveUpTimer);
+    return () => {
+      clearTimeout(giveUpTimer);
+      givenUpOn = null;
+    };
   });
 
   const isVisible = $derived(IS_COMPANION_REACHABLE && !SILENT_STATES.includes(companion.state));
@@ -95,8 +96,8 @@
   const glitch = new Glitch();
 
   /**
-   * `hasCompanionAnswered` is only read where it changes the words: it resolves from storage after
-   * mount, and reading it unconditionally would glitch a panel whose words never moved.
+   * `hasCompanionAnswered` is only read where it changes the words: it resolves from storage during
+   * a wait, and reading it unconditionally would glitch a panel whose words never moved.
    */
   const wording = $derived.by(() => {
     if (isAppUnreachable) {

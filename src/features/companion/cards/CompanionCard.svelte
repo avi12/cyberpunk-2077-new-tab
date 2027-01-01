@@ -5,6 +5,7 @@
   import { promptDestination } from "@/features/companion/prompt/prompt-destination";
   import type { ComposeSiteId } from "@/features/compose/sites";
   import type { CopilotKind } from "@/features/companion/copilot/copilot";
+  import { LatestRun } from "@/lib/latest-run.svelte";
   import { AnalyticsEvent, AnalyticsParam } from "@/lib/analytics/definitions";
   import { reportQuietly } from "@/lib/analytics/report";
   import { composeAccess } from "@/features/compose/access.svelte";
@@ -32,6 +33,8 @@
 
   let notice = $state("");
 
+  const handOffRun = new LatestRun();
+
   const targetId = $derived(promptDestination.targetId);
 
   const siteId = $derived(composeSiteFor(targetId));
@@ -39,6 +42,7 @@
   /** A refused site permission only costs the auto-send: the prompt still goes by clipboard. */
   async function handOff(site: ComposeSiteId | null) {
     notice = "";
+    const pressedTargetId = targetId;
     const budget = promptBudgetFor(site);
 
     /*
@@ -65,7 +69,7 @@
     await handOffPrompt({
       siteId: site,
       url: promptUrl({
-        targetId,
+        targetId: pressedTargetId,
         prompt: promptWithContext
       }),
       prompt: promptWithContext,
@@ -80,7 +84,7 @@
       name: AnalyticsEvent.PROMPT_SENT,
       params: {
         [AnalyticsParam.CARD_KIND]: kind,
-        [AnalyticsParam.DESTINATION]: targetId,
+        [AnalyticsParam.DESTINATION]: pressedTargetId,
         [AnalyticsParam.IS_SUCCESS]: promptWithContext !== prompt
       } 
     });
@@ -112,7 +116,11 @@
     href={promptUrl({ targetId, prompt })}
     onclick={e => {
       e.preventDefault();
-      void handOff(siteId);
+      if (handOffRun.isRunning) {
+        return;
+      }
+
+      void handOffRun.run(() => handOff(siteId));
     }}
     rel="noopener noreferrer"
     target="_blank">

@@ -58,12 +58,17 @@ export type Journey = z.infer<typeof journeySchema>;
  * 65.33 and 60.57, Edge showed them in exactly that order.
  */
 export function parseJourneys(raw: unknown) {
-  const nowMs = Temporal.Now.instant().epochMilliseconds;
-
   return validRecords({
     raw,
     schema: journeySchema
-  }).filter(card => card.validStartTime <= nowMs && nowMs < card.validEndTime);
+  });
+}
+
+/** Apart from the parsing, because an open page deals the journeys it holds again long after they were read. */
+export function currentJourneys(journeys: Journey[]) {
+  const nowMs = Temporal.Now.instant().epochMilliseconds;
+
+  return journeys.filter(journey => journey.validStartTime <= nowMs && nowMs < journey.validEndTime);
 }
 
 /** Edge's card shows `enhancedTitle`; `title` is only the short name it files the record under. */
