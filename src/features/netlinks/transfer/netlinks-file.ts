@@ -6,7 +6,7 @@ import { z } from "@/lib/validation/zod";
 
 // The grid apart from the full settings file, which also carries a reader's name, location, theme
 // and wallpaper - nothing to hand over, or to accept, along with someone's links
-const NETLINK_KEYS = ["bookmarks", "categoryOrder", "customCategories", "collapsedCategories"] as const;
+const NETLINK_KEYS = ["bookmarks", "categoryOrder", "collapsedCategories"] as const;
 
 export const INVALID_NETLINKS_FILE = "Invalid netlinks file";
 
@@ -102,11 +102,5 @@ export async function importNetlinks({ json, mode }: { json: string; mode: Impor
     ...merged.map(categoryOf)
   ]);
 
-  await Promise.all([
-    settings.bookmarks.set(merged),
-    settings.categoryOrder.set([...sections]),
-    settings.customCategories.set([
-      ...new Set([...settings.customCategories.current, ...(arriving.customCategories ?? [])])
-    ])
-  ]);
+  await Promise.all([settings.bookmarks.set(merged), settings.categoryOrder.set([...sections])]);
 }

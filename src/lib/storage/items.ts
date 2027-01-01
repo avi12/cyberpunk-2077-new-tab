@@ -15,14 +15,12 @@ import {
   DEFAULT_TAB_FAVICON,
   DEFAULT_TAB_TITLE,
   DEFAULT_USER_NAME,
-  DEFAULT_WEATHER_LOCATION,
   DEFAULT_WIDGET_ORDER,
   DEFAULT_WIDGETS,
-  IS_METRIC_TEMPERATURE_DEFAULT,
   SHOULD_PLAY_SOUNDS_DEFAULT
 } from "./defaults";
 import { definePlainItem } from "./plain-item";
-import type { Bookmark, ColorTheme, DisplayPreferences, GeoLocation, HourCycle, ScanLinesMode, Widget } from "./schema";
+import type { Bookmark, ColorTheme, DisplayPreferences, HourCycle, ScanLinesMode, Widget } from "./schema";
 import { BackgroundMediaType, SearchEngineId } from "./schema";
 
 export type StorageItem<TValue> = WxtStorageItem<TValue, Record<string, unknown>>;
@@ -42,24 +40,9 @@ export const collapsedCategoriesItem = definePlainItem<Record<string, boolean>>(
   fallback: {}
 });
 
-export const customCategoriesItem = definePlainItem<string[]>({
-  key: "local:customCategories",
-  fallback: []
-});
-
 export const activeSearchEngineItem = definePlainItem<SearchEngineId>({
   key: "local:activeSearchEngine",
   fallback: SearchEngineId.BROWSER_DEFAULT
-});
-
-export const weatherLocationItem = definePlainItem<GeoLocation>({
-  key: "local:weatherLocation",
-  fallback: DEFAULT_WEATHER_LOCATION
-});
-
-export const temperatureUnitItem = definePlainItem<boolean>({
-  key: "local:temperatureUnit",
-  fallback: IS_METRIC_TEMPERATURE_DEFAULT
 });
 
 export const colorThemeItem = definePlainItem<ColorTheme>({

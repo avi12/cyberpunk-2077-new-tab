@@ -263,6 +263,3 @@ export const DEFAULT_TAB_TITLE = "Cyberpunk 2077";
 export const DEFAULT_TAB_FAVICON: IconName = "Terminal";
 export const SHOULD_PLAY_SOUNDS_DEFAULT = true;
 export const DEFAULT_BACKGROUND_BRIGHTNESS = 100;
-
-/** `true` means the metric reading, matching the original's boolean. */
-export const IS_METRIC_TEMPERATURE_DEFAULT = true;

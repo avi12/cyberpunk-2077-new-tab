@@ -12,10 +12,6 @@ export function categoryOf(bookmark: Bookmark) {
 }
 
 export function addCategory(name: string) {
-  if (!settings.customCategories.current.includes(name)) {
-    settings.customCategories.current = [...settings.customCategories.current, name];
-  }
-
   settings.categoryOrder.current = [...settings.categoryOrder.current, name];
 }
 
@@ -30,10 +26,6 @@ export function renameCategory({ from, to }: { from: string; to: string }) {
   );
   settings.categoryOrder.current = settings.categoryOrder.current.map(name => (name === from ? to : name));
 
-  if (settings.customCategories.current.includes(from)) {
-    settings.customCategories.current = settings.customCategories.current.map(name => (name === from ? to : name));
-  }
-
   const { [from]: isCollapsed, ...rest } = settings.collapsedCategories.current;
   if (isCollapsed !== undefined) {
     settings.collapsedCategories.current = {
@@ -46,7 +38,6 @@ export function renameCategory({ from, to }: { from: string; to: string }) {
 export function deleteCategory(name: string) {
   settings.bookmarks.current = settings.bookmarks.current.filter(bookmark => categoryOf(bookmark) !== name);
   settings.categoryOrder.current = settings.categoryOrder.current.filter(entry => entry !== name);
-  settings.customCategories.current = settings.customCategories.current.filter(entry => entry !== name);
 
   if (name in settings.collapsedCategories.current) {
     const { [name]: removed, ...rest } = settings.collapsedCategories.current;

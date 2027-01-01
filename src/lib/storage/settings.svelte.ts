@@ -15,7 +15,6 @@ import {
   categoryOrderItem,
   collapsedCategoriesItem,
   colorThemeItem,
-  customCategoriesItem,
   displayPreferencesItem,
   hourCycleItem,
   playSoundsItem,
@@ -23,9 +22,7 @@ import {
   scanLinesModeItem,
   tabFaviconItem,
   tabTitleItem,
-  temperatureUnitItem,
   userNameItem,
-  weatherLocationItem,
   widgetOrderItem,
   widgetsItem
 } from "./items";
@@ -37,7 +34,6 @@ import {
   bookmarkSchema,
   ColorTheme,
   displayPreferencesSchema,
-  geoLocationSchema,
   HourCycle,
   ScanLinesMode,
   SearchEngineId,
@@ -135,10 +131,6 @@ export const settings = {
     item: collapsedCategoriesItem,
     schema: z.record(z.string(), z.boolean())
   }),
-  customCategories: new Setting({
-    item: customCategoriesItem,
-    schema: z.array(z.string())
-  }),
   promptTarget: new Setting({
     item: promptTargetItem,
     schema: z.enum(PromptTargetId).nullable(),
@@ -147,14 +139,6 @@ export const settings = {
   activeSearchEngine: new Setting({
     item: activeSearchEngineItem,
     schema: z.enum(SearchEngineId)
-  }),
-  weatherLocation: new Setting({
-    item: weatherLocationItem,
-    schema: geoLocationSchema
-  }),
-  temperatureUnit: new Setting({
-    item: temperatureUnitItem,
-    schema: z.boolean()
   }),
   colorTheme: new Setting({
     item: colorThemeItem,
