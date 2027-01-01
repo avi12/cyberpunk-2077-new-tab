@@ -2,11 +2,10 @@
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { emptyDraft } from "./coordinates";
 
-  let { draft = $bindable(), error, isDimmed, isEnabled }: {
+  let { draft = $bindable(), error, isDimmed }: {
     draft: ReturnType<typeof emptyDraft>;
     error: string | undefined;
     isDimmed: boolean;
-    isEnabled: boolean;
   } = $props();
 </script>
 
@@ -42,7 +41,6 @@
   <button
     class="cyber-button cyber-button--primary location__confirm"
     data-analytics={AnalyticsAction.WEATHER_COORDINATES_USED}
-    disabled={!isEnabled}
     type="submit">
     Use these coordinates
   </button>

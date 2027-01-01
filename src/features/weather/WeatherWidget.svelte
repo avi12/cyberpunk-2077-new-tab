@@ -4,7 +4,7 @@
   import type { WeatherReading } from "./model";
   import iconCloud from "@/assets/icons/weather/cloud.svg?raw";
   import { DEFAULT_WEATHER_LOCATION } from "@/lib/storage/defaults";
-  import { askDeviceLocation, deviceLocation, forgetDeviceLocation } from "./location/geolocation";
+  import { askDeviceLocation, deviceLocation, forgetDeviceLocation, keepDeviceLocation } from "./location/geolocation";
   import {
     formatTemperature,
     isWeatherRefusal,
@@ -20,14 +20,24 @@
   import { WEATHER_SOURCES } from "./sources/sources";
   import type { AccessRequest } from "@/lib/permissions";
   import { Glitch } from "@/lib/effects/glitch.svelte";
+  import { LatestRun } from "@/lib/latest-run.svelte";
   import LocationOverrideModal from "./location/LocationOverrideModal.svelte";
+  import { untrack } from "svelte";
+  import { wait } from "@/lib/wait";
   import WidgetCard from "@/features/widgets/WidgetCard.svelte";
   import WidgetLocation from "./WidgetLocation.svelte";
   import type { WidgetProps } from "@/features/widgets/widget.svelte";
 
   const { config, onConfigChange }: WidgetProps = $props();
 
+  /** Measured on Firefox: a press can finish in 21ms, which reads as a flicker rather than feedback. */
+  const LOCATING_FLOOR_MS = 400;
+
   const glitch = new Glitch();
+  const automaticRead = new LatestRun();
+  const followRequest = new LatestRun();
+
+  $effect(() => () => glitch.stop());
 
   let detected = $state<GeoLocation | null>(null);
   let isEditingLocation = $state(false);
@@ -40,6 +50,22 @@
    */
   const isFollowingDevice = $derived(isAutomatic && detected !== null);
   const askedLocation = $derived(config.location ?? detected ?? DEFAULT_WEATHER_LOCATION);
+
+  /** The place by value: every widget's save hands this one a new, equal `location`. */
+  function placeKey({ name, latitude, longitude }: GeoLocation) {
+    return `${name}|${latitude}|${longitude}`;
+  }
+
+  const askedPlace = $derived(placeKey(askedLocation));
+  const pinnedPlace = $derived(config.location && placeKey(config.location));
+
+  /* A pin made in another tab arrives here too, and a follow still waiting would clear it */
+  $effect(() => {
+    void pinnedPlace;
+
+    return () => followRequest.cancel();
+  });
+
   const isCelsius = $derived(config.temperatureUnit ?? true);
   const unit = $derived(temperatureUnit(isCelsius));
 
@@ -90,8 +116,19 @@
    * override was being followed.
    */
   async function followDevice() {
-    const answer = await askDeviceLocation();
+    const outcome = await followRequest.run(async signal => {
+      const [answer] = await Promise.all([askDeviceLocation(signal), wait(LOCATING_FLOOR_MS)]);
+
+      return answer;
+    });
+    if (!outcome) {
+      return null;
+    }
+
+    const { answer } = outcome;
     if (answer.isFound) {
+      automaticRead.cancel();
+      keepDeviceLocation(answer.location);
       detected = answer.location;
       onConfigChange({ location: undefined });
     }
@@ -99,14 +136,24 @@
     return answer;
   }
 
+  /** Overtakes a follow that is still waiting, whose late answer would clear this pick. */
+  function pinLocation(location: GeoLocation) {
+    followRequest.cancel();
+    onConfigChange({ location });
+  }
+
   $effect(() => {
     if (!isAutomatic) {
       return;
     }
 
-    void deviceLocation().then(fix => {
-      detected = fix;
+    void automaticRead.run(deviceLocation).then(outcome => {
+      if (outcome) {
+        detected = outcome.answer;
+      }
     });
+
+    return () => automaticRead.cancel();
   });
 
   /** Listened to rather than tied to the press, so a grant made in the browser's settings re-reads too. */
@@ -131,16 +178,14 @@
 
   $effect(() => {
     void accessChangeCount;
-    const asked = askedLocation;
+    void askedPlace;
+    const asked = untrack(() => askedLocation);
     weather = readWeather(asked);
     const timer = setInterval(() => {
       weather = readWeather(asked);
     }, WEATHER_REFRESH_MS);
 
-    return () => {
-      clearInterval(timer);
-      glitch.stop();
-    };
+    return () => clearInterval(timer);
   });
 
   function openLocation() {
@@ -151,7 +196,7 @@
   function stayDark() {
     forgetDeviceLocation();
     detected = null;
-    onConfigChange({ location: DEFAULT_WEATHER_LOCATION });
+    pinLocation(DEFAULT_WEATHER_LOCATION);
   }
 </script>
 
@@ -179,7 +224,10 @@
           class:glitch={glitch.isActive}
           data-analytics={AnalyticsAction.WEATHER_SOURCE_CHANGED}
           data-text={temperature}
-          onclick={() => glitch.fire({ onDone: () => onConfigChange({ temperatureUnit: !isCelsius }) })}
+          onclick={() => {
+            glitch.fire();
+            onConfigChange({ temperatureUnit: !isCelsius });
+          }}
           type="button">
           {temperature}
         </button>
@@ -197,11 +245,12 @@
 
 <LocationOverrideModal
   {isFollowingDevice}
+  isLocating={followRequest.isRunning}
   isNightCity={isNightCityChosen}
   isOpen={isEditingLocation}
   onClose={() => (isEditingLocation = false)}
   onFollowDevice={followDevice}
-  onSave={next => onConfigChange({ location: next })}
+  onSave={pinLocation}
   onStayDark={stayDark} />
 
 <style>

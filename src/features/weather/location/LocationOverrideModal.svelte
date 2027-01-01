@@ -9,7 +9,6 @@
   import Modal from "@/ui/Modal.svelte";
   import type { AskedLocation } from "./geolocation";
   import { locationAccess, LocationRefusal, LocationSource, placeNamed } from "./geolocation";
-  import { wait } from "@/lib/wait";
 
   const {
     isOpen,
@@ -17,14 +16,17 @@
     onClose,
     onFollowDevice,
     onStayDark,
+    isLocating,
     isFollowingDevice,
     isNightCity
   }: {
     isOpen: boolean;
     onSave: (location: GeoLocation) => void;
     onClose: () => void;
-    onFollowDevice: () => Promise<AskedLocation>;
+    /** Null when the reader picked a place before the answer came. */
+    onFollowDevice: () => Promise<AskedLocation | null>;
     onStayDark: () => void;
+    isLocating: boolean;
     isFollowingDevice: boolean;
     isNightCity: boolean;
   } = $props();
@@ -37,16 +39,12 @@
 
   const DEVICE_CAPTION = "Read from this device on every load, and never stored";
 
-  /** Measured on Firefox: a press can finish in 21ms, which reads as a flicker rather than feedback. */
-  const LOCATING_FLOOR_MS = 400;
-
   const CONNECTION_CAPTION = "This device wouldn't say, so this is where your connection puts you - type coordinates if it is off";
 
   let draft = $state(emptyDraft());
   let error = $state<string>();
   let isEditing = $state(false);
   let deviceAccess = $state<PermissionState | undefined>();
-  let isLocating = $state(false);
   let asked = $state<AskedLocation | null>(null);
 
   const isDeviceLit = $derived.by(() => {
@@ -102,7 +100,6 @@
     draft = emptyDraft();
     error = undefined;
     asked = null;
-    isLocating = false;
     isEditing = false;
   });
 
@@ -115,15 +112,16 @@
       return;
     }
 
-    isLocating = true;
     asked = null;
-    const locatingFloorElapsed = wait(LOCATING_FLOOR_MS);
-    asked = await onFollowDevice();
-    await locatingFloorElapsed;
-    isLocating = false;
+    const answer = await onFollowDevice();
+    if (!answer) {
+      return;
+    }
+
+    asked = answer;
 
     /* Only the device answering proves the permission; the connection knows nothing about it. */
-    const isDeviceProved = asked.isFound && asked.source === LocationSource.DEVICE;
+    const isDeviceProved = answer.isFound && answer.source === LocationSource.DEVICE;
     if (isDeviceProved) {
       deviceAccess = "granted";
       onClose();
@@ -132,10 +130,6 @@
 
   function confirm(event: SubmitEvent) {
     event.preventDefault();
-
-    if (isLocating) {
-      return;
-    }
 
     const parsed = typedCoordinatesSchema.safeParse(draft);
     if (!parsed.success) {
@@ -179,7 +173,6 @@
       <CoordinateFields
         {error}
         isDimmed={isDeviceLit || isNightCity}
-        isEnabled={!isLocating}
         bind:draft />
     </fieldset>
 
@@ -190,7 +183,6 @@
         analytics={AnalyticsAction.WEATHER_NIGHT_CITY_USED}
         icon={iconSparkles}
         isActive={isNightCity}
-        isEnabled={!isLocating}
         label="Stay in Night City"
         onclick={onStayDark} />
       <p class="location__caption">Stay dark - nothing scanned, traced or sent anywhere</p>

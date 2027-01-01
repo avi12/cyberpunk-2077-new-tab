@@ -1,12 +1,12 @@
 <script lang="ts">
   import type { AnalyticsAction } from "@/lib/analytics/definitions";
 
-  const { analytics, icon, label, isActive, isEnabled, isPulsing = false, onclick }: {
+  const { analytics, icon, label, isActive, isEnabled = true, isPulsing = false, onclick }: {
     analytics: AnalyticsAction;
     icon: string;
     label: string;
     isActive: boolean;
-    isEnabled: boolean;
+    isEnabled?: boolean;
     isPulsing?: boolean;
     onclick: () => void;
   } = $props();

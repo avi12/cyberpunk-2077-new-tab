@@ -5,18 +5,11 @@ export class Glitch {
   isActive = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  fire({
-    onDone,
-    durationMs = GLITCH_SHORT_MS
-  }: {
-    onDone?: () => void;
-    durationMs?: number;
-  } = {}) {
+  fire({ durationMs = GLITCH_SHORT_MS }: { durationMs?: number } = {}) {
     clearTimeout(this.#timer);
     this.isActive = true;
     this.#timer = setTimeout(() => {
       this.isActive = false;
-      onDone?.();
     }, durationMs);
   }
 

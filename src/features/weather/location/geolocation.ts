@@ -140,12 +140,16 @@ async function reverseGeocode({ latitude, longitude }: z.infer<typeof coordinate
 }
 
 /** Never prompts: without an outright grant, or on a refusal, the connection is asked instead. */
-async function detectLocation() {
+async function detectLocation(signal: AbortSignal) {
   if ((await locationAccess()) !== "granted") {
     return connectionLocation();
   }
 
   const answer = await currentPosition(POSITION_TIMEOUT_MS);
+  if (signal.aborted) {
+    return null;
+  }
+
   if (isRefusal(answer)) {
     return connectionLocation();
   }
@@ -172,31 +176,42 @@ async function locationFrom(coords: GeolocationCoordinates) {
 /** A miss is not kept: access can be granted later, and the next read must be free to find it. */
 let sharedLocationRead: Promise<GeoLocation | null> | null = null;
 
+let detection = new AbortController();
+
 export enum LocationSource {
   DEVICE = "device",
   CONNECTION = "connection"
 }
 
 /**
- * The fix is never stored, so this forgets all of it. The geolocation permission stays: Chromium
+ * The fix is never stored, so this forgets all of it, and a read still waiting on the device sends
+ * nothing on. The geolocation permission stays: Chromium
  * refuses it as optional, so the manifest requires it.
  */
 export function forgetDeviceLocation() {
+  detection.abort();
   sharedLocationRead = null;
 }
 
 /**
- * Skips the access guard so the browser can prompt - only from a reader's press. The fix becomes the
- * shared read, because a browser may keep saying `prompt` after answering and a second read would be
- * guarded away and overwrite the fix with nothing.
+ * An accepted fix becomes the shared read, because a browser may keep saying `prompt` after answering
+ * and a second read would be guarded away and overwrite the fix with nothing.
  */
-export async function askDeviceLocation() {
-  sharedLocationRead = null;
-  const answer = await currentPosition(ASKED_TIMEOUT_MS);
-  const fromDevice = isRefusal(answer) ? null : await locationFrom(answer);
-  if (fromDevice) {
-    sharedLocationRead = Promise.resolve(fromDevice);
+export function keepDeviceLocation(location: GeoLocation) {
+  sharedLocationRead = Promise.resolve(location);
+}
 
+/**
+ * Skips the access guard so the browser can prompt - only from a reader's press. Throws once aborted,
+ * before the coordinates or the connection go to anyone, since the reader may have opted out meanwhile.
+ */
+export async function askDeviceLocation(signal: AbortSignal) {
+  const answer = await currentPosition(ASKED_TIMEOUT_MS);
+  signal.throwIfAborted();
+  const fromDevice = isRefusal(answer) ? null : await locationFrom(answer);
+  signal.throwIfAborted();
+
+  if (fromDevice) {
     return {
       isFound: true as const,
       source: LocationSource.DEVICE as const,
@@ -213,8 +228,6 @@ export async function askDeviceLocation() {
     };
   }
 
-  sharedLocationRead = Promise.resolve(fromConnection);
-
   return {
     isFound: true as const,
     source: LocationSource.CONNECTION as const,
@@ -225,13 +238,19 @@ export async function askDeviceLocation() {
 export type AskedLocation = Awaited<ReturnType<typeof askDeviceLocation>>;
 
 export function deviceLocation() {
-  sharedLocationRead ??= detectLocation().then(fix => {
-    if (!fix) {
+  if (sharedLocationRead) {
+    return sharedLocationRead;
+  }
+
+  detection = new AbortController();
+  const read = detectLocation(detection.signal);
+  sharedLocationRead = read;
+  void read.then(fix => {
+    const isMissStillShared = !fix && sharedLocationRead === read;
+    if (isMissStillShared) {
       sharedLocationRead = null;
     }
-
-    return fix;
   });
 
-  return sharedLocationRead;
+  return read;
 }
