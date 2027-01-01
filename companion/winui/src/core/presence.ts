@@ -195,8 +195,8 @@ export function createPresence({
 
   /**
    * Holds a connection open to the app; `onStopped` is called when the app quits (Windows closes the
-   * connection with its pipe), however it ends. Undefined when nothing answers, which is left to the
-   * caller's next check rather than taken as a stop
+   * connection with its pipe), however it ends. Undefined when nothing answers, which is what
+   * `isRunning` calls an app that is not running; `onStopped` is not called then
    */
   async function watchApp(onStopped: () => void) {
     const socket = await connect(pipeName);

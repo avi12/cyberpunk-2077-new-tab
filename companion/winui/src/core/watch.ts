@@ -27,7 +27,8 @@ const MICROSECONDS_PER_MILLISECOND = 1000;
 
 interface Source {
   kind: CompanionRequest;
-  directory: string;
+  path: string;
+  directories: string[];
   isMatch: (name: string) => boolean;
   fingerprint: () => bigint;
 }
@@ -46,6 +47,14 @@ export interface WatchOptions {
   log: (message: string) => void;
 }
 
+/** What a source watches: the resolved file, and the directory of every file that could become it */
+function placesOf({ path: resolvedPath, candidatePaths }: { path: string; candidatePaths: string[] }) {
+  return {
+    path: resolvedPath,
+    directories: candidatePaths.map(candidatePath => path.dirname(candidatePath))
+  };
+}
+
 /**
  * The families that have a file to watch, each with the question that says whether it moved; both
  * resolve the way a read does, so the watch is about whichever profile the extension is answered about
@@ -56,7 +65,7 @@ export function watchSources(request: ProfileRequest) {
   if (journeys) {
     sources.push({
       kind: CompanionRequest.JOURNEYS,
-      directory: path.dirname(journeys.path),
+      ...placesOf(journeys),
       // The write-ahead log as well as the database: a snapshot can sit in the log for a day
       isMatch: name => name.toLowerCase().startsWith(JOURNEYS_DATABASE_FILE_NAME.toLowerCase()),
       fingerprint: () => newestSnapshotTime(request)
@@ -67,7 +76,7 @@ export function watchSources(request: ProfileRequest) {
   if (tips) {
     sources.push({
       kind: CompanionRequest.TIPS,
-      directory: path.dirname(tips.path),
+      ...placesOf(tips),
       isMatch: name => name.toLowerCase() === COPILOT_TIPS_FILE_NAME.toLowerCase(),
       fingerprint: () => BigInt(Math.trunc(tipsCachedAt(request) * MICROSECONDS_PER_MILLISECOND))
     });
@@ -89,7 +98,7 @@ export function watchReady(request: ProfileRequest) {
 }
 
 function keyOf(sources: Source[]) {
-  return sources.map(source => `${source.kind}|${source.directory}`).join(",");
+  return sources.map(source => [source.kind, source.path, ...source.directories].join("|")).join(",");
 }
 
 function kindsOf(sources: Source[]) {
@@ -178,25 +187,26 @@ export async function runWatch({
     function arm() {
       sources = watchSources(request);
       closeSourceWatchers();
-      for (const source of sources) {
-        if (!seen.has(source.kind)) {
-          seen.set(source.kind, source.fingerprint());
-        }
-
-        const watcher = watchDirectory({
-          directory: source.directory,
-          isMatch: source.isMatch,
-          onEvent: () => settle.restart(),
-          onProblem
-        });
-        if (watcher) {
-          sourceWatchers.push(watcher);
-        }
+      for (const { directories, isMatch } of sources) {
+        const watchers = directories.map(directory =>
+          watchDirectory({
+            directory,
+            isMatch,
+            onEvent: () => settle.restart(),
+            onProblem
+          })
+        );
+        sourceWatchers.push(...watchers.filter(watcher => watcher !== undefined));
       }
     }
 
     function endWithApp() {
+      if (isOver) {
+        return;
+      }
+
       isOver = true;
+      log("watch: over - the app stopped");
       send(Answer.notRunning());
       finish("app");
     }
@@ -242,6 +252,11 @@ export async function runWatch({
     }
 
     arm();
+    // Only what was there at the start is old news: a family that appears later is a change
+    for (const source of sources) {
+      seen.set(source.kind, source.fingerprint());
+    }
+
     // The reader picking a different profile in the tray is a change of everything at once
     const choiceWatcher = watchDirectory({
       directory: location.appDataDirectory ?? appDataDirectory(),
@@ -252,14 +267,13 @@ export async function runWatch({
     log(`watch: holding - ${kindsOf(sources)}`);
     portClosed.signal.addEventListener("abort", () => finish("port"), { once: true });
 
-    // Nothing answering is left to `check` rather than taken as an answer
-    const appWatch = presence.watchApp(() => {
-      if (isOver) {
-        return;
+    // No connection means the app went after the watch was answered, and no later event would say so
+    const appWatch = presence.watchApp(endWithApp).then(watch => {
+      if (!watch) {
+        endWithApp();
       }
 
-      log("watch: over - the app stopped");
-      endWithApp();
+      return watch;
     });
 
     const reason = await outcome;

@@ -71,23 +71,29 @@ export function profileDirectoriesWith({
 
 /** A tie keeps the first listed, since the sort is stable */
 function newestProfileWith({ fileFor, userData }: { fileFor: (profile: string) => string; userData: string }) {
-  const [newest] = profileDirectoriesWith({
+  const candidates = profileDirectoriesWith({
     fileFor,
     userData
-  })
-    .map(profile => ({
-      profile,
-      path: fileFor(profile),
-      writtenAt: statSync(fileFor(profile), { bigint: true }).mtimeNs
-    }))
-    .toSorted((first, second) => Number(second.writtenAt - first.writtenAt));
+  }).map(profile => ({
+    profile,
+    path: fileFor(profile),
+    writtenAt: statSync(fileFor(profile), { bigint: true }).mtimeNs
+  }));
+  const [newest] = candidates.toSorted((first, second) => Number(second.writtenAt - first.writtenAt));
 
-  return newest;
+  return (
+    newest && {
+      profile: newest.profile,
+      path: newest.path,
+      candidatePaths: candidates.map(candidate => candidate.path)
+    }
+  );
 }
 
 /**
  * The requested profile, else the reader's choice, if its file exists; otherwise the profile whose
- * file was written last
+ * file was written last. `candidatePaths` is every file that decided it: a write to any of them can
+ * change the answer
  */
 function resolveProfile({
   profile: requested,
@@ -111,7 +117,8 @@ function resolveProfile({
   return isReadable
     ? {
         profile,
-        path: fileFor(profile)
+        path: fileFor(profile),
+        candidatePaths: [fileFor(profile)]
       }
     : newestProfileWith({
         fileFor,

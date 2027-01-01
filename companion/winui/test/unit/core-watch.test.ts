@@ -14,6 +14,10 @@ const CHANGED_JOURNEYS = '{"version":"1","ok":true,"changed":"journeys"}';
 
 const CHANGED_TIPS = '{"version":"1","ok":true,"changed":"tips"}';
 
+const NOT_RUNNING = '{"version":"1","ok":false,"isRunning":false,"error":"the companion app is not running"}';
+
+const STARTED = '{"version":"1","ok":true,"started":true}';
+
 type Sandbox = ReturnType<typeof createSandbox>;
 
 function writeBothFamilies(sandbox: Sandbox) {
@@ -24,15 +28,20 @@ function writeBothFamilies(sandbox: Sandbox) {
 /** A watch that is up, over whatever `prepare` put in its sandbox */
 async function start({
   prepare = writeBothFamilies,
-  timing = { settleMilliseconds: 60 }
+  timing = { settleMilliseconds: 60 },
+  isAppRunning = true
 }: {
   prepare?: (sandbox: Sandbox) => void;
   timing?: { settleMilliseconds?: number };
+  isAppRunning?: boolean;
 } = {}) {
   const sandbox = createSandbox();
   prepare(sandbox);
   const presence = createTestPresence();
-  await presence.hold(() => {});
+  if (isAppRunning) {
+    await presence.hold(() => {});
+  }
+
   const stdin = new PassThrough();
   const stdout = new PassThrough();
   const chunks: Buffer[] = [];
@@ -111,10 +120,10 @@ describe("which families are watched", () => {
     writeBothFamilies(sandbox);
 
     assert.deepEqual(
-      sourcesOf(sandbox).map(source => [source.kind, source.directory]),
+      sourcesOf(sandbox).map(source => [source.kind, source.directories]),
       [
-        ["journeys", path.join(sandbox.userData, "Default", "EdgeJourneys")],
-        ["tips", path.join(sandbox.userData, "Default", "Copilot Tips")]
+        ["journeys", [path.join(sandbox.userData, "Default", "EdgeJourneys")]],
+        ["tips", [path.join(sandbox.userData, "Default", "Copilot Tips")]]
       ]
     );
   });
@@ -139,9 +148,25 @@ describe("which families are watched", () => {
     sandbox.writeTips({ profile: "Profile 1" });
 
     assert.deepEqual(
-      sourcesOf(sandbox).map(source => path.basename(path.dirname(source.directory))),
+      sourcesOf(sandbox).map(source => path.basename(path.dirname(path.dirname(source.path)))),
       ["Default", "Profile 1"]
     );
+  });
+
+  test("every profile the newest is picked from is watched, and only the chosen one once there is a choice", () => {
+    const sandbox = createSandbox();
+    sandbox.writeTips();
+    sandbox.writeTips({ profile: "Profile 1" });
+    function watchedProfiles() {
+      return sourcesOf(sandbox).map(({ directories }) =>
+        directories.map(directory => path.basename(path.dirname(directory)))
+      );
+    }
+
+    assert.deepEqual(watchedProfiles(), [["Default", "Profile 1"]]);
+    writeFileSync(path.join(sandbox.appData, "profile"), "Profile 1");
+
+    assert.deepEqual(watchedProfiles(), [["Profile 1"]]);
   });
 
   test("watchReady is watching:true with something to watch, the exact refusal without", () => {
@@ -254,14 +279,53 @@ describe("the watch session", () => {
     await watch.hasMessages(2);
   });
 
+  test("with no choice stored, Edge writing to another profile is a change that the watch follows", async () => {
+    const watch = await start({
+      prepare(sandbox) {
+        sandbox.writeTips({ modifiedSeconds: 1_700_003_100 });
+        sandbox.writeTips({
+          profile: "Profile 1",
+          modifiedSeconds: 1_700_003_000
+        });
+      }
+    });
+    rewriteTips({
+      ...watch,
+      profile: "Profile 1",
+      seconds: 1_700_003_500
+    });
+
+    await watch.hasMessages(1);
+    assert.deepEqual(watch.messages(), [CHANGED_TIPS]);
+    assert.ok(watch.log.includes("watch: following the profile - tips"));
+  });
+
+  test("a family that first appears while the watch is up is announced at the next event", async () => {
+    const watch = await start({ prepare: sandbox => sandbox.writeJourneys() });
+    watch.sandbox.writeTips();
+    watch.sandbox.writeJourneys({ rows: [[timeStampFor(1_700_000_900_000n), "{}"]] });
+
+    await watch.hasMessages(2);
+    assert.deepEqual(watch.messages(), [CHANGED_JOURNEYS, CHANGED_TIPS]);
+  });
+
+  test("an app that went before the watch could connect to it is an app that stopped", async () => {
+    const watch = await start({ isAppRunning: false });
+
+    await watch.hasMessages(1);
+    assert.deepEqual(watch.messages(), [NOT_RUNNING]);
+    await watch.presence.hold(() => {});
+
+    assert.equal(await watch.running, 0);
+    assert.deepEqual(watch.messages(), [NOT_RUNNING, STARTED]);
+  });
+
   test("the app being quit ends the watch with the not-running answer and the process waits for the app", async () => {
     const watch = await start();
     watch.presence.release();
 
     await watch.hasMessages(1);
-    assert.deepEqual(watch.messages(), [
-      '{"version":"1","ok":false,"isRunning":false,"error":"the companion app is not running"}'
-    ]);
+    assert.deepEqual(watch.messages(), [NOT_RUNNING]);
     assert.ok(watch.log.includes("watch: over - the app stopped"));
     rewriteTips({
       ...watch,
@@ -273,7 +337,7 @@ describe("the watch session", () => {
     await watch.presence.hold(() => {});
 
     assert.equal(await watch.running, 0);
-    assert.deepEqual(watch.messages().slice(1), ['{"version":"1","ok":true,"started":true}']);
+    assert.deepEqual(watch.messages().slice(1), [STARTED]);
   });
 
   test("a stdin that ends while the app waits ends the process with no word", async () => {
