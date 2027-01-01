@@ -1,7 +1,7 @@
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { isProcessAlive } from "./errors.ts";
+import { isProcessAlive, processIdFrom } from "./errors.ts";
 import { IDENTITY } from "./identity.ts";
 
 export const PIPE_PREFIX = "\\\\.\\pipe\\";
@@ -30,8 +30,6 @@ const SETTLE_POLL_MILLISECONDS = 100;
 const STARTED_POLL_MILLISECONDS = 250;
 
 const REQUEST_BUFFER_BYTES = 64;
-
-const DIGITS_ONLY = /^[0-9]+$/;
 
 function connect(pipeName: string) {
   return new Promise<net.Socket | undefined>(resolve => {
@@ -189,10 +187,10 @@ export function createPresence({
 
   /** The process holding presence, or undefined when nothing answers or it is already gone */
   async function runningProcess() {
-    const answer = await ask(PresenceWord.PID);
-    const isAlive = DIGITS_ONLY.test(answer) && isProcessAlive(Number(answer));
+    const processId = processIdFrom(await ask(PresenceWord.PID));
+    const isAlive = processId !== undefined && isProcessAlive(processId);
 
-    return isAlive ? Number(answer) : undefined;
+    return isAlive ? processId : undefined;
   }
 
   /**

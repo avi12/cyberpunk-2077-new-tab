@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { isProcessAlive } from "./errors.ts";
+import { isProcessAlive, processIdFrom } from "./errors.ts";
 
 const SCRATCH_FOLDER = "snapshot";
 
@@ -21,18 +21,20 @@ function tryRemove(directory: string) {
   }
 }
 
-/** A lease naming a process that is gone is abandoned; a directory with no lease is being made right now */
+/** A lease naming a process that is gone is abandoned; a directory with no lease, or an empty one, is being made right now */
 function isAbandoned(directory: string) {
   try {
-    return !isProcessAlive(Number.parseInt(readFileSync(path.join(directory, LEASE_FILE_NAME), "utf8"), 10));
+    const owner = processIdFrom(readFileSync(path.join(directory, LEASE_FILE_NAME), "utf8"));
+
+    return owner !== undefined && !isProcessAlive(owner);
   } catch {
     return false;
   }
 }
 
 /**
- * A leaf of its own under `<app data>\snapshot` for one read, so two hosts never read each other's
- * copy; whatever a killed read left behind is swept first. The lease file names the owning process
+ * A leaf of its own under `<app data>\snapshot` for one copy, so two processes never touch each other's
+ * copy; whatever a killed one left behind is swept first. The lease file names the owning process
  */
 export function createScratchCopy(appDataDirectory: string) {
   const root = path.join(appDataDirectory, SCRATCH_FOLDER);

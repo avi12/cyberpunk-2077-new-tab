@@ -276,13 +276,14 @@ describe("and DB-13 live read, copy fallback and errors", () => {
     assert.equal(journeysAnswer(withJourneys('{"language":"\\u12","journeys":[]}')).ok, true);
   });
 
-  test("an abandoned copy directory is swept, a live one and one with no lease are left", () => {
+  test("an abandoned copy directory is swept, a live one and one with no or an empty lease are left", () => {
     const sandbox = withJourneys();
     const root = path.join(sandbox.appData, "snapshot");
     mkdirSync(path.join(root, "starting"), { recursive: true });
     for (const [name, lease] of Object.entries({
       abandoned: spawnSync(process.execPath, ["-e", ""]).pid,
-      alive: process.pid
+      alive: process.pid,
+      leasing: ""
     })) {
       mkdirSync(path.join(root, name));
       writeFileSync(path.join(root, name, "reading"), String(lease));
@@ -291,7 +292,7 @@ describe("and DB-13 live read, copy fallback and errors", () => {
     journeysJson(sandbox);
     locker.close();
 
-    assert.deepEqual(readdirSync(root).sort(), ["alive", "starting"]);
+    assert.deepEqual(readdirSync(root).sort(), ["alive", "leasing", "starting"]);
   });
 });
 
