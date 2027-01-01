@@ -5,6 +5,7 @@ import { COMMAND } from "#src/cli/command.ts";
 import { readPayloadIdentity } from "#src/core/identity.ts";
 import { writeLog } from "#src/core/log.ts";
 import type { PresenceClient } from "#src/core/presence.ts";
+import { createScratchCopy } from "#src/core/scratch-copy.ts";
 import { APP_DIRECTORY_ENV, REDIST_FOLDER } from "#src/core/variants.ts";
 
 import { resolveContext } from "./context.ts";
@@ -15,6 +16,10 @@ import type { AskOptions } from "./registered-host.ts";
 import { isStartWithWindowsEnabled, setStartWithWindows } from "./startup.ts";
 
 const COMPLETE_MARKER = ".complete";
+
+/** The folders inside a process's own scratch copy: the tree being made, and whatever stood where it goes */
+const MADE_TREE_FOLDER = "tree";
+const REPLACED_TREE_FOLDER = "replaced";
 
 type RuntimePresence = Pick<PresenceClient, "ask" | "requestStop" | "waitUntilRunning">;
 
@@ -40,6 +45,19 @@ export async function stopRunning(presence: Pick<RuntimePresence, "requestStop" 
   return (await presence.requestStop()) && (await presence.waitUntilRunning(false));
 }
 
+/** Renamed rather than deleted, so that a whole tree another process just put there is never left half gone */
+function moveAside({ context, destination }: { context: ReturnType<typeof resolveContext>; destination: string }) {
+  try {
+    context.fs.renameSync(context.copyDirectory, destination);
+  } catch {
+    // Nothing is there, or it is in use, which the rename into its place then reports
+  }
+}
+
+/**
+ * The finished copy of this version, made when there is none. It is made in a folder of this process's own and
+ * renamed into place whole, so of two processes that copy at once either one's tree is there, never a mix
+ */
 function ensureCopy(options: SetupOptions) {
   const context = resolveContext(options);
   const completedPath = `${context.copyDirectory}\\${COMPLETE_MARKER}`;
@@ -47,16 +65,34 @@ function ensureCopy(options: SetupOptions) {
     return context.copyPath;
   }
 
-  context.fs.rmSync(context.copyDirectory, {
-    recursive: true,
-    force: true
-  });
-  context.fs.cpSync(context.sourceDirectory, context.copyDirectory, {
-    recursive: true,
-    force: true,
-    filter: source => basename(source) !== REDIST_FOLDER
-  });
-  context.fs.writeFileSync(completedPath, context.identity.version, { encoding: "utf8" });
+  const scratch = createScratchCopy(context.appData);
+  const madeTree = `${scratch.directory}\\${MADE_TREE_FOLDER}`;
+  try {
+    context.fs.cpSync(context.sourceDirectory, madeTree, {
+      recursive: true,
+      force: true,
+      filter: source => basename(source) !== REDIST_FOLDER
+    });
+    context.fs.writeFileSync(`${madeTree}\\${COMPLETE_MARKER}`, context.identity.version, { encoding: "utf8" });
+
+    if (context.fs.existsSync(completedPath)) {
+      return context.copyPath;
+    }
+
+    context.fs.mkdirSync(context.versionsDirectory, { recursive: true });
+    moveAside({
+      context,
+      destination: `${scratch.directory}\\${REPLACED_TREE_FOLDER}`
+    });
+    context.fs.renameSync(madeTree, context.copyDirectory);
+  } catch (error) {
+    if (!context.fs.existsSync(completedPath)) {
+      throw error;
+    }
+  } finally {
+    scratch.dispose();
+  }
+
   return context.copyPath;
 }
 

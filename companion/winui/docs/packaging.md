@@ -40,8 +40,9 @@ AppxManifest.xml
 ```
 
 This is also the install tree the hand-over copies to
-`%LOCALAPPDATA%\Cyber Journeys\app\<version>` (`setup/runtime.ts`, `cpSync` of
-the folder holding the running executable)
+`%LOCALAPPDATA%\Cyber Journeys\app\<version>` (`setup/runtime.ts`: the folder
+holding the running executable is copied into a private folder under `snapshot\`,
+then renamed into place, so two processes never fill the same folder)
 
 One `Application` (`App`), as in the C# package: two aliases
 (`cyber-journeys-tray.exe`, `cyber-journeys-host.exe`), the startup task

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import * as nodeFs from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -22,6 +23,7 @@ function setup() {
   const executablePath = join(library, "cyber-journeys.exe");
   writeFile(executablePath, "exe");
   writeFile(join(library, REDIST_FOLDER, "installer.exe"), "redist");
+  writeFile(join(library, "runtime", "node.dll"), "dll");
   writeFile(join(library, IDENTITY_FILE_NAME), JSON.stringify({ version: "2.0.0" }));
   const started: string[] = [];
   const options = {
@@ -42,9 +44,39 @@ function setup() {
       executablePath: join(copyDirectory, "cyber-journeys.exe")
     },
     copyDirectory,
+    scratchRoot: join(installRoot, "snapshot"),
     executablePath,
     memory,
     started
+  };
+}
+
+/** The real file system, with one call of `name` preceded or followed by what another process does meanwhile */
+function interrupted({
+  name,
+  isInterrupted = () => true,
+  before = () => undefined,
+  after = () => undefined
+}: {
+  name: "cpSync" | "renameSync";
+  isInterrupted?: (destination: string) => boolean;
+  before?: () => void;
+  after?: () => void;
+}) {
+  return {
+    ...nodeFs,
+    [name](...args: Parameters<typeof nodeFs.cpSync>) {
+      const isNow = isInterrupted(String(args[1]));
+      if (isNow) {
+        before();
+      }
+
+      nodeFs[name](...args);
+
+      if (isNow) {
+        after();
+      }
+    }
   };
 }
 
@@ -70,6 +102,61 @@ test("a copy starts at login through the library, and hands back to it after an 
   takeOverFromPackage(copyOptions);
   assert.deepEqual(started, [executablePath]);
 });
+
+test("a second copy that starts and dies while the first is made takes nothing from it", () => {
+  const { options, copyDirectory, scratchRoot } = setup();
+  function copyAndDie() {
+    const dying = interrupted({
+      name: "cpSync",
+      before() {
+        throw new Error("EBUSY");
+      }
+    });
+    assert.throws(
+      () =>
+        registerSteamCopy({
+          ...options,
+          fs: dying
+        }),
+      { message: "EBUSY" }
+    );
+  }
+  registerSteamCopy({
+    ...options,
+    fs: interrupted({
+      name: "cpSync",
+      after: copyAndDie
+    })
+  });
+  assert.ok(existsSync(join(copyDirectory, ".complete")));
+  assert.ok(existsSync(join(copyDirectory, "runtime", "node.dll")));
+  assert.deepEqual(readdirSync(scratchRoot), []);
+});
+
+for (const [moment, name] of [
+  ["is made", "cpSync"],
+  ["is moved into place", "renameSync"]
+] as const) {
+  test(`a copy another process finishes while this one ${moment} is the one that stays`, () => {
+    const { options, copyDirectory, scratchRoot } = setup();
+    const winnersFile = join(copyDirectory, "winner");
+    function finishFirst() {
+      registerSteamCopy(options);
+      writeFileSync(winnersFile, "");
+    }
+    registerSteamCopy({
+      ...options,
+      fs: interrupted({
+        name,
+        isInterrupted: destination => name === "cpSync" || destination === copyDirectory,
+        before: finishFirst
+      })
+    });
+    assert.ok(existsSync(winnersFile));
+    assert.ok(existsSync(join(copyDirectory, ".complete")));
+    assert.deepEqual(readdirSync(scratchRoot), []);
+  });
+}
 
 test("the uninstall hook leaves no copy behind", () => {
   const { options, copyDirectory } = setup();

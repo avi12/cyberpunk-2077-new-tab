@@ -20,7 +20,7 @@ export function settingsKey(identity: Pick<typeof IDENTITY, "appDataFolder"> = I
 
 export type FileSystem = Pick<
   typeof nodeFs,
-  "cpSync" | "existsSync" | "mkdirSync" | "readFileSync" | "readdirSync" | "rmSync" | "writeFileSync"
+  "cpSync" | "existsSync" | "mkdirSync" | "readFileSync" | "readdirSync" | "renameSync" | "rmSync" | "writeFileSync"
 >;
 
 export interface SetupOptions {
@@ -82,6 +82,7 @@ export function resolveContext(options: SetupOptions = {}) {
     executablePath,
     registry: options.registry ?? createRegistry(),
     fs: fileSystem,
+    appData,
     hostDirectory,
     manifestPath: join(hostDirectory, `${identity.hostName}.json`),
     nativeMessagingKey: `Software\\Microsoft\\Edge\\NativeMessagingHosts\\${identity.hostName}`,
