@@ -8,6 +8,8 @@
   import CategorySection from "@/features/netlinks/categories/CategorySection.svelte";
   import DeleteCategoryModal from "@/features/netlinks/categories/DeleteCategoryModal.svelte";
   import EmptyGrid from "./EmptyGrid.svelte";
+  import { LinkFormKind } from "@/features/netlinks/bookmarks/link-form";
+  import type { LinkForm } from "@/features/netlinks/bookmarks/link-form";
   import NameForm from "@/features/netlinks/categories/NameForm.svelte";
   import NetlinksHeader from "./NetlinksHeader.svelte";
   import NetlinksTransferModal from "@/features/netlinks/transfer/NetlinksTransferModal.svelte";
@@ -16,8 +18,7 @@
   import { sortable } from "@/lib/drag/sortable.svelte";
 
   let isEditing = $state(false);
-  let linkFormCategory = $state<string | null>(null);
-  let bookmarkToEdit = $state<Bookmark | null>(null);
+  let openForm = $state.raw<LinkForm>({ kind: LinkFormKind.CLOSED });
   let renamingCategory = $state<string | null>(null);
   let renameDraft = $state("");
   let pendingDelete = $state<string | null>(null);
@@ -27,14 +28,50 @@
   const isGridEmpty = $derived(settings.bookmarks.current.length === 0);
   const visibleCategories = $derived(categories.filter(name => isEditing || bookmarksIn(name).length > 0));
 
+  const newLinkCategory = $derived.by(() => {
+    if (openForm.kind !== LinkFormKind.NEW) {
+      return null;
+    }
+
+    return openForm.category;
+  });
+  const bookmarkToEdit = $derived.by(() => {
+    if (openForm.kind !== LinkFormKind.EDIT) {
+      return null;
+    }
+
+    const { bookmarkId } = openForm;
+
+    return settings.bookmarks.current.find(bookmark => bookmark.id === bookmarkId) ?? null;
+  });
+
   function openNewLinkForm(category: string) {
-    bookmarkToEdit = null;
-    linkFormCategory = category;
+    openForm = {
+      kind: LinkFormKind.NEW,
+      category
+    };
   }
 
   function closeForm() {
-    linkFormCategory = null;
-    bookmarkToEdit = null;
+    openForm = { kind: LinkFormKind.CLOSED };
+  }
+
+  /** A form belongs to the mode it was opened in, which decides where it is drawn. */
+  function setEditing(isStarting: boolean) {
+    isEditing = isStarting;
+    closeForm();
+  }
+
+  /** A blank title is looked up first, and by then another form may be open, which this must not close. */
+  function submitForm({ form, draft }: { form: LinkForm; draft: Omit<Bookmark, "id"> }) {
+    saveBookmark({
+      id: form.kind === LinkFormKind.EDIT ? form.bookmarkId : undefined,
+      draft
+    });
+
+    if (form === openForm) {
+      closeForm();
+    }
   }
 
   function confirmRename() {
@@ -67,23 +104,18 @@
 </script>
 
 {#snippet linkForm(category: string)}
-  {#key bookmarkToEdit?.id ?? "new"}
+  {#key openForm}
     <BookmarkForm
       {bookmarkToEdit}
       {category}
+      form={openForm}
       onCancel={closeForm}
-      onSubmit={draft => {
-        saveBookmark({
-          id: bookmarkToEdit?.id,
-          draft
-        });
-        closeForm();
-      }} />
+      onSubmit={submitForm} />
   {/key}
 {/snippet}
 
 <nav class="page-section netlinks" aria-label="Netlinks">
-  <NetlinksHeader onTransferOpen={() => (isTransferOpen = true)} bind:isEditing />
+  <NetlinksHeader onTransferOpen={() => (isTransferOpen = true)} bind:isEditing={() => isEditing, setEditing} />
 
   <div
     {@attach arrowFocus}
@@ -110,12 +142,17 @@
           <CategorySection
             {category}
             editingBookmarkId={bookmarkToEdit?.id ?? null}
-            isAddingLink={linkFormCategory === category}
+            isAddingLink={newLinkCategory === category}
             {isEditing}
             {linkForm}
             onAddBookmark={() => openNewLinkForm(category)}
             onDeleteCategory={() => requestDeleteCategory(category)}
-            onEditBookmark={bookmark => (bookmarkToEdit = bookmark)}
+            onEditBookmark={bookmark => {
+              openForm = {
+                kind: LinkFormKind.EDIT,
+                bookmarkId: bookmark.id
+              };
+            }}
             onEditCategory={() => {
               renamingCategory = category;
               renameDraft = category;
@@ -125,9 +162,12 @@
     {/each}
   </div>
 
-  <!-- An empty grid draws no sections to host the form, so the first link's form is drawn on its own -->
-  {#if isGridEmpty && !isEditing && linkFormCategory}
-    <div class="netlink-grid">{@render linkForm(linkFormCategory)}</div>
+  <!--
+    Sections host the form only in edit mode, so the first link's form is drawn on its own. It stays when
+    another tab fills the grid meanwhile, or the draft would go with it.
+  -->
+  {#if !isEditing && newLinkCategory}
+    <div class="netlink-grid">{@render linkForm(newLinkCategory)}</div>
   {:else if isGridEmpty}
     <EmptyGrid {isEditing} onAddLink={() => openNewLinkForm(SEEDED_CATEGORY)} />
   {/if}

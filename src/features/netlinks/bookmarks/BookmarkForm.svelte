@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import type { Bookmark } from "@/lib/storage/schema";
+  import type { LinkForm } from "./link-form";
   import { normalizeUrl, resolveTitle } from "@/features/netlinks/link";
   import { isOpenableUrl } from "@/lib/url";
   import { pickIcon } from "@/features/netlinks/icons/auto";
@@ -10,14 +11,16 @@
   import iconXMark from "@/assets/icons/edit/x-mark.svg?raw";
 
   const {
+    form,
     bookmarkToEdit,
     category,
     onSubmit,
     onCancel
   }: {
+    form: LinkForm;
     bookmarkToEdit: Bookmark | null;
     category: string;
-    onSubmit: (draft: Omit<Bookmark, "id">) => void;
+    onSubmit: (submitted: { form: LinkForm; draft: Omit<Bookmark, "id"> }) => void;
     onCancel: () => void;
   } = $props();
 
@@ -31,20 +34,15 @@
   const URL_FIELD_ID = `${instanceId}-url`;
   const TITLE_FIELD_ID = `${instanceId}-title`;
 
+  const openedForm = untrack(() => form);
   let title = $state(untrack(() => bookmarkToEdit?.title ?? ""));
   let url = $state(untrack(() => bookmarkToEdit?.url ?? ""));
   let isResolving = $state(false);
   let hasTriedSubmit = $state(false);
   let elUrl: HTMLInputElement | undefined;
+  let isDiscarded = false;
 
   const normalizedUrl = $derived(normalizeUrl(url));
-  const icon = $derived(
-    pickIcon({
-      url: normalizedUrl,
-      title,
-      category
-    })
-  );
   // `normalizeUrl` treats `localhost:3000` and `javascript:alert(1)` as already having a scheme
   const isUrlOpenable = $derived(isOpenableUrl(normalizedUrl));
   // `novalidate` suppresses the browser's own required bubble, so the field has to show it
@@ -57,9 +55,15 @@
     elField.scrollLeft = 0;
   }
 
+  /** Remembered apart from unmounting, since a submitted link is still wanted once its form has closed. */
+  function discard() {
+    isDiscarded = true;
+    onCancel();
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
-      onCancel();
+      discard();
     }
   }
 
@@ -92,11 +96,22 @@
       await readTitle();
     }
 
+    if (isDiscarded) {
+      return;
+    }
+
     onSubmit({
-      title,
-      url: normalizedUrl,
-      category,
-      icon
+      form: openedForm,
+      draft: {
+        title,
+        url: normalizedUrl,
+        category,
+        icon: pickIcon({
+          url: normalizedUrl,
+          title,
+          category
+        })
+      }
     });
   }
 </script>
@@ -111,6 +126,7 @@
     aria-invalid={isUrlRejected}
     onkeydown={onKeyDown}
     placeholder={URL_LABEL}
+    readonly={isResolving}
     required
     type="text"
     bind:value={url} />
@@ -121,6 +137,7 @@
     class="link-card__field link-card__field--title"
     onkeydown={onKeyDown}
     placeholder={isResolving ? SCANNING_PLACEHOLDER : TITLE_LABEL}
+    readonly={isResolving}
     type="text"
     bind:value={title} />
 
@@ -147,7 +164,7 @@
       class="link-card__action link-card__action--cancel"
       aria-label={CANCEL_LABEL}
       data-analytics={AnalyticsAction.NETLINK_FORM_CANCELLED}
-      onclick={onCancel}
+      onclick={discard}
       type="button">
       {@html iconXMark}
     </button>
