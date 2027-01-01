@@ -5,8 +5,9 @@
   import { DEFAULT_SEARCH_ENGINES } from "@/lib/storage/defaults";
   import { AnalyticsAction, AnalyticsEvent, AnalyticsParam } from "@/lib/analytics/definitions";
   import { reportQuietly } from "@/lib/analytics/report";
-  import { engineById, searchUrl, searchWithBrowserDefault } from "./search";
+  import { engineById, ScanState, searchUrl, searchWithBrowserDefault } from "./search";
   import { handOffPrompt } from "@/features/compose/deliver";
+  import { LatestRun } from "@/lib/latest-run.svelte";
   import { settings } from "@/lib/storage/settings.svelte";
   import { TabDisposition } from "@/lib/messaging";
   import { wait } from "@/lib/wait";
@@ -21,11 +22,13 @@
   const EMPTY_SCAN_MS = 1000;
 
   let query = $state("");
-  let isScanning = $state(false);
-  let isScanFailed = $state(false);
+  let scan = $state<ScanState>(ScanState.IDLE);
   let notice = $state("");
   const engine = $derived(engineById(settings.activeSearchEngine.current));
 
+  const submission = new LatestRun();
+  const isScanning = $derived(scan === ScanState.EMPTY_SCAN || scan === ScanState.HANDING_OFF);
+  const isScanFailed = $derived(scan === ScanState.FAILED);
   const isLabelOverlaid = $derived(isScanning || isScanFailed);
 
   /**
@@ -41,27 +44,28 @@
    * already shown stays, since a copied prompt is still on the clipboard.
    */
   async function handOff(siteId: ComposeSiteId) {
-    isScanning = true;
+    scan = ScanState.HANDING_OFF;
     notice = "";
-    /* Asked before anything is awaited, while the press's gesture is still live. */
-    await composeAccess.allowAlongside({ siteId });
-    const url = searchUrl({
-      engine,
-      query
-    });
 
     try {
-      await handOffPrompt({
-        siteId,
-        url,
-        prompt: query,
-        disposition: TabDisposition.CURRENT,
-        onCopied(isCopied) {
-          notice = isCopied ? COPIED_NOTICE : UNCOPIED_NOTICE;
-        }
+      await submission.run(async () => {
+        /* Asked before anything is awaited, while the press's gesture is still live. */
+        await composeAccess.allowAlongside({ siteId });
+        await handOffPrompt({
+          siteId,
+          url: searchUrl({
+            engine,
+            query
+          }),
+          prompt: query,
+          disposition: TabDisposition.CURRENT,
+          onCopied(isCopied) {
+            notice = isCopied ? COPIED_NOTICE : UNCOPIED_NOTICE;
+          }
+        });
       });
     } catch {
-      isScanning = false;
+      scan = ScanState.IDLE;
     }
   }
 
@@ -71,11 +75,11 @@
       return;
     }
 
-    isScanning = true;
-    isScanFailed = false;
-    await wait(EMPTY_SCAN_MS);
-    isScanning = false;
-    isScanFailed = true;
+    scan = ScanState.EMPTY_SCAN;
+    const isStillWanted = (await submission.run(() => wait(EMPTY_SCAN_MS))) !== null;
+    if (isStillWanted) {
+      scan = ScanState.FAILED;
+    }
   }
 
   /**
@@ -90,6 +94,15 @@
       return;
     }
 
+    const { composeSiteId } = engine;
+    /* Only while it is unsettled: once sent, the page may still be here to send another. */
+    const isRepeatedHandOff = composeSiteId !== undefined && scan === ScanState.HANDING_OFF && submission.isRunning;
+    if (isRepeatedHandOff) {
+      event.preventDefault();
+
+      return;
+    }
+
     /* Never the query itself - only which engine. */
     reportQuietly({
       name: AnalyticsEvent.SEARCH_SUBMITTED,
@@ -98,7 +111,6 @@
       } 
     });
 
-    const { composeSiteId } = engine;
     if (composeSiteId) {
       event.preventDefault();
       await handOff(composeSiteId);
@@ -111,8 +123,12 @@
     }
 
     event.preventDefault();
-    isScanning = true;
-    isScanning = await searchWithBrowserDefault(query);
+    scan = ScanState.HANDING_OFF;
+    const search = await submission.run(() => searchWithBrowserDefault(query));
+    const isRefused = search?.answer === false;
+    if (isRefused) {
+      scan = ScanState.IDLE;
+    }
   }
 </script>
 
@@ -162,7 +178,14 @@
       name={engine.queryParam}
       class="search__input"
       class:scanning-effect={isScanning}
-      oninput={() => (isScanFailed = false)}
+      oninput={() => {
+        if (scan === ScanState.HANDING_OFF) {
+          return;
+        }
+
+        submission.cancel();
+        scan = ScanState.IDLE;
+      }}
       placeholder={engine.placeholder}
       type="text"
       bind:value={query} />

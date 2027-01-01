@@ -2,6 +2,13 @@ import { MessageType, sendMessage } from "@/lib/messaging";
 import { DEFAULT_SEARCH_ENGINES } from "@/lib/storage/defaults";
 import type { SearchEngine, SearchEngineId } from "@/lib/storage/schema";
 
+export enum ScanState {
+  IDLE = "idle",
+  EMPTY_SCAN = "empty-scan",
+  HANDING_OFF = "handing-off",
+  FAILED = "failed"
+}
+
 /** Engines are shipped, never stored - a stored copy could only go stale. Only the chosen id is kept. */
 export function engineById(id: SearchEngineId) {
   return DEFAULT_SEARCH_ENGINES.find(engine => engine.id === id) ?? DEFAULT_SEARCH_ENGINES[0];
