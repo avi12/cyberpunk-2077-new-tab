@@ -4,7 +4,6 @@
   import iconDownload from "@/assets/icons/edit/download.svg?raw";
   import iconPlus from "@/assets/icons/edit/plus.svg?raw";
   import { importTopSites } from "./top-sites";
-  import { settings } from "@/lib/storage/settings.svelte";
 
   const { isEditing, onAddLink }: {
     isEditing: boolean;
@@ -18,12 +17,7 @@
     analytics={AnalyticsAction.NETLINKS_TOP_SITES_IMPORTED}
     icon={iconDownload}
     label="IMPORT MOST VISITED"
-    onclick={async () => {
-      const imported = await importTopSites();
-      if (imported) {
-        settings.bookmarks.current = imported;
-      }
-    }} />
+    onclick={importTopSites} />
   <!-- Editing draws every section, each with its own add tile -->
   {#if !isEditing}
     <DashedButton analytics={AnalyticsAction.NETLINK_ADD_OPENED} icon={iconPlus} label="ADD LINK" onclick={onAddLink} />

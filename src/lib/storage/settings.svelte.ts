@@ -1,8 +1,6 @@
 import { PromptTargetId, withShippedPromptTarget } from "@/features/companion/prompt/prompt-target";
 import { ICON_NAMES } from "@/features/netlinks/icons/choices";
-import { plainCopy } from "@/lib/plain";
 import { z } from "@/lib/validation/zod";
-import { createGuard } from "@/shared/guard";
 
 import { DEFAULT_WIDGET_ORDER, DEFAULT_WIDGETS } from "./defaults";
 import {
@@ -26,7 +24,6 @@ import {
   widgetOrderItem,
   widgetsItem
 } from "./items";
-import type { StorageItem } from "./items";
 import type { Widget } from "./schema";
 import {
   backgroundBrightnessSchema,
@@ -39,71 +36,7 @@ import {
   SearchEngineId,
   widgetSchema
 } from "./schema";
-
-/** Storage is parsed like an imported file: older builds wrote looser shapes, and their values outlive them. */
-class Setting<TValue> {
-  readonly #item: StorageItem<TValue>;
-  readonly schema: z.ZodType<TValue>;
-  readonly #normalize: (stored: TValue) => TValue;
-  #value: TValue;
-
-  constructor({
-    item,
-    schema,
-    normalize = stored => stored
-  }: {
-    item: StorageItem<TValue>;
-    schema: z.ZodType<TValue>;
-    normalize?: (stored: TValue) => TValue;
-  }) {
-    this.#item = item;
-    this.schema = schema;
-    this.#normalize = normalize;
-    this.#value = $state(item.fallback);
-  }
-
-  get current() {
-    return this.#value;
-  }
-
-  set current(value: TValue) {
-    void this.set(value);
-  }
-
-  /**
-   * The copy is for memory, not the write (`definePlainItem` guards that): a caller usually hands back
-   * something derived from `current`, and holding their proxy would let them change it underneath.
-   */
-  async set(value: TValue) {
-    const stored = plainCopy(value);
-    this.#value = stored;
-    await this.#item.setValue(stored);
-  }
-
-  /** The repair is not written back, so a shape this build cannot read is kept for a later one that can. */
-  async load() {
-    const stored: unknown = await this.#item.getValue();
-    const parsed = this.schema.safeParse(stored);
-
-    this.#value = this.#normalize(parsed.success ? parsed.data : this.#repaired(stored));
-  }
-
-  /**
-   * Drops only the unreadable entries of a list: one `javascript:` bookmark saved before urls were
-   * pinned would otherwise take every other bookmark down with it.
-   */
-  #repaired(stored: unknown) {
-    const parsedList = z.array(z.unknown()).safeParse(stored);
-    if (!parsedList.success) {
-      return this.#item.fallback;
-    }
-
-    const isReadable = createGuard(this.schema);
-    const parsedKept = this.schema.safeParse(parsedList.data.filter(entry => isReadable([entry])));
-
-    return parsedKept.success ? parsedKept.data : this.#item.fallback;
-  }
-}
+import { Setting } from "./setting.svelte";
 
 /** Appends widgets shipped since the last save and drops retired ones. */
 function withShippedWidgets(stored: Widget[]) {
@@ -200,8 +133,9 @@ export const settings = {
   })
 };
 
+/** A setting that cannot be read stays on its fallback: the page waits for this, so it never rejects. */
 export async function loadSettings() {
-  await Promise.all(Object.values(settings).map(setting => setting.load()));
+  await Promise.allSettled(Object.values(settings).map(setting => setting.load()));
 }
 
 /** Type-erased, for code that walks every setting. */

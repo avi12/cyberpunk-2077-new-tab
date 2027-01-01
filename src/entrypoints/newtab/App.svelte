@@ -14,7 +14,7 @@
   import iconInfo from "@/assets/icons/status/info.svg?raw";
   import { AnalyticsAction } from "@/lib/analytics/definitions";
   import { reportClicks } from "@/lib/analytics/clicks";
-  import { loadSettings, settings } from "@/lib/storage/settings.svelte";
+  import { settings } from "@/lib/storage/settings.svelte";
   import { menuSounds } from "@/lib/effects/sound";
   import Netlinks from "@/features/netlinks/Netlinks.svelte";
   import Quote from "@/features/quote/Quote.svelte";
@@ -28,7 +28,6 @@
   const GREETING_REFRESH_MS = 60_000;
   const SYSTEM_SETTINGS_LABEL = "System Settings";
 
-  let isReady = $state(false);
   let isAboutOpen = $state(false);
   let isIdentityOpen = $state(false);
   let isSystemOpen = $state(false);
@@ -44,16 +43,7 @@
   });
 
   $effect(() => {
-    void (async () => {
-      await loadSettings();
-      // Not in a view transition: the companion answers at the same moment, and a second
-      // transition would skip the journeys section's one
-      isReady = true;
-      const seeded = await seedBookmarksFromTopSites();
-      if (seeded) {
-        settings.bookmarks.current = seeded;
-      }
-    })();
+    void seedBookmarksFromTopSites();
   });
 
   $effect(() => {
@@ -119,7 +109,7 @@
     {/if}
 
     {#if preferences.showQuotes}
-      <Quote isGlitching={glitchingElement === "showQuotes"} isPending={!isReady} />
+      <Quote isGlitching={glitchingElement === "showQuotes"} />
     {/if}
 
     <!-- Flags read inline so they become literals and the section folds out of the Firefox build -->

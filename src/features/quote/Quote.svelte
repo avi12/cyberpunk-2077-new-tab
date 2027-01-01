@@ -1,15 +1,12 @@
 <script lang="ts">
   import { randomQuote } from "./quotes";
 
-  const { isGlitching, isPending }: {
-    isGlitching: boolean;
-    isPending: boolean;
-  } = $props();
+  const { isGlitching }: { isGlitching: boolean } = $props();
 
   const quote = randomQuote();
 </script>
 
-<figure class="quote" class:glitch={isGlitching} class:quote--pending={isPending}>
+<figure class="quote" class:glitch={isGlitching}>
   <blockquote class="quote__text quote-box quote-hover" class:glitch={isGlitching} data-text={`"${quote.text}"`}>
     "{quote.text}"
     <span class="quote-glow" aria-hidden="true"></span>
@@ -44,11 +41,5 @@
     & cite {
       font-style: normal;
     }
-  }
-
-  /* Holds its space before the stored preference loads, so nothing below moves, yet stays unseen so a
-     quote that was turned off never flashes up */
-  .quote--pending {
-    visibility: hidden;
   }
 </style>
