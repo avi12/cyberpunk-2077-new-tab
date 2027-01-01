@@ -107,7 +107,6 @@ export async function startTray(options: TrayOptions) {
   let profileWatch: { close(): void } | undefined = undefined;
   let isStopRequested = false;
   let isQuit = false;
-  let isStartingWithWindows = false;
 
   function isProfileChoiceOffered() {
     return profiles.isChoosable(profiles.list());
@@ -186,8 +185,8 @@ export async function startTray(options: TrayOptions) {
     }
 
     try {
-      isStartingWithWindows = startup.set(!isStartingWithWindows);
-      log.write(`start with Windows is ${isStartingWithWindows ? "on" : "off"}`);
+      const isEnabled = startup.set(!startup.isEnabled());
+      log.write(`start with Windows is ${isEnabled ? "on" : "off"}`);
     } catch (error) {
       const message = describeError(error);
       log.write(`could not change start with Windows - ${message}`);
@@ -223,7 +222,6 @@ export async function startTray(options: TrayOptions) {
     };
   }
 
-  isStartingWithWindows = startup.isEnabled();
   tray = createTray({
     icon: options.iconPath,
     tooltip: identity.displayName,
@@ -233,7 +231,7 @@ export async function startTray(options: TrayOptions) {
       version: identity.version,
       isProfileChoiceOffered,
       isStartManagedByWindows: () => startup.isManagedByWindows(),
-      isStartingWithWindows: () => isStartingWithWindows,
+      isStartingWithWindows: () => startup.isEnabled(),
       iconDirectory: iconDirectoryOf(options.iconPath),
       reconnect: () =>
         announce({

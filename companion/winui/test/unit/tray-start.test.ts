@@ -148,6 +148,23 @@ describe("the tray", () => {
     });
   });
 
+  test("the startup row follows a login entry that something else changes while the tray is up", async () => {
+    const { options, events, lines, pick } = setUpTray();
+    let isEnabled = true;
+    options.startup.isEnabled = () => isEnabled;
+    options.startup.set = isWanted => (isEnabled = isWanted);
+    await startTray(options);
+    function isChecked() {
+      return lines().some(line => line.id === "startup" && "isChecked" in line && line.isChecked);
+    }
+    assert.equal(isChecked(), true);
+    isEnabled = false;
+    assert.equal(isChecked(), false);
+    pick("startup");
+    assert.equal(isChecked(), true);
+    assert.ok(events.includes("log:start with Windows is on"));
+  });
+
   test("a managed startup row opens the Windows settings", async () => {
     const { options, events, pick } = setUpTray();
     options.startup.isManagedByWindows = () => true;
