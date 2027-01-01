@@ -48,6 +48,10 @@ async function getDatabase() {
   return openedDatabase;
 }
 
+/**
+ * Settled by the transaction, not the request: a full disk can accept the request and still roll it back
+ * at commit. A failed request aborts its transaction, so `abort` covers both.
+ */
 async function runRequest<TResult>({
   mode,
   run
@@ -56,8 +60,13 @@ async function runRequest<TResult>({
   run: (store: IDBObjectStore) => IDBRequest<TResult>;
 }) {
   const database = await getDatabase();
+  const transaction = database.transaction([STORE_NAME], mode);
+  const request = run(transaction.objectStore(STORE_NAME));
 
-  return resultOf(run(database.transaction([STORE_NAME], mode).objectStore(STORE_NAME)));
+  return new Promise<TResult>((resolve, reject) => {
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
 }
 
 export async function saveMedia({
