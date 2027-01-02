@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: v0.0.9
-  CHANGELOG: The netlinks category headings sit on a glass panel, so they stay readable over any background. Importing netlinks no longer lists a section twice. The companion app now downloads from GitHub. Internal code cleanup
+  RELEASE_TAG: v0.0.10
+  CHANGELOG: Open tabs stay in step, so one no longer erases what another saved. Widgets no longer lose edits when you leave the page. Links survive drag and drop, and links in an unlisted section show up again. Slow downloads and lookups no longer replace a newer choice
   # Cron has no year, so without this the same release would go out again every January
   DEPLOY_YEAR: "2027"
 
